@@ -54,6 +54,11 @@
 | `m2-work-router` | выбор следующего шага по состоянию |
 | `m3-judge` | отдельный проход проверки перед показом |
 | `m4-external-check` | триггер внешней проверки и полный пайплайн запроса |
+| `m5-planning-router` | мета: выбор метода планирования и запись в план |
+| `p1-five-whys` | корневая причина: один вопрос «почему» за сообщение |
+| `p2-okr` | цель и измеримые результаты на период |
+| `p3-rice` | порядок вариантов при нехватке ресурса |
+| `m6-prompt-audit` | разбор слов человека: анти-сущности и пять реакций |
 
 Реестр с триггерами — `kit/skills/INDEX.md`. Навык читается целиком, канон стоп-условий — в `kit/AGENTS.md` §11 (навыки не переписывают его, только уточняют).
 
@@ -68,6 +73,8 @@
 | Люди и доступ | `people.md`, `access-log.md`, `network.md` |
 | Запросы и ответы | `request-short.md`, `request-full.md`, `response-short.md`, `response-full.md`, `research-response.md`, `research-queue.md`, `research-repos.md` |
 | Журналы | `audit-log.md`, `run-log.md`, `time-log.md`, `file-log.md`, `tracker-export.md`, `source-conflicts.md` |
+| Планирование | `planning.md` |
+| Проверка навыков | `skill-eval.md` |
 | Знания | `knowledge-card.md` |
 | Описание | `kit/templates/README.md` |
 
@@ -92,6 +99,9 @@
 | `kit/scripts/verify_adapters.py` | адаптеры оболочек — только ссылки, без копий |
 | `kit/scripts/verify_consistency.py` | числа, таблицы, блоки состояния |
 | `kit/scripts/archive_requests.py` | перенос закрытых запросов и ответов в архив |
+| `kit/scripts/score_rice.py` | расчёт RICE и чувствительности из CSV, только stdlib |
+| `kit/scripts/verify_planning.py` | проверка формы плана: метод, корневая причина, OKR, арифметика RICE, шаги |
+| `kit/scripts/eval_skills.py` | матрица прогона навыков и проверка заполненного отчёта об оценке |
 | `kit/scripts/sync_sandbox.py` | пересборка `runs/self-01` после правок публичного слоя |
 | `kit/scripts/make_skill_adapters.py` | ссылки навыков в каталоги оболочек |
 | `kit/scripts/make_answer_blanks.py` | заготовки ответов под существующие запросы |

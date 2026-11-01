@@ -15,6 +15,8 @@
 - Ответ приходит файлом <имя запроса>.answer.md с блоками по тем же идентификаторам.
 - Скрипт сверяет три вещи: все ли идентификаторы из запроса есть в ответе; нет ли
   лишних идентификаторов; в каждом блоке ответа есть ссылка или пометка белого пятна.
+- Если в запросе есть необязательный блок «Репозитории по теме», в ответе должна быть
+  таблица репозиториев, и в каждой строке — URL или честное белое пятно.
 
 Два слоя: проект — `kit/internal/draft/requests|responses`; человек —
 `workspace/requests|responses`. Слой человека проверяется теми же правилами, в том
@@ -183,6 +185,32 @@ def check_layer(label, req_dir, resp_dir, strict, problems, waiting, obsolete, b
                     "%s%s, блок %s: нет ни ссылки, ни пометки белого пятна"
                     % (prefix, os.path.basename(resp_path), qid)
                 )
+
+        # Необязательный блок репозиториев: если запрос его просил, в ответе
+        # должна быть таблица, и в каждой строке — URL или честное белое пятно.
+        if "## 7. Репозитории по теме" in req_text:
+            repo_head = "## Репозитории по теме"
+            if repo_head not in resp_text:
+                problems.append(
+                    "%s%s: в запросе есть блок репозиториев, а в ответе его нет"
+                    % (prefix, os.path.basename(resp_path))
+                )
+            else:
+                block = resp_text.split(repo_head, 1)[1].split("\n## ", 1)[0]
+                rows = [line.strip() for line in block.splitlines() if line.strip().startswith("|")]
+                clean = [row for row in rows if not re.fullmatch(r"\|[\s:|-]*\|", row)]
+                data = clean[1:]
+                if not data:
+                    problems.append(
+                        "%s%s: в блоке репозиториев нет ни одной строки"
+                        % (prefix, os.path.basename(resp_path))
+                    )
+                for row in data:
+                    if "http" not in row and WHITE_MARK not in row.lower():
+                        problems.append(
+                            "%s%s: строка репозиториев без URL и без белого пятна"
+                            % (prefix, os.path.basename(resp_path))
+                        )
 
         print(
             "%s%s → %s: вопросов %d, отвечено %d, ссылок %d"

@@ -45,6 +45,7 @@ CHECKS = (
     ("Артефакты workspace", "kit/scripts/check_workspace.py"),
     ("Песочница", "kit/scripts/verify_sandbox.py"),
     ("Структура описана", "kit/scripts/verify_structure.py"),
+    ("Форма плана", "kit/scripts/verify_planning.py"),
 )
 
 

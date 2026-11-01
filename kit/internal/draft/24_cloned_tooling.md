@@ -90,6 +90,7 @@
 | `tooling-rag.md` | ragflow, RAG-Anything, LocalRAG | **готова**, ссылки сходятся |
 | `tooling-browser.md` | browser-use, skyvern, firecrawl | **готова**, 20 «взять» |
 | `tooling-personal.md` | fabric, local-research, gpt-researcher, obsidian, khoj, second-brain | **готова**, 27 приёмов |
+| `tooling-planning.md` | методологии планирования: OKR, RICE, 5 Whys, роутеры, MCP-декомпозиция (партия 1c) | **готова** (01.11.2026) |
 
 Ссылки во всех готовых заметках проверены `scripts/verify_notes.py`: 660 ссылок, расхождений нет.
 
@@ -100,6 +101,68 @@
 3. То же продублировано в навыках: `00-onboarding-interview` (молчание) и `04-mvp-artifact` (предел переделок).
 
 **Правки шаблонов закрыты 20.10.2026** (владелец разрешил): поля «Срок» и «Ответ человека» плюс статусы обязательства в `templates/hadi-tracker.md`; строка «Категория» в `templates/request-short.md` и `templates/request-full.md`; правило, что покрытие считает скрипт, и требование свежести факта в `templates/research-response.md`. Заодно добавлены формы под артефакты новых навыков: `field-choice`, `network`, `people`, `access-log`, `artifact`, `decisions`, `time-log`, `file-log`, `tracker-export`, `research-repos`.
+
+## 1c. Третья партия клонов, 01.11.2026
+
+Владелец: «мне хочется улучшить наш фреймворк, для этого надо докачать репозитории» — пачка про методологии планирования (OKR, RICE, Cynefin, 5 Whys) и MCP-серверы декомпозиции. Склонировано девять репозиториев, 87 МБ; всего клонов 71, около 3,9 ГБ. Разбор — `research-notes/tooling-planning.md`, ссылки проверяет `scripts/verify_notes.py`.
+
+| Репозиторий | Коммит | Дата | МБ | Файлов | Что внутри | Для нас |
+|---|---|---|---|---|---|---|
+| `wdavidturner/product-skills` | `103d654` | 2026-01-18 | 34,6 | 695 | 20 навыков PM-методологий (OKR, JTBD, Shape Up…), паттерны «плохо/хорошо», eval-форма навыка | **высокая**: формат навыка |
+| `erikholmberg/ai-pm-toolkit` | `3d785f9` | 2026-09-09 | 4,2 | 373 | 118 Python-скриптов, 28 промптов, 8 шаблонов (RICE, OKR, PRD), 9 MCP-серверов, `docs/tool-picker.md` | **высокая**: RICE-калькулятор |
+| `kalyvask/pm-evaluation-framework` | `f1e7e4a` | 2026-09-05 | 1,0 | 72 | 23 навыка, маршрутизатор методологий `pm-framework-selector`, 5 Whys, приоритизация, one-way doors | **высокая**: роутер |
+| `sohaibt/product-mode` | `9ba8421` | 2026-10-10 | 1,7 | 33 | `AGENTS.md` + `CLAUDE.md`: 7 принципов, pre-flight чек-лист, журнал решений ADR-lite | средняя |
+| `aj-geddes/useful-ai-prompts` | `3f5182c` | 2026-03-04 | 25,3 | 3640 | 748 markdown-промптов, 259 навыков, XML-разметка, 5 Whys, Jekyll-сайт | средняя: 5 Whys |
+| `liorfranko/mcp-chain-of-thought` | `072c6d8` | 2025-05-07 | 2,5 | 174 | MCP: `plan_task`, `process_thought`, `split_tasks`, `verify_task` | низкая: приём |
+| `Pimzino/spec-workflow-mcp` | `d38e82e` | 2026-07-03 | 15,2 | 435 | MCP: требования → дизайн → задачи, дашборд, `steering/`; **GPL-3.0** | низкая: приём |
+| `pinkpixel-dev/taskflow-mcp` | `95b1d5f` | 2025-09-19 | 2,4 | 35 | MCP: план → подтверждение человеком → исполнение, подзадачи, прогресс | низкая: приём |
+| `parallel-web/task-mcp` | `bc0daf6` | 2026-09-11 | 0 | 6 | hosted-сервис Parallel, платный, API-ключ; лицензии нет | **отклонить** |
+
+**Три технические оговорки.**
+
+1. **Клонирование упиралось не в сертификаты.** Глобальный git настроен на `schannel`, и в песочнице `git clone` падает с `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS`, хотя `ls-remote` внутри репозитория работает: там читается локальный `.git/config` с `http.sslbackend=openssl`. Хранилища сертификатов в порядке (290 корневых в `CurrentUser` и `LocalMachine`, 4 личных с ключами), прокси нет. Обход, которым склонирована партия: `git -c http.sslBackend=openssl clone --depth 1 …`.
+2. `Pimzino/spec-workflow-mcp` под GPL-3.0: код не берём, только приёмы словами. `parallel-web/task-mcp` без лицензии — только чтение.
+3. Все восемь локальных серверов/наборов — MIT.
+
+**Чего в пачке нет:** Cynefin — ноль упоминаний во всех девяти репозиториях; safe-to-fail probes и отдельного навыка Eisenhower-матрицы тоже нет. Маршрутизатор из заказа на Cynefin опираться не может, нужен первоисточник (внешний запрос), а не память модели.
+
+## 1d. Учёт тематической партии и клонов идей, 01.11.2026
+
+Семь репозиториев разбирались тематическими заметками ещё в октябре, но в манифест не попали — теперь внесены, чтобы учёт сходился с диском. Два клона идей разобраны 01.11: `research-notes/tooling-ideas.md`. Разбор оценки навыков — `research-notes/tooling-eval.md` (`promptfoo`, `lm-evaluation-harness`).
+
+| Репозиторий | Коммит | Дата | МБ | Лицензия | Заметка |
+|---|---|---|---|---|---|
+| `nateherkai/AIS-OS` | `ce9cb93` | 2026-09-06 | 64,4 | MIT | `ais-os.md` |
+| `getagentseal/founder-playbook` | `e811e63` | 2026-10-06 | 9,8 | MIT | `founder-playbook.md` |
+| `netresearch/agent-harness-skill` | `6550d49` | 2026-10-13 | 0,4 | нет | `harness-engineering.md` |
+| `sujalmanpara/harness-engine` | `115d41c` | 2026-05-27 | 2,2 | MIT | `harness-engineering.md` |
+| `sreshtalluri/mom-test` | `40d9ee4` | 2026-10-17 | 0,9 | MIT | `validation-repos.md` |
+| `ANVEAI/idea-hunt-skill` | `257a580` | 2026-07-14 | 0,1 | MIT | `validation-repos.md` |
+| `Product-nomad/idea-incubator` | `521e00d` | 2026-04-28 | 0,1 | нет | `validation-repos.md` |
+| `ata-akhunzhanov/hypolab` | `35ef9f8` | 2026-04-12 | 1,0 | PolyForm NC | `tooling-ideas.md` |
+| `eltntawy/idea-discovery-playbook` | `ccf08f3` | 2026-05-25 | 0,1 | MIT | `tooling-ideas.md` |
+
+**Удалены как нерелевантные (01.11.2026):** `in-toto`, `slsa`, `webauthn` — клоны для сверки адресов в `req_03_repo_verification.md`; к практике набора отношения не имеют, приёмов из них не бралось. Остались непрочитанными `mutmut` (решение отдельно) и `AIDevGTM/gtm-cofounder` (образец-подмодуль, не исследовательский клон).
+
+После учёта и удаления: клонов **68**, разобрано **66** (97%), без разбора — `mutmut` и образец.
+
+## 1e. Мета-фреймворки и память, 01.11.2026
+
+Владелец прислал второй список — мета-навыки, системы памяти и платформы управления навыками. Склонировано восемь репозиториев, 42 МБ; `danielmiessler/fabric` уже был в партии 2 и повторно не клонировался. Всего клонов теперь **76**. Разбор — `research-notes/tooling-meta-skills.md`.
+
+| Репозиторий | Коммит | Дата | МБ | Файлов | Лицензия | Что внутри |
+|---|---|---|---|---|---|---|
+| `obra/superpowers` | `2ce8aa1` | 2026-10-21 | 2,1 | 261 | MIT | 15 мета-навыков: brainstorming, writing-plans, subagent-driven-development, writing-skills, systematic-debugging, verification-before-completion |
+| `mattpocock/skills` | `4ae2317` | 2026-10-31 | 1,1 | 213 | MIT | `/grill-me`, `/grill-with-docs`, `/to-spec`, `/to-tickets`, `writing-for-agents` |
+| `bmad-code-org/BMAD-METHOD` | `bd70c64` | 2026-10-31 | 6,2 | 613 | MIT | виртуальная Agile-команда: роли ПМ/архитектор/UX/QA, агентские воркфлоу, модули |
+| `addyosmani/agent-skills` | `8bfcc1f` | 2026-10-30 | 1,6 | 266 | MIT | 25 навыков: interview-me, planning-and-task-breakdown, using-agent-skills, anti-rationalization, evals |
+| `vanzan01/cursor-memory-bank` | `7d879d8` | 2026-01-07 | 1,5 | 138 | нет | memory-bank/: tasks, activeContext, progress, projectbrief; уровни сложности 1–4; фазы `/van → /plan → /creative → /build → /reflect` |
+| `johnpeterman72/cursor_memory_riper_framework` | `55969ae` | 2025-06-28 | 0,1 | 35 | нет | протокол RIPER-5: Research → Innovate → Plan → Execute → Review, запрет перехода фаз |
+| `deanpeters/Product-Manager-Skills` | `cfcb697` | 2026-10-15 | 11,3 | 483 | **CC BY-NC-SA** | PM-артефакты и навыки под агентные среды, git-процесс |
+| `Dicklesworthstone/meta_skill` | `9eaa0d6` | 2026-11-01 | 17,4 | 519 | MIT + rider | платформа управления навыками: SQLite, MCP, граф зависимостей, гибридный поиск |
+| `danielmiessler/fabric` | `a7ef0a1` | 2026-10-19 | 42,3 | 944 | MIT | уже в партии 2: сотни Patterns, `extract_wisdom` и родственные |
+
+**Оговорки.** `deanpeters/Product-Manager-Skills` под CC BY-NC-SA: текст не копируем даже фрагментами — только читаем и пересказываем. У `vanzan01/cursor-memory-bank` и `johnpeterman72/cursor_memory_riper_framework` лицензии нет — правовая неопределённость, копирование исключено. `meta_skill` — MIT с дополнительным rider-условием на вендоренные части.
 
 ## 2. Практики, которые стоит взять
 

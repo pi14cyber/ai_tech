@@ -19,6 +19,8 @@
    звёздочек вокруг поля.
 7. Число `**Вопросов:**` в шапке сверяется с числом блоков `### Q1.N` в разделе 2:
    объявленный ноль при живых блоках — код 1.
+8. Необязательный блок «Репозитории по теме»: если он есть, в нём есть поля
+   операции, требований и контракта ответа, и он идёт после раздела 6.
 
 Слои: проект — `kit/internal/draft/requests` + `kit/internal/draft/responses`; человек —
 `workspace/requests` + `workspace/responses`. Если папок человека нет, слой
@@ -62,6 +64,9 @@ SECTIONS = (
     "## 6. Параллельные каналы",
 )
 MAX_QUESTIONS = 6
+REPO_HEAD = "## 7. Репозитории по теме"
+REPO_FIELDS = ("**Операция, под которую ищем:**", "**Что должно быть в репозитории:**",
+               "**Контракт ответа:**")
 Q_HEAD = re.compile(r"^### (Q1\.(\d+))\.", re.MULTILINE)
 ANY_REQ = re.compile(r"\breq_\d[0-9a-z_]*")
 # Один предикат «запрос закрыт» на все проверки и на архиватор: звёздочки,
@@ -115,6 +120,15 @@ def check_request(path, req_dir, resp_dir, problems):
     for section in SECTIONS:
         if section not in text:
             problems.append("%s: нет раздела «%s»" % (name, section))
+
+    # Блок репозиториев необязателен: если он есть, в нём обязательны поля
+    # операции, требований и контракта ответа, и он идёт после раздела 6.
+    if REPO_HEAD in text:
+        for field in REPO_FIELDS:
+            if field not in text:
+                problems.append("%s: в блоке репозиториев нет поля «%s»" % (name, field))
+        if text.find(REPO_HEAD) < text.find("## 6. Параллельные каналы"):
+            problems.append("%s: блок «Репозитории по теме» стоит раньше раздела 6" % name)
 
     own = name[:-3]
     declared = re.search(r"\*\*Идентификатор:\*\*\s*`([^`]+)`", text)
