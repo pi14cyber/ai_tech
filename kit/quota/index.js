@@ -6,8 +6,12 @@
  * credentials stay inside ctx.credentials.
  */
 
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 export const name = 'dsh-quota'
-export const inject = ['commands', 'credentials']
+export const inject = ['commands', 'credentials', 'webServer']
 
 const OPENCODE_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage'
 const DEEPSEEK_BALANCE_URL = 'https://api.deepseek.com/user/balance'
@@ -18,6 +22,11 @@ const WINDOWS = [
   ['weekly', 'неделя'],
   ['monthly', 'месяц'],
 ]
+const SNAPSHOT_SCHEMA = 'dsh-quota-snapshot@1'
+const METRICS_DIR = fileURLToPath(new URL('../../workspace/metrics/', import.meta.url))
+let cachedSnapshot = null
+let cachedAt = 0
+let inFlight = null
 
 export function parseOpenCodeUsage(payload) {
   const usage = payload && typeof payload === 'object' ? payload.usage : null
@@ -174,17 +183,57 @@ async function activeProviders(ctx) {
 export async function buildQuotaReport(ctx, options = {}) {
   const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 3000
   const filter = String(options.filter || '').trim().toLowerCase()
-  const [opencode, deepseek, others] = await Promise.all([
-    queryOpenCodeGo(ctx, timeoutMs),
-    queryDeepSeek(ctx, timeoutMs),
-    activeProviders(ctx),
-  ])
-  let report = formatQuotaReport({ opencode, deepseek, otherProviders: others })
+  const snapshot = await getQuotaSnapshot(ctx, { timeoutMs, force: true })
+  let report = formatQuotaReport({
+    when: new Date(snapshot.at),
+    opencode: snapshot.opencode,
+    deepseek: snapshot.deepseek,
+    otherProviders: snapshot.otherProviders,
+    timeoutMs,
+  })
   if (filter) {
     // Optional filter: /quota opencode-go | deepseek.
     report = report.split('\n\n').filter((part, index) => index === 0 || part.toLowerCase().includes(filter)).join('\n\n')
   }
   return report
+}
+
+async function collectSnapshot(ctx, timeoutMs) {
+  const [opencode, deepseek, otherProviders] = await Promise.all([
+    queryOpenCodeGo(ctx, timeoutMs),
+    queryDeepSeek(ctx, timeoutMs),
+    activeProviders(ctx),
+  ])
+  return { schema: SNAPSHOT_SCHEMA, at: new Date().toISOString(), opencode, deepseek, otherProviders }
+}
+
+async function persistSnapshot(snapshot) {
+  try {
+    await mkdir(METRICS_DIR, { recursive: true })
+    await writeFile(join(METRICS_DIR, 'quota-state.json'), JSON.stringify(snapshot, null, 2) + '\n', 'utf8')
+  } catch { /* display must still work if the metrics folder is read-only */ }
+}
+
+export async function getQuotaSnapshot(ctx, options = {}) {
+  const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 3000
+  const fresh = cachedSnapshot && (Date.now() - cachedAt) < 15000
+  if (!options.force && fresh) return cachedSnapshot
+  if (inFlight) return inFlight
+  inFlight = (async () => {
+    const snapshot = await collectSnapshot(ctx, timeoutMs)
+    cachedSnapshot = snapshot
+    cachedAt = Date.now()
+    await persistSnapshot(snapshot)
+    return snapshot
+  })()
+  try { return await inFlight } finally { inFlight = null }
+}
+
+function stateResponse(snapshot) {
+  return new Response(JSON.stringify(snapshot), {
+    status: 200,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  })
 }
 
 export function apply(ctx, config = {}) {
@@ -202,4 +251,16 @@ export function apply(ctx, config = {}) {
       }
     },
   }), 'dsh-quota: /quota command')
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: '/dsh-quota/state',
+    auth: 'required',
+    resource: async (request) => stateResponse(await getQuotaSnapshot(ctx, {
+      timeoutMs,
+      force: new URL(request.url).searchParams.has('fresh'),
+    })),
+  }), 'dsh-quota: state route')
+  // Make quota-state.json available to the methodologist without requiring
+  // someone to open the UI first. Failures are displayed by /quota and UI.
+  void getQuotaSnapshot(ctx, { timeoutMs }).catch(() => {})
 }
