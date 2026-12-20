@@ -45,6 +45,27 @@ node kit/operator/tools/dsh-sessions.js --проверка-сессии[=<sessio
   поле `running` (патч tg-bus загружен); cwd — ai_tech; журнал сессии на месте.
   Код 0 — всё в порядке, 1 — есть проблемы.
 
+## Патч dsh-telegram: поле running в /sessions
+
+`dsh-sessions` берёт прямой статус «идёт ли ход» из `GET /sessions` —
+для этого в `dsh-telegram` (0.2.0) добавлено поле `running` рядом с
+`hasAgent`. Патч хранится в репозитории: `patches/dsh-telegram-running.patch`
+(унифицированный diff для `index.js`), а применяет его по якорю `hasAgent`
+скрипт `tools/tg-bus-running-patch.js`.
+
+```powershell
+node kit/operator/tools/tg-bus-running-patch.js --check
+node kit/operator/tools/tg-bus-running-patch.js --apply
+```
+
+Без `--path` скрипт обрабатывает две копии: `~/.dsh/profiles/desktop/node_modules/dsh-telegram/lib/index.js`
+и `~/Documents/deepseek-harness/default-workspace/tg-bus/index.js`. Перед
+записью создаётся резервная копия `<файл>.bak-tg-bus-running`. `--check`
+возвращает 0, только если все существующие цели уже пропатчены. При
+обновлении `dsh-telegram` патч теряется — повторите `--apply`.
+`dsh-sessions.js --проверка-сессии` проверяет, что поле `running` реально
+есть в ответе шины.
+
 ## Перезапуск DSH
 
 `tools/dsh-restart.ps1` — перезапуск DSH с сохранением геометрии окна:
