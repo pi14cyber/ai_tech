@@ -252,9 +252,12 @@
 `tool/call`, `tool/result`, `job/registered`, `job/settled`, `turn/end`,
 `request/context`, `session/title`. В `assistant/message` есть
 `data.usage`: `inputTokens`, `outputTokens`, `cacheReadTokens`,
-`totalTokens`; `request/context` содержит модель, провайдера и
-`contextWindow`. В проверенной записи `totalTokens` равно сумме трёх
+`cacheWriteTokens`, `totalTokens`; `request/context` содержит модель,
+провайдера и `contextWindow`. В проверенной записи `totalTokens` равно сумме
 слагаемых; это расход одного запроса, а не размер окна и не сумма по сессии.
+Дополнительно в реальных журналах подтверждены `approval/asked`,
+`approval/decided`, `compaction/start`, `compaction/summary`,
+`compaction/end`, `compaction/prune`, `llm/retry`, `llm/retry-started`.
 
 ### Что считает методолог
 
@@ -282,10 +285,15 @@
   критерием проверки. Не публиковать сырые названия сессий, личные запросы
   и содержимое траекторий.
 
-Текущее состояние: поля usage найдены в реальном журнале, но автоматического
-агрегатора и постоянной карты процессов пока нет. Методолог готовит
-предложение в инбокс на инструмент `workspace/metrics/process-map` и отчёт
-по траекториям; без решения владельца не меняет сессии и не удаляет их.
+Текущее состояние: read-only агрегатор —
+`python kit/scripts/aggregate_trajectories.py`. Он читает только
+`session.v4.jsonl.zstd`, не выводит тексты сообщений, tool/result,
+заголовки и промпты; пишет агрегаты в `workspace/metrics/summary.json` и
+шаблон ручной карты процессов `workspace/metrics/session-map.json`.
+По умолчанию берёт сессии с `cwd` = корень ai_tech; `--all-cwds`, `--limit`
+и `--metrics-dir` доступны для отдельных срезов. Типы процессов по умолчанию
+`unknown` до ручной разметки. Без решения владельца методолог не меняет
+сессии и не удаляет их.
 
 ## 7. Шаблон и хранение
 
