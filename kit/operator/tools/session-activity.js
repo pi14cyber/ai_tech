@@ -6,6 +6,8 @@
  *   tg-bus плагина dsh-telegram  : GET /health, /sessions, /events?since=N (SSE)
  *   внешний модуль tg-bridge     : GET /health (очереди запросов, activeSessionId)
  *   журналы сессий DSH           : ~/.dsh/sessions/.../session.v4.jsonl.zstd (mtime)
+ *   отработка инбокса hub        : workspace/research/<id>/ (свежесть файлов) и
+ *                                  процесс node с «отработать-инбокс» в командной строке
  *
  * Команды:
  *   node kit/operator/tools/session-activity.js --снимок [--json]
@@ -25,6 +27,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +38,7 @@ export const RELAY_URL = (process.env.TG_RELAY_URL || 'http://127.0.0.1:8081').r
 export const DSH_HOME = process.env.DSH_HOME || join(homedir(), '.dsh');
 export const STATE_FILE = process.env.OPERATOR_ACTIVITY_FILE
   || fileURLToPath(new URL('../../../workspace/voice-operator/session-activity.json', import.meta.url));
+export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
 const BUSY_STATES = new Set(['running', 'waiting']);
 
@@ -98,8 +102,34 @@ export function sessionsLogDir() {
   return join(DSH_HOME, 'sessions');
 }
 
+/** Свежесть файлов workspace/research/<id>/ — признак идущей отработки инбокса hub. */
+export function newestHubActivityAge(researchDir, now = Date.now()) {
+  let newest = 0;
+  try {
+    for (const d of readdirSync(researchDir, { withFileTypes: true })) {
+      if (!d.isDirectory()) continue;
+      for (const f of readdirSync(join(researchDir, d.name), { withFileTypes: true })) {
+        if (!f.isFile()) continue;
+        const st = statSyncSafe(join(researchDir, d.name, f.name));
+        if (st && st.mtimeMs > newest) newest = st.mtimeMs;
+      }
+    }
+  } catch { /* нет каталога research */ }
+  return newest ? Math.max(0, now - newest) : Infinity;
+}
+
+/** PID node-процессов, которые прямо сейчас выполняют отработку инбокса hub. */
+export function hubInboxProcessIds() {
+  if (process.platform !== 'win32') return [];
+  try {
+    const cmd = "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -like '*отработать-инбокс*' } | ForEach-Object { $_.ProcessId }";
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { encoding: 'utf8', timeout: 6000, windowsHide: true });
+    return [...new Set(out.split(/\s+/).map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0))];
+  } catch { return []; }
+}
+
 /** Итог для снимка: статус + кто активен. */
-export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000 } = {}) {
+export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [] } = {}) {
   const rows = sessions.map((raw) => {
     const id = String(raw.id);
     const st = state.sessions[id] || {};
@@ -129,8 +159,9 @@ export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = 
   // Сессии, о которых знает только поток событий (их ещё нет в /sessions), тоже считаем.
   for (const s of busySessions(state)) if (!rows.some((r) => r.id === s.id)) busyIds.add(s.id);
   const busyCount = busyIds.size;
-  const idle = busyCount === 0 && logAgeMs >= quietMs;
-  return { busyCount, idle, rows, busyIds: [...busyIds], logAgeMs };
+  const hubBusy = hubPids.length > 0;
+  const idle = busyCount === 0 && !hubBusy && logAgeMs >= quietMs && hubActivityAgeMs >= quietMs;
+  return { busyCount, idle, rows, busyIds: [...busyIds], logAgeMs, hubBusy, hubPids, hubActivityAgeMs };
 }
 
 /** Короткий человекочитаемый отчёт для --снимок. */
@@ -143,6 +174,8 @@ export function formatSnapshot(summary) {
       ? 'в DSH нет активной работы'
       : (Number.isFinite(summary.logAgeMs) ? `журналы сессий менялись ${Math.round(summary.logAgeMs / 1000)} с назад` : 'активность неизвестна');
   lines.push(`сессий: ${summary.rows.length}; работают/ждут: ${summary.busyCount}; ${tail}`);
+  if (summary.hubBusy) lines.push(`отработка инбокса: идёт (pid ${summary.hubPids.join(', ')}) — не прерывать`);
+  else if (summary.hubActivityAgeMs < 300000) lines.push(`отработка инбокса: файлы research менялись ${Math.round(summary.hubActivityAgeMs / 1000)} с назад`);
   for (const r of (active.length ? active : summary.rows.slice(0, 5))) {
     const age = r.updatedAt ? Math.max(0, Math.round((Date.now() - r.updatedAt) / 1000)) + ' с назад' : '—';
     lines.push(`${r.shortId}  ${r.stateText.padEnd(14)}  очередь:${r.queue}  ${age}  ${r.title || r.cwd || ''}`);
@@ -235,6 +268,8 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
       let lastCheck = 0;
       let busSessions = [];
       let lastSessionsPoll = 0;
+      let hubPids = [];
+      let lastHubPoll = 0;
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -252,8 +287,13 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
             lastSessionsPoll = now;
             try { const data = await jsonGet(`${BUS_URL}/sessions`, 3000); busSessions = Array.isArray(data?.sessions) ? data.sessions : []; } catch { /* используем прошлый список */ }
           }
+          if (now - lastHubPoll > 8000) {
+            lastHubPoll = now;
+            hubPids = hubInboxProcessIds();
+          }
           const age = newestLogAge(sessionsLogDir(), now);
-          const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs });
+          const hubAge = newestHubActivityAge(join(REPO_ROOT, 'workspace', 'research'), now);
+          const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs, hubActivityAgeMs: hubAge, hubPids });
           if (summary.idle && state.idleSince === null) {
             // Тишина уже длится logAge мс: порог — это время с последней активности.
             state.idleSince = now - (Number.isFinite(age) ? Math.min(age, quietMs) : quietMs);
@@ -263,7 +303,7 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
             if (!tg) {
               if (!state.notifiedIdleAt || state.idleSince > state.notifiedIdleAt) { log('в DSH нет активной работы'); state.notifiedIdleAt = now; }
             } else if (!state.notifiedIdleAt || state.idleSince > state.notifiedIdleAt) {
-              const res = await notifyTelegram('DSH: активной работы нет — все сессии завершили ход.');
+              const res = await notifyTelegram('DSH: активной работы нет — сессии завершили ход, отработка инбокса не идёт.');
               log(`уведомление в Телеграм: ${res.ok ? 'отправлено' : 'не отправлено (' + res.reason + ')'}`);
               if (res.ok) state.notifiedIdleAt = now;
             }
@@ -309,7 +349,9 @@ async function main() {
   const logAge = newestLogAge(sessionsLogDir());
   const queues = bus?.moduleHealth?.queues || {};
   const sessions = bus?.sessions || [];
-  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs });
+  const hubAge = newestHubActivityAge(join(REPO_ROOT, 'workspace', 'research'));
+  const hubPids = hubInboxProcessIds();
+  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids });
   if (json) console.log(JSON.stringify({ ...summary, state: { seq: state.seq, idleSince: state.idleSince } }, null, 2));
   else console.log(formatSnapshot(summary));
   return bus ? (summary.busyCount ? 3 : 0) : 1;

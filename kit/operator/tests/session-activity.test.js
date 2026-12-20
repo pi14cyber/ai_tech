@@ -8,6 +8,7 @@ import {
   applyEvent,
   busySessions,
   formatSnapshot,
+  newestHubActivityAge,
   newestLogAge,
   parseSseChunk,
   makeState,
@@ -95,6 +96,26 @@ test('parseSseChunk читает data-кадры и пропускает ping', 
   assert.equal(frames.length, 1);
   assert.equal(frames[0].seq, 7);
   assert.equal(frames[0].type, 'turn/start');
+});
+
+test('свежие файлы workspace/research не дают считать DSH простаивающим', () => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-hub-activity-'));
+  try {
+    const rd = join(root, 'workspace', 'research', 'req_99');
+    mkdirSync(rd, { recursive: true });
+    const f = join(rd, 'журнал.log');
+    writeFileSync(f, 'x');
+    let age = newestHubActivityAge(join(root, 'workspace', 'research'));
+    assert.ok(age < 5000, `age=${age}`);
+    const s = makeState();
+    let out = activitySummary(s, { logAgeMs: 400000, quietMs: 300000, hubActivityAgeMs: 1000 });
+    assert.equal(out.idle, false, 'идёт отработка инбокса — прерывать нельзя');
+    out = activitySummary(s, { logAgeMs: 400000, quietMs: 300000, hubActivityAgeMs: 400000, hubPids: [12345] });
+    assert.equal(out.idle, false, 'процесс отработки ещё жив');
+    assert.equal(out.hubBusy, true);
+    out = activitySummary(s, { logAgeMs: 400000, quietMs: 300000, hubActivityAgeMs: 400000 });
+    assert.equal(out.idle, true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('newestLogAge находит журнал во вложенной папке ~/.dsh/sessions/<ws>/<id>/', () => {
