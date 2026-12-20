@@ -1,0 +1,1286 @@
+# Реестр фактов: главный итоговый артефакт базы знаний watcher.
+# Один факт = одно проверяемое утверждение, сжатое до строки, со ссылкой на источник S-ID.
+# level: база | внешнее | рынок | допущение; status: подтверждён | частично | открыт | опровергнут
+# verified: дата, когда факт сверен с источником; tags: для поиска и сжатия контекста.
+
+facts:
+  - id: F-001
+    claim: "llama-server отдаёт в /v1/models поле meta: n_ctx 131072, n_ctx_train 1048576, n_params 56 376 690 560, size 35 419 213 312, ftype IQ4_XS - 4.25 bpw (qwen4-35b)."
+    source: S-001
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [llama.cpp, api, qwen4]
+  - id: F-002
+    claim: "/slots перечисляет слоты с n_ctx и is_processing; без явного -np сервер поднимает 4 слота при -c 131072."
+    source: S-001
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [llama.cpp, слоты]
+  - id: F-003
+    claim: "KV-кэш qwen4-35b стоит около 20 КБ на токен: 10 слоёв полного внимания из 41, head_count_kv 2, key/value по 256, f16."
+    source: S-001
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [qwen4, kv, память]
+  - id: F-004
+    claim: "При трёх серверах одновременно qwen4 падает на промпте 61 тыс. токенов: failed to find free space in the KV cache, перед этим purging slot 0 with 61834 tokens."
+    source: S-001
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [qwen4, слоты, падение]
+  - id: F-005
+    claim: "Загрузка моделей: qwen4 29 с холодная и 16 с из кэша; Qwen3.8-27B 21,6 с; qwen3-vl-8b 9,6 с с NVMe и 17,6 с с SATA SSD; qianfan-ocr 6,5 с с NVMe и 7,6 с с SATA SSD."
+    source: S-001
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [запуск, диски, скорость]
+  - id: F-006
+    claim: "qwen4-35b: prefill 2 746 ток/с на промпте 22 896 токенов (8,3 с), генерация 42–53 ток/с; после вытеснения кэша первый запрос 2,2 ток/с, второй 30,8 ток/с."
+    source: S-001
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [qwen4, скорость]
+  - id: F-007
+    claim: "Ollama держит три тега qwen3.8-27b-et (fast, latest, think) на один блоб 19 351 954 688 байт плюс проектор 618 390 560, runner llamacpp."
+    source: S-001
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [ollama, хранилище]
+  - id: F-008
+    claim: "Последний релиз llama-swap — v283, ассет для Windows llama-swap_283_windows_amd64.zip, сборка отвечает version v283 (e1bd8cb)."
+    source: S-003
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [llama-swap, релиз]
+  - id: F-009
+    claim: "Конфиг llama-swap: cmd, cmdStop, ttl и globalTTL, checkEndpoint (по умолчанию /health), healthCheckTimeout 120 с, startPort 5800, зарезервированные макросы PID, PORT, MODEL_ID."
+    source: S-004
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [llama-swap, конфиг]
+  - id: F-010
+    claim: "requires модели в llama-swap задаются вручную числами в capacities, пулы объявляются в routing.router.settings.capacity.pools; в комментарии конфига сказано no automatic measurement."
+    source: S-004
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [llama-swap, память]
+  - id: F-011
+    claim: "Макрос ${PORT} у llama-swap — это startPort плюс инкремент на каждую модель, а не свободный порт от ОС: при startPort 5820 заглушка получила 5820."
+    source: S-005
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [llama-swap, порты]
+  - id: F-012
+    claim: "llama-swap поднимает бэкенд по запросу, ждёт checkEndpoint и выгружает по TTL: при ttl 10 процесс исчез через 10 с, в логе Unloading model, TTL of 10s reached."
+    source: S-005
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [llama-swap, ttl, запуск]
+  - id: F-013
+    claim: "/v1/models llama-swap показывает выгруженную модель со status.value unloaded."
+    source: S-005
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [llama-swap, api]
+  - id: F-014
+    claim: "llama-swap сам определяет мониторы памяти: в логе auto detected monitors: sysmon, nvidia-smi, d3dkmt."
+    source: S-005
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [llama-swap, память]
+  - id: F-015
+    claim: "Номера issue llama.cpp и llama-swap из ответа (#23135, #17450, #28656, #25570, #23096, #588, #999, #20878, #21801) не открывались и не подтверждены."
+    source: S-006
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [llama.cpp, issue]
+  - id: F-016
+    claim: "Около 14 ГБ файла qwen4 — таблица n-граммных эмбеддингов, читаемая через mmap; отключать mmap нельзя."
+    source: S-006
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [qwen4, mmap]
+  - id: F-017
+    claim: "Флаги --no-mmap и --mlock заменены на -lm/--load-mode (auto, none, mmap, mlock, mmap+mlock, dio); замеры в Discussion #34032."
+    source: S-006
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [llama.cpp, загрузка]
+  - id: F-018
+    claim: "Для двух карт без NVLink нужен -sm layer; -sm tensor на PCIe нестабилен."
+    source: S-006
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [llama.cpp, gpu]
+  - id: F-019
+    claim: "Вынос экспертов в CPU через --override-tensor даёт до +200 % генерации MoE."
+    source: S-006
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [moe, скорость]
+  - id: F-020
+    claim: "Явный -np 1 отключает kv_unified и отдаёт весь -c одному слоту."
+    source: S-006
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [llama.cpp, слоты]
+  - id: F-021
+    claim: "Практика запаса: VRAM 1,0–1,5 ГБ на ведущей карте и 0,5–0,8 ГБ на ведомой, RAM 6–8 ГБ при 64 ГБ."
+    source: S-006
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [память, запас]
+  - id: F-022
+    claim: "Sysmem Fallback при нехватке VRAM на Windows роняет скорость генерации в 3–10 раз."
+    source: S-006
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [windows, vram]
+  - id: F-023
+    claim: "Утверждение первого ответа, что ${PORT} — эфемерный порт от ОС (127.0.0.1:0), опровергнуто: это startPort плюс инкремент."
+    source: S-005
+    level: внешнее
+    status: опровергнут
+    verified: 2026-12-15
+    tags: [llama-swap, порты]
+  - id: F-024
+    claim: "Утверждение первого ответа «при CPU-оффлоаде MoE отключать mmap» для qwen4 неверно: таблица n-грамм читается лениво через mmap."
+    source: S-006
+    level: внешнее
+    status: опровергнут
+    verified: 2026-12-15
+    tags: [qwen4, mmap]
+
+  - id: F-025
+    claim: "Файловая очередь заданий строится по паттерну Maildir: отправитель пишет tmp/<id>.json и атомарно переносит в queued/, приёмник переносит в applied/ или rejected/ с причиной."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [задания, обмен, очередь]
+  - id: F-026
+    claim: "На Windows 11 fs.renameSync может падать с EPERM/EBUSY/EACCES из-за Defender и индексатора; нужен ретрай 3–5 попыток и tmp на том же диске, иначе EXDEV."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [windows, запись, задания]
+  - id: F-027
+    claim: "Сводка дня отдаётся двумя файлами: digest_latest.json с полем voice_summary для синтеза и digest_latest.md для чтения; объём ограничивают около 4 КБ и фиксированным набором секций."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [сводка, формат, голос]
+  - id: F-028
+    claim: "ActivityWatch на этой машине — v0.13.2: REST на 127.0.0.1:5600, бакеты aw-watcher-window_, aw-watcher-afk_ и aw-stopwatch; мерит активное окно и AFK, работает резидентным сборщиком."
+    source: S-008
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [activitywatch, контроль, резидент]
+  - id: F-029
+    claim: "CLI gita собирает по списку локальных репозиториев ветки, dirty, расхождение с remote и последние коммиты одной командой gita ll."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [git, парк, контроль]
+  - id: F-030
+    claim: "Гипотезы ведут YAML-реестром со связкой goal_id → hypothesis_id → task_id → fact_id и статусами proposed, testing, confirmed, refuted."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [гипотезы, цели, реестр]
+  - id: F-031
+    claim: "Silero TTS v5.1 под MIT, автоударения есть только у голосов v5_ru и v5_5_ru, мультиязычные v5_cis_base требуют явной расстановки ударения; на CPU RTF около 0,05–0,1."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [голос, tts, silero]
+  - id: F-032
+    claim: "Piper в репозитории OHF-Voice/piper1-gpl v1.9.1 под GPL-3.0; с версии 1.9.0 Python-пакет называется piper_tts."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [голос, tts, piper]
+  - id: F-033
+    claim: "Для коротких голосовых команд предпочтителен одноразовый whisper.cpp v1.9.6: faster-whisper в долгоживущем процессе имеет утечку памяти в decode_audio (#1762)."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [голос, stt, whisper]
+  - id: F-034
+    claim: "Без планировщика Windows остаются хук старта сессии и проверка возраста сводки в профиле терминала; запуск по событию сети требует планировщика или WMI-резидента."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [расписание, хук]
+  - id: F-035
+    claim: "Против двойного запуска сводки держат lock-файл с PID и проверкой живости процесса через process.kill(pid, 0)."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [сводка, блокировка]
+  - id: F-036
+    claim: "Границы хаба: запись в чужой репозиторий только в inbox/tasks/queued по белому списку, бюджет объёма сводки и TTL для старых задач и вопросов."
+    source: S-007
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [границы, права, сводка]
+
+  - id: F-037
+    claim: "База ActivityWatch — SQLite-файл aw-server/peewee-sqlite.v2.db объёмом 197 МБ: таблицы bucketmodel и eventmodel, 753 724 события окна и 23 608 AFK за период с 2026-02-13 по 2026-12-15; данные в поле datastr JSON."
+    source: S-008
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [activitywatch, база, история]
+
+  - id: F-038
+    claim: "Шлюз МАИ синтезирует речь: POST /v1/audio/speech с model silero-tts и voice ru отдаёт audio/mpeg; контрольная фраза — 64 224 байта."
+    source: S-009
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [голос, tts, шлюз]
+  - id: F-039
+    claim: "Шлюз распознаёт речь: POST /v1/audio/transcriptions с model whisper-large-v3 возвращает text и segments; контрольный MP3 распознан верно, segments[0].end 5.4 с."
+    source: S-009
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [голос, stt, шлюз]
+  - id: F-040
+    claim: "faster-whisper 1.2.1 с av 19.0.2 падает при передаче пути: TypeError про metadata_errors; обход — av.AudioResampler 16 кГц моно → numpy → transcribe(array)."
+    source: S-009
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [голос, stt, av]
+  - id: F-041
+    claim: "Локальное распознавание на CPU: small — загрузка 1,4 с и 2,1 с на фразу 5,4 с; large-v3 — 10,6 с и 11,3 с."
+    source: S-009
+    level: база
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [голос, stt, скорость]
+
+  - id: F-042
+    claim: "Контракт источника делится на три слоя: заявка (source_id, project, sourceType, locator, fetchMode, markupType, selectors, pagination, expectedVolume, failureRules), декларативный профиль kit/sources/<source_id>.json и вычисляемые поля реестра (status, lastRun, recordsTotal, consecutiveErrors, lastErrorCode, fixtureHash)."
+    source: S-010
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [источники, контракт, парсинг]
+  - id: F-043
+    claim: "По нашим образцам подтверждены четыре шаблона: telegram_export (result.json с messages), telegram_preview (t.me/s и .tgme_channel_history), web_list (повторяющиеся карточки и пагинация), web_detail (один h1 и плотный текст); json_ld и web_table остаются гипотезами."
+    source: S-010
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [источники, типология]
+  - id: F-044
+    claim: "Источник нельзя переводить в active до сухого прогона на локальных снимках: itemsCount >= ожидаемого минимума, 100% обязательных полей (title, publishedAt в ISO-8601, непустой body)."
+    source: S-010
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [источники, приёмка]
+  - id: F-045
+    claim: "Минимальный набор снимков: web_detail — две страницы (полная и бедная), web_list — три (первая, последняя без кнопки «далее», внутренняя карточка), telegram_export — срез 50–100 сообщений с массивом text."
+    source: S-010
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [источники, фикстуры]
+  - id: F-046
+    claim: "Проверка парсера строится на эталонных файлах sample_01.expected.json и метриках Card Recall (извлечённые валидные карточки к найденным селектором) и Field Fill Rate (доля непустых обязательных полей)."
+    source: S-010
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [источники, тесты]
+  - id: F-047
+    claim: "Смену разметки отличают от пустой страницы по размеру: MARKUP_DRIFT — 200 и размер не ниже 0.7 базового при нуле совпадений селектора; EMPTY_RESPONSE — размер ниже 0.2 базового или пустой контейнер списка."
+    source: S-010
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [источники, отказы]
+  - id: F-048
+    claim: "Коды отказов контракта: ROBOTS_DISALLOWED (жёсткий стоп), 429/503 с Retry-After (два ретрая), CF_CHALLENGE_MANUAL_REQUIRED (пауза до окна Chrome), UNEXPECTED_REDIRECT, EMPTY_OR_PARTIAL_EXTRACT; три подряд ошибки отключают источник."
+    source: S-010
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [источники, отказы]
+  - id: F-049
+    claim: "Для восстановления контекста человеку нужны: общий ключ source_id + req_id во всех артефактах, поле actionRequired в разделе «Сбои», колонка дельты («Импакт») в журнале разбора и блок «Хвосты прошлой сессии» в сводке."
+    source: S-010
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [общение, сводка]
+  - id: F-050
+    claim: "Фикстуры с персональными данными обезличиваются детерминированными токенами (PERSON_001, PHONE_001) с сохранением структуры тегов; исходный снимок хранится вне Git."
+    source: S-010
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [фикстуры, персональные данные]
+  - id: F-051
+    claim: "DeepSeek Harness ставится и запускается как npm-пакет @deepseek-ai/dsh 0.3.0-rc.2 (npx @deepseek-ai/dsh web), требует Node ^24.22.3 или >=26.13.1, Web UI по умолчанию на 127.0.0.1:3080 и отдаёт 401 без токена; официального установщика под Windows нет."
+    source: S-011
+    level: внешнее
+    status: проверено
+    verified: 2026-12-15
+    tags: [dsh, установка]
+  - id: F-052
+    claim: "dsh-talk — голосовой плагин DSH: текущая версия 0.3.40 (в npm для профиля встала 0.3.34), совместим с DSH >=0.2.1 <0.4.0, Node ^22.19 или >=24.9; даёт микрофон в композере, инструмент speak, озвучку событий и прерывание голосом, движки whisper.cpp и piper локально либо браузер и edge-tts."
+    source: S-011
+    level: внешнее
+    status: проверено
+    verified: 2026-12-15
+    tags: [dsh, голос]
+  - id: F-053
+    claim: "Плагин ставится командой dsh plugin --profile <profile> add <пакет>, которая передаёт аргументы pnpm в каталог профиля; профиль создаётся в ~/.dsh/profiles/<profile>, плагин попадает в dsh.profile.bundles."
+    source: S-011
+    level: внешнее
+    status: проверено
+    verified: 2026-12-15
+    tags: [dsh, плагины]
+  - id: F-054
+    claim: "Из 63 адресов материала по DSH все 63 существуют; архивированы bytedance/UI-TARS-desktop (коммит 09.10.2026) и bytedance/UI-TARS (05.09.2025); звёзды крупных проектов совпали с заявленными: dsh-desktop 37 777, dsh-Go 56 049, awesome-dsh-plugin 26 715, Windows-MCP 12 946, WhisperLiveKit 11 462, learn-harness-engineering 27 198."
+    source: S-011
+    level: внешнее
+    status: проверено
+    verified: 2026-12-15
+    tags: [dsh, проверка]
+  - id: F-055
+    claim: "Версии плагинов в материале устарели: dsh-talk 0.2.3-alpha.4 вместо 0.3.40, dsh-voice 0.9.62 вместо 0.10.4; у Lingbo-Desk нет ни релизов, ни тегов, поэтому «релиз 0.3.9» не подтверждён."
+    source: S-011
+    level: внешнее
+    status: проверено
+    verified: 2026-12-15
+    tags: [dsh, проверка]
+  - id: F-056
+    claim: "dsh-computer-use-win требует десктопного профиля desktop и ставится командой dsh plugin --profile desktop add dsh-computer-use-win; на web-профиле управление Windows так не подключается."
+    source: S-011
+    level: внешнее
+    status: проверено
+    verified: 2026-12-15
+    tags: [dsh, управление-windows]
+  - id: F-057
+    claim: "Флаг -ts/--tensor-split в llama.cpp задаёт доли модели на устройство, а не мегабайты: в справке сборки 1.1.1-dev «fraction of the model to offload to each GPU». Наши -ts 14000,10500 дают 57,1% на 4060 Ti и 42,9% на 3060, что совпадает с замеренными 15,0 и 10,7 ГБ."
+    source: S-012
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [llama.cpp, раскладка]
+  - id: F-058
+    claim: "Сборка llama-server 1.1.1-dev на машине поддерживает -cmoe/--cpu-moe, -ncmoe/--n-cpu-moe N, --moe-cache-mib, --moe-cache-cpu-share и --spec-type со значениями draft-mtp и draft-dflash2."
+    source: S-012
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [llama.cpp, флаги]
+  - id: F-059
+    claim: "Освободить 4060 Ti от вычислений можно только исключив её из процесса (--device CUDA1 или CUDA_VISIBLE_DEVICES=1) и вынеся экспертов MoE в RAM через -ncmoe/-cmoe или -ot; планировщик ggml исполняет узел на том устройстве, в чьём буфере лежит тензор, а P2P между GeForce под WDDM недоступен."
+    source: S-012
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [llama.cpp, видеокарты]
+  - id: F-060
+    claim: "По данным валидатора, 35B-A3B на одной RTX 3060 12 ГБ с -ncmoe 22 -ub 2048 даёт 53,5 ток/с, с --spec-type draft-mtp — 77,7 ток/с; на нашем стенде те же конфигурации дали 37,8 и 5,1 ток/с (F-062)."
+    source: S-012
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [llama.cpp, скорость]
+  - id: F-061
+    claim: "Движки RustingStrata 1.8.5 и PolyStrata 0.2.20 считают экспертов MoE параллельно на GPU и CPU, имеют Windows-сборки; заявлены 80–128 ток/с на одной 3060. Репозитории существуют (1042 и 2712 звёзд), замеры не проверены."
+    source: S-012
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [движки, moe]
+  - id: F-062
+    claim: "Замер на машине 15.12.2026, одна RTX 3060, Qwen4-35B-A3B IQ4_XS: без выноса 3,72 ток/с; -ncmoe 22 -ub 2048 на 32K — 37,8 ток/с при 11 993 МиБ; -ncmoe 30 на 131072 — 32,5 ток/с при 10 273 МиБ; -ncmoe 16 и 8 — 9,0 и 5,5 ток/с, потому что упираются в 12 ГБ; draft-mtp замедлил вдвое. Скорость решает запас VRAM, а не число вынесенных слоёв."
+    source: S-013
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [llama.cpp, moe, замер]
+  - id: F-063
+    claim: "Локальный голосовой контур собран 15.12.2026: whisper.cpp large-v3-turbo q5_0 на CUDA распознаёт фразу 1,2 с за 0,99 с (CPU-сборка — 34,5 с), piper 1.9.1 голосом irina синтезирует фразу за 1,08 с; модель qwen4 через роутер 18080 отвечает 56,4 ток/с. Круговой рейс синтез → распознавание вернул текст с расхождением только в «ё»."
+    source: S-014
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [голос, dsh, замер]
+  - id: F-064
+    claim: "dsh-talk 0.3.34 и 0.3.40 вызывают piper без текста: в piperSpec argv состоит только из --model, --output_file и --length_scale, stdin пуст, поэтому синтез через piper невозможен без патча. Дополнительно piper_tts на Windows читает stdin не как UTF-8, поэтому текст подаётся файлом через -i."
+    source: S-014
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [dsh, голос, баг]
+  - id: F-065
+    claim: "Готового монолитного локального голосового ассистента под Windows 11, который сам подавляет эхо от колонок при перебивании на русском без WebRTC-клиента, нет. Ближайшие живые варианты: KoljaB/RealtimeVoiceChat, pipecat, livekit/agents, huggingface/speech-to-speech, Open-LLM-VTuber; живой запуск ни одного не проводился."
+    source: S-015
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [голос, ассистенты]
+  - id: F-066
+    claim: "Проверено по файлам: RealtimeTTS содержит готовый PiperEngine и переменную PIPER_PATH (docs/engines/piper.md). В RealtimeVoiceChat переменной OPENAI_BASE_URL нет — есть OLLAMA_BASE_URL и LMSTUDIO_BASE_URL, а свой адрес передаётся аргументом base_url при backend=openai."
+    source: S-017
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [голос, проверка]
+  - id: F-067
+    claim: "whisper-server.exe нашей сборки поддерживает --inference-path (по умолчанию /inference) и --convert (требует ffmpeg)."
+    source: S-017
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [whisper, проверка]
+  - id: F-068
+    claim: "huggingface/speech-to-speech подключает llama.cpp через --responses_api_base_url, но в README этот путь заявлен для Apple Silicon и Linux/NVIDIA; Windows там не назван."
+    source: S-017
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [голос, проверка]
+  - id: F-069
+    claim: "Эхоподавление без браузера на Windows: strands-labs/pywebrtc-audio (echo_cancellation=True, AEC3) и samudinzul/aec-client (WASAPI loopback + AEC3/DTLN + виртуальный VB-CABLE, MIT). Существование и содержание README проверены, запуск не проводился."
+    source: S-017
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [голос, эхо]
+  - id: F-070
+    claim: "Рекомендуемый протокол перебивания: окно подтверждения 200–350 мс с приглушением на −15 дБ, затем commit при речи 250–350 мс; в историю диалога записывается только реально озвученная часть ответа. Задержки: целевой бюджет 800–1200 мс, у нас распознавание около 1000 мс и синтез около 1000 мс в пакетном режиме."
+    source: S-016
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [голос, перебивание]
+  - id: F-071
+    claim: "piper 1.9.1 принимает --length-scale, --noise-scale, --noise-w-scale, --sentence-silence и --output-raw (проверено справкой). Для спокойной подачи в голосовом чате выставлены ruslan, --length-scale 1.12, --noise-scale 0.55, --sentence-silence 0.35."
+    source: S-019
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [piper, голос]
+  - id: F-072
+    claim: "Qwen3-TTS (QwenLM, 15 127 звёзд, Apache-2.0) и faster-qwen3-tts (andimarafioti, 1 458 звёзд) существуют и не архивированы; заявленные 97–208 мс до первого чанка и instruct-стиль на русском не проверялись."
+    source: S-019
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [tts, голос]
+  - id: F-073
+    claim: "Chatterbox (resemble-ai) не архивирован: 28 799 звёзд, репозиторий живой; утверждение ответа об архивации в августе 2026 неверно."
+    source: S-019
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [tts, проверка]
+  - id: F-074
+    claim: "Голоса модели Silero v5_6_ru: aidar, baya, kseniya, eugene, xenia. В models.yml пакета голоса eugene нет, но в самой модели он есть — прежняя запись, что eugene отсутствует, была неверна."
+    source: S-019
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [silero, проверка]
+  - id: F-075
+    claim: "Второй шард Qwen4-35B-A3B-Uncensored-AD-IQ4_XS — один тензор per_layer_token_embd.weight: 20 480,5 млн параметров, 12,80 ГБ, тип q4_1; первый шард несёт 35,88 млрд параметров и 22,58 ГБ. Всего 56,38 млрд, что совпадает с n_params 56 376 690 560 из /v1/models. Таблица n-грамм — 36 % веса файла, а не 11,5 ГБ, как сказано в ответе req_44."
+    source: S-020
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [qwen4, gguf, память]
+  - id: F-076
+    claim: "Сборка llama-server 1.1.1-dev знает --ple/--shard для дополнительных шардов, -lzm/--lazy-mode («on-demand reading of certain tensors, for example per-layer embeddings») и -ot/--override-tensor; значит таблицу per_layer_token_embd можно держать на диске, а не грузить в память."
+    source: S-020
+    level: локальное
+    status: проверено
+    verified: 2026-12-15
+    tags: [llama.cpp, флаги, память]
+  - id: F-077
+    claim: "В паре с Qwen3-VL-8B на 3060 модель MiniCPM5-15B-A2.5B Q5_K_M читает выдержки со скоростью 107,1 ток/с при префилле 768 и даёт 10 из 10 по батарее фактов, занимая 12 075 МиБ на 4060 Ti; официальная 35B IQ4_XS при той же схеме даёт 14,9 ток/с и 9 из 10, то есть легче и в семь раз быстрее читает именно MiniCPM5."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [связки, minicpm, скорость]
+  - id: F-078
+    claim: "Qwen3.8-9B дистиллят как разговорная модель даёт 10 из 10 при 57,3 ток/с и префилле 1 373, занимая 5 905 МиБ — меньше, чем Qwen3-VL-8B (8 433 МиБ, 59,5 ток/с, тоже 10/10). Из всех проверенных моделей только она уложила ответ в целевые 420 токенов, остальные писали 464–482."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [связки, qwen, разговор]
+  - id: F-079
+    claim: "Сохранение слота llama-server: 61 268 токенов контекста пишутся в файл 4,8 ГБ за 17,0 с, восстановление занимает 2,1 с, после него префилл вместо 70,9 с составляет 0,6 с при 18 новых токенах и верном ответе. Флаг --slot-save-path требует существующего каталога без кириллицы в пути, а filename передаётся телом запроса, не строкой."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [llama.cpp, слот, префилл]
+  - id: F-080
+    claim: "Qwen3-VL-8B с контекстом 65 536 занимает 11 041 МиБ из 12 288 на 3060 и держит начало текста: префилл 16 352 токенов — 11,0 с (1 536 ток/с), 32 690 токенов — 39,3 с (840 ток/с), иголка в начале находится на всех объёмах, включая 61 268 токенов в слоте."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [контекст, qwen, память]
+  - id: F-081
+    claim: "JSON-пакет через response_format json_schema работает в llama-server 1.1.1-dev: тяжёлая модель возвращает поля status, direct_answer, verified_facts, missing_or_uncertain, followup_offer, малая озвучивает только direct_answer и числа из exact_value. На max_tokens 600 пакет обрезается, нужен лимит 1000 и восстановление по последней закрывающей скобке."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [передача, json, схема]
+  - id: F-082
+    claim: "LIBRA MatreshkaNames на коротких контекстах: MiniCPM5-15B — 6 из 10 при 4k, 8 из 10 при 8k и 16k; Qwen3.8-9B — 8, 8 и 9 из 10. То есть быстрая читающая модель путает имена в диалоге чаще разговорной девятимиллиардной."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [libra, память, качество]
+  - id: F-083
+    claim: "Отраслевой ориентир 2026 года из ответа req_45 для голосового ассистента: TTFA 800–900 мс в медиане, потолок 1115–1400 мс, P95 выше 1500–1800 мс; barge-in 150–250 мс. Наши 3,5–4,1 с до первого звука складываются из паузы 1,0 с, whisper.cpp 0,99 с, ответа 8B ~1,0 с и синтеза 0,5–1,1 с; предложены Smart Turn v3.2, потоковый ASR GigaAM/T-one и стриминг по первой клаузе, нами не проверены."
+    source: S-023
+    level: рынок
+    status: открыт
+    verified: 2026-12-16
+    tags: [голос, задержка, архитектура]
+  - id: F-084
+    claim: "Ответ req_45 для передачи от 35B к 8B рекомендует JSON-пакет из пяти полей и вербализацию только direct_answer и exact_value — это совпадает с нашей проверенной схемой F-081; рекомендации по классам Pipecat и LiveKit, задержкам и замена создателя паузы 1,0 с на Smart Turn v3.2 не проверены, GitHub при сверке не отвечал."
+    source: S-024
+    level: внешнее
+    status: частично
+    verified: 2026-12-16
+    tags: [голос, передача, схема]
+  - id: F-085
+    claim: "Ответ req_45 предлагает учитывать произнесённое синхронизацией кадров TTS с аудиовыходом (TTSTextFrame в Pipecat, TranscriptSynchronizer в LiveKit), счётчиком проигранных сэмплов с pending_tail и якорем системного промпта в KV через /slots/.../save. Наш контур уже отслеживает недосказанное остатком в следующем ходе, сохранение слота проверено в F-079, а первые два способа не реализованы."
+    source: S-023
+    level: внешнее
+    status: частично
+    verified: 2026-12-16
+    tags: [голос, перебивание, память]
+  - id: F-086
+    claim: "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF существует: IQ3_S-00001-of-00002 весит 16,61 ГБ, IQ3_XXS-00001-of-00002 — 15,54 ГБ, таблица n-грамм вынесена в папку ngram/ (Q8_0 21,76 ГБ, BF16 40,96 ГБ). В ответе req_46 размеры занижены (15,2 и 14,03 ГБ тела, 10,8 ГБ n-gram), поэтому вывод о влезании IQ3_XXS в 4060 Ti без выноса экспертов требует проверки."
+    source: S-026
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [модели, кванты, память]
+  - id: F-087
+    claim: "Все 16 community-репозиториев Qwen4-35B-A3B и MiniCPM5 из ответа req_46 существуют на Hugging Face: ISTA-DASLab GSQ-RCO (4,8 млн скачиваний), nokeepai Unbound (1,6 млн), SC117 abliterated (0,5 млн), sergiogmn Cyber (1,2 млн), ISTA Qwen3.8-27B GSQ-RCO (1,3 млн), SolsticeAI (109 тыс.), LPFchan Multilingual-Fix LoRA (GGUF 18,53 МБ), banyohavlusu23 Unbound-Lucid, verycoololiver Agent-LoRA и REAP-20B-12GB, unbloat-ai, IgnisAILabs Neuma-T1, nokeepai MiniCPM5 Unbound, Jakevin SpeedD3; у AtomicChat/Qwen4-35B-A3B-GGUF есть 8 сборок NoMTP. Метрики авторов не перепроверялись."
+    source: S-026
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [модели, сообщество, проверка]
+  - id: F-088
+    claim: "Утверждение ответа req_46, что --spec-type draft-mtp даёт +25–40% на извлечении фактов, противоречит нашему замеру на 3060: draft-mtp замедлил 9,85→5,10 ток/с (F-062). На нашем железе этот флаг без повторной проверки не включать."
+    source: S-026
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [llama.cpp, скорость, флаги]
+  - id: F-089
+    claim: "Заявления карточек community-сборок (GSQ-RCO 100,2% от BF16, Unbound −64% пустых рассуждений и 2,45% утечки языков, AtomicChat v6 −19,1% токенов и точность 86,13% против 84,38% на 2400 прогонах) взяты из ответа req_46 и не перепроверялись; наш собственный прогон AtomicChat Q4_K_M с Repair-LoRA и без него дал одинаковые 9/10 и LIBRA 9/8/8."
+    source: S-025
+    level: внешнее
+    status: открыт
+    verified: 2026-12-16
+    tags: [модели, сообщество, качество]
+  - id: F-090
+    claim: "Qwen3.8-27B UD-Q4_K_XL на двух картах (связка Y): 15,7 ток/с, префилл 397,2, батарея 9/10 (провал «логика»), VRAM 8 427 и 11 035 МиБ; LIBRA MatreshkaNames 9/10 на 4k, 8k и 16k."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [связки, qwen, скорость]
+  - id: F-091
+    claim: "AtomicChat AD-IQ3_S: в паре с 8B (engram на диске, эксперты в RAM) — 21,5 ток/с, префилл 74,5, 9/10, VRAM 8 433 и 4 693 МиБ; одна на двух картах — 60,6 ток/с, префилл 374,1, 9/10, VRAM 8 047 и 11 891 МиБ; LIBRA 9/8/8 на 4k/8k/16k."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [связки, atomicchat, скорость]
+  - id: F-092
+    claim: "AtomicChat AD-Q4_K_M: в паре с 8B — 27,3 ток/с, префилл 65,2, 9/10, VRAM 8 433 и 4 861 МиБ; одна на двух картах — 56,8 ток/с, префилл 486,8, 9/10, VRAM 10 041 и 14 681 МиБ; с Repair-LoRA в паре — 25,8 ток/с, 9/10. LIBRA у обоих вариантов 9/8/8; LoRA счёт и провал «логика» не изменила."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [связки, atomicchat, lora]
+  - id: F-093
+    claim: "Официальная Qwen4 UD-Q4_K_M (шард 1 23,66 ГБ + шард 2 11,52 ГБ) в паре с 8B: 28,4 ток/с, префилл 70,1, 9/10, VRAM 8 433 и 4 875 МиБ; LIBRA 9/8/8 на 4k/8k/16k. Ни одна из новых 35B не уложила сжатие в 420 токенов (450–580) и все провалили только «логику»."
+    source: S-022
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [связки, qwen, скорость]
+  - id: F-094
+    claim: "Вопрос «логика» нашей батареи смешивает логику и формат: 35B/27B называют верное 4121, но не пишут, что 4800 неверно; по разбору req_47 это провал следования формату (IFEval), а не логики. Рекомендуется разделить на два автотеста: выбор значения по приоритету документов и строгую JSON-схему {correct, rejected, reason} через response_format."
+    source: S-028
+    level: внешнее
+    status: частично
+    verified: 2026-12-16
+    tags: [тесты, логика, формат]
+  - id: F-095
+    claim: "При чтении репозитория задержку определяет префилл/TTFT, а не скорость генерации; стенду нужен замер TTFT на 4K, 16K и 32K токенов при --cache-type-k q8_0 и отключённом -lzm. Наши данные согласуются: MiniCPM5 при pp 768 и 107,1 ток/с быстрее 35B с pp 67–103 и 15–35 ток/с."
+    source: S-028
+    level: внешнее
+    status: частично
+    verified: 2026-12-16
+    tags: [тесты, префилл, скорость]
+  - id: F-096
+    claim: "Все 18 кандидатов с Qwen3.8-9B перемеривать не нужно: достаточно топ-3 финалистов в паре с Qwen3.8-9B на 3060 и стресс-теста одновременного запроса (голос на 3060 + тяжёлый префилл на 4060 Ti), чтобы увидеть просадку PCIe/RAM и утечку VRAM при вынесенных экспертах или PLE."
+    source: S-028
+    level: внешнее
+    status: открыт
+    verified: 2026-12-16
+    tags: [тесты, связки, параллельность]
+  - id: F-097
+    claim: "Для голосового контура нужен сквозной тест JSON-сводка → нормализация → Silero v5 baya на 10 репликах с дробями, диапазонами и латиницей (12.8 ГБ, 15.7%, v1.1) и замер TTFA при разбиении ответа 9B на клаузы 5–8 слов; целевой порог TTFA до 1,1 с."
+    source: S-028
+    level: внешнее
+    status: открыт
+    verified: 2026-12-16
+    tags: [голос, tts, ttfa]
+  - id: F-098
+    claim: "Проверку отказа от выдумок нужно усилить: три провокационных уточняющих хода про отсутствующий параметр вместо одного вопроса и прогон LIBRA (ruBABILongQA3, MatreshkaNames, ruSciPassageCount); для uncensored/abliterated сборок одного вопроса на выдумку мало."
+    source: S-028
+    level: внешнее
+    status: открыт
+    verified: 2026-12-16
+    tags: [тесты, выдумки, libra]
+  - id: F-099
+    claim: "Размеры и репозитории новых кандидатов из обзора Ollama частично расходятся с HF на 16.12.2026: у unsloth/flint-v1.1-GGUF нет IQ4_XS/Q4_K_M, есть UD-Q3_K_XL 18,54 ГБ, UD-IQ3_XXS 14,58 ГБ, UD-Q4_K_XL 25,11 ГБ; у bartowski/flint-v1.1-GGUF IQ4_XS 22,45 ГБ, Q4_K_M 25,35 ГБ; Laguna-XS-2.1 Q3_K_M 16,06 ГБ, Q4_K_M 20,27 ГБ; Inkling-2-Mini UD-Q3_K_XL 13,63 ГБ; Ornith-1.5-9B AD-Q5_K-Q4_K 5,93 ГБ; Muse-Glimmer-30B UD-Q4_K_XL 15,88 ГБ; North-Mini-Code UD-Q3_K_XL 14,34 ГБ; T-Decision-1-2B Q4_K_M 2,17 ГБ."
+    source: S-028
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [модели, hf, размеры]
+  - id: F-100
+    claim: "Bespoke-MiniCheck-7B есть на HF только в safetensors (~15,5 ГБ), готового GGUF нет (bespokelabs/Bespoke-MiniCheck-7B-GGUF отдаёт 401), лицензия по API не указана; BVKinnovations/minicheck-ru существует (5,12 ГБ safetensors) с лицензией cc-by-nc-4.0, а не CC-BY-SA-4.0; LoRA banyohavlusu23 Unbound-Lucid 14,30 МБ и unbloat-ai/Qwen4-35B-A3B-Uncensored-GGUF (UB-IQ1_S 21,26 ГБ … UB-Q4_K_XL 36,23 ГБ) существуют."
+    source: S-028
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [модели, лицензии, hf]
+  - id: F-101
+    claim: "В нашей сборке llama-server есть -lm/--load-mode, -lzm/--lazy-mode, -cmoe/--cpu-moe и --moe-cache-mib; llama-perplexity умеет --chunks и --kl-divergence-base. Рекомендации req_47 по скринингу community-квантов: смотреть KLD к BF16 (<0,020 хорошо, >0,035 брак), проверять шард per_layer_token_embd, брать свежие NoMTP-сборки и подключать LoRA поверх базы (Multilingual-Fix 17,7 МиБ, Unbound-Lucid 14,3 МБ)."
+    source: S-028
+    level: локальное
+    status: проверено
+    verified: 2026-12-16
+    tags: [llama.cpp, кванты, скрининг]
+  - id: F-102
+    claim: "Пайплайн ручного голосового тестирования связок из req_47: 4–5 пресетов в роутере, голосовые команды «Стенд, пресет два», «Следующая связка», «Стенд, слепой раунд», 6 ходов на связку (~2,5 мин), автолог voice_eval.jsonl с TTFA, asr_ms, llm_ttft_ms, heavy_job_ms, tts_first_audio_ms, barge_in_stop_ms, json_valid, has_cjk и голосовая оценка после 6-го хода."
+    source: S-028
+    level: внешнее
+    status: открыт
+    verified: 2026-12-16
+    tags: [голос, тесты, пайплайн]
+  - id: F-103
+    claim: "Источники для отслеживания новых моделей и квантов по req_47: еженедельный обход HF API по семействам (Qwen4, flint, laguna, gemma-4, MiniCPM5) и LoRA-адаптерам; HF-организации unbloat-ai, SolsticeAI, sergiogmn, t-tech, ai-forever; ленты r/LocalLLaMA (Top Week), The Kaitchup, Хабр/OrcaRouter Blog, Quant Cookers Guide (ubergarm) и поиск квантов mradermacher; GitHub-утилиты llama-benchy, SWE-MERA, MERA Text v2.0 не проверялись — GitHub не отвечал, локально проверены llama-perplexity и llama-swap v283."
+    source: S-028
+    level: внешнее
+    status: открыт
+    verified: 2026-12-16
+    tags: [источники, мониторинг, hf]
+  - id: F-104
+    claim: "Снимок каталога Ollama на 16.12.2026 (21 страница) в основном состоит из облачных моделей с пометкой $$$$ и старых семейств; под связку 28,7 ГБ отобраны 7 свежих локальных семейств (Flint 1.1, Muse Glimmer 30B, Laguna XS 2.1, Inkling-2-Mini, Ornith-1.5 35B/9B, North-Mini-Code 1.0, плюс узкие проверочные) и компактные модели для 3060 (MiMo-V2.6-9B, gpt-oss-20b MXFP4, LFM2.5-24B-A2B, Granite 4.2 30B, Nemotron Cascade-2/Nano Omni, T-Decision-1, Bespoke-MiniCheck, embeddinggemma-2). Снимок и разбор лежат в kit/docs/материалы/каталог-ollama-2026-12-16.pdf/.txt и разбор-ollama-2026-12-16.md."
+    source: S-030
+    level: внешнее
+    status: проверено
+    verified: 2026-12-16
+    tags: [ollama, модели, обзор]
+  - id: F-105
+    claim: "Уточнения аудита ollama_models.md, не вошедшие в F-099/F-100: Inkling-2-Mini UD-Q4_K_XL 17,63 ГБ не влезает в 4060 Ti, нужен UD-Q3_K_XL 13,63 ГБ; Laguna XS 2.1 требует chat template v8 и --jinja; Decision-модели (T-Decision-1, pplx-decider, clef-flash) работают через /v1/systemone, а не /v1/chat/completions; Bespoke-MiniCheck принимает строго одно проверяемое предложение за раз; у NVIDIA Nemotron 3.5 Lightning уже тестировался как Nemotron IQ4_NL, а Cascade-2 и Nano Omni — новые."
+    source: S-030
+    level: внешнее
+    status: открыт
+    verified: 2026-12-16
+    tags: [ollama, модели, llama.cpp]
+  - id: F-106
+    claim: "Целевая пара BA (Qwen3.8-9B на 3060 + MiniCPM5-15B Q5_K_M на 4060 Ti) прошла батарею 10/10 + 10/10; chat pp 772,2 / tg 57,3, read pp 1000,8 / tg 111,1; TTFT на 4096/16384/32768 (факт. 3660/14565/29054 ток) — 0,94/4,35/10,68 с; стресс: чат под тяжёлым префиллом 0,079 с против 0,085 базовых без деградации; голос 10/10. Ограничения: логика-JSON провалена (correct=4800), из 3 ходов на выдумку пройдено 2 (первый выдумал параметр)."
+    source: S-031
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [связки, пара, qwen9b, minicpm5, ttft]
+  - id: F-107
+    claim: "Пара BB (Qwen3.8-9B + Ornith-1.5 35B IQ3_S, эксперты в RAM) прошла батарею 10/10 + 10/10; chat pp 648,3 / tg 57,3, read pp 105,1 / tg 24,4; TTFT 7,29/29,28/59,84 с (4k/16k/32k); логика-выбор и JSON прошли, все 3 хода на выдумку — отказы; чат под тяжёлым префиллом 0,078 с; голос 10/10; тяжёлый запрос 10,06 с."
+    source: S-031
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [связки, пара, qwen9b, ornith, ttft]
+  - id: F-108
+    claim: "Пара BC (Qwen3.8-9B + Laguna-XS-2.1 Q3_K_M) — chat 10/10, read 9/10 (pp 112,1 / tg 41,5); логика-выбор прошла, логика-JSON провалена (correct=4800); 3 хода на выдумку — 1/3; TTFT 15,85/46,40/79,70 с на 4742/18850/31983 ток (на 32k понадобилось уменьшить длину промпта из-за токенизатора, после чего 31983 ток); чат под тяжёлым префиллом 0,101 с; голос 10/10; в ответе на 16k виден </think>."
+    source: S-031
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [связки, пара, qwen9b, laguna, ttft]
+  - id: F-109
+    claim: "Пара BD (Qwen3.8-9B + gpt-oss-20b MXFP4) — chat 10/10, read 8/10 (pp 735,5 / tg 88,9); логика-выбор и JSON прошли; 3 хода на выдумку — 0/3 (два пустых ответа, один выдумал число); TTFT 0,95/3,60/7,81 с на 3279/12920/25697 ток; стресс 0,079 с; голос 10/10; в TTFT-ответе просачивается английское «The user says»."
+    source: S-031
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [связки, пара, qwen9b, gptoss, ttft]
+  - id: F-110
+    claim: "Для думающих моделей LIBRA лимит 512 токенов без серверного бюджета обрезает рассуждение: Flint — 19/30 пустых и 3/3/4, Inkling — 7/17 пустых, LFM2.5 — 28/30 пустых и 1/0/1. Серверный --reasoning-budget 512 с клиентским n=1024/повтором даёт полные ответы: Flint 8/7/8 (5,6–5,8 с), Inkling 9/8/8 (31–39 с), LFM2.5 5/7/4 (4,4–5,2 с). Старые логи 512-токенной обрезки сохранены отдельно."
+    source: S-031
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [libra, рассуждение, llama.cpp, метрика]
+  - id: F-111
+    claim: "Дополнительные задачи LIBRA с рассуждением: Ornith 35B IQ3_S — ruBABILongQA3 4/3/0 и ruSciPassageCount 10/9/8 (4k/8k/16k, 3,7–9,2 с); granite-4.2-30b — 0/1/1 и 10/7/5 при 34–52 с на ответ; MiniCPM5-15B — 0/0/1 и 4/0/3 (быстро, 0,7–2,4 с); Qwen3.8-9B — 5/6/3 и 9/1/3 (0,8–2,5 с). Ornith лучше всех справляется с длинными выдержками, granite медленный, у Qwen9B сильный 4k и провал ruSci на 8–16k."
+    source: S-031
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [libra, babilong, sci-passage, длинный-контекст]
+  - id: F-112
+    claim: "Итоги новых кандидатов AM..AZ: лучше всех по чтению Ornith 35B IQ3_S в паре AS — 10/10, но 7,5 ток/с; Ornith 35B Q4 AR и granite AY — 10/10 при 76,4 и 15,1 ток/с; Laguna Q3_K_M AO — 9/10 (37,4), Flint AM 6/10, Inkling AQ 6/10, Muse AU 5/10, North AZ 7/10, gpt-oss AV 8/10, LFM2.5 AW 0/10 (пустые ответы); разговорные Ornith 9B AT и MiMo-9B AX — 10/10. Старые community-итоги AK..AJ с 9/10 по логике — ложный минус, фактически 10/10."
+    source: S-031
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [связки, community, батарея, итог]
+  - id: F-113
+    claim: "Проверка 14 GGUF-репозиториев через HF API 17.12.2026 03:53: свежие за 7 суток только ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF (16.12 10:00 UTC) и AtomicChat/Qwen4-35B-A3B-GGUF (16.12 18:15 UTC, 52 GGUF включая NoMTP); остальные (flint 2–3.12, granite 30.11, Inkling 23.11, Ornith/Laguna 28.10, gpt-oss 12.11, LFM 17.11, Muse 10.08, North 10.06) старше. Локальные файлы повторно не сверялись с новыми SHA."
+    source: S-031
+    level: внешнее
+    status: проверено
+    verified: 2026-12-17
+    tags: [hf, релизы, qwen4, мониторинг]
+  - id: F-114
+    claim: "Сквозной голосовой тест BA..BD прошёл 10/10 фраз: латиницы после нормализации нет, первая клауза Silero синтезируется за 0,09–0,14 с после прогрева (порог 1,1 с). Первый синтез после старта занимает 6–8 с, поэтому стенд и прогон прогревают голос до первого хода; исправлен транслит латинских букв после цифр (35B, 32K) и добавлен приём готового аудио в say()."
+    source: S-031
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [голос, silero, ttfa, нормализация]
+  - id: F-119
+    claim: "Строгий прогон BA..BD по 3 повтора (точный TTFT через /tokenize, одна загрузка на конфигурацию): BA + MiniCPM5 — батарея read 10/10, pp 3912,7/tg 109,7, JSON 2/3, выдумки 6/9, TTFT 1,05/5,11/12,75 с; BB + Ornith 35B IQ3_S — 10/10, pp 345,8/tg 26,8, JSON 3/3, выдумки 9/9, TTFT 8,70/36,17/73,87 с; BC + Laguna Q3_K_M — 9/10, JSON 0/3, выдумки 7/9, TTFT 10,38/40,97/84,51 с; BD + gpt-oss-20b — 8/10, JSON 3/3, выдумки 0/9, TTFT 1,23/5,00/11,18 с. Chat Qwen3.8-9B общий: батарея 9,67/10, чат 6/6 (0,179 с), под тяжёлым префиллом 0,078–0,092 с."
+    source: S-040
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [строгий-рейтинг, связки, пары, ttft]
+  - id: F-120
+    claim: "Строгий одиночный all-in-one AR (Ornith 35B Q4_K-IQ4_XS на двух картах): батарея 10/10, pp 2021,7/tg 77,5, логика JSON 3/3, выдумки 9/9, TTFT 1,11/3,99/8,35 с (32k 32700 токенов), чат 6/6 (0,217 с), голос 30/30, LIBRA Matreshka 9/8/9 и ru_sci 10/10/9. Под стрессом -np 1 чат ждёт 1,69 с, с -np 2 — 0,139 с, но контекст делится между слотами (16k/32k TTFT в np2 дают HTTP 400 без увеличения -c)."
+    source: S-040
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [строгий-рейтинг, all-in-one, ornith, np2]
+  - id: F-121
+    claim: "Строгий AP (Laguna Q4_K_M на двух картах) отклонён как all-in-one: батарея 9/10, pp 1672,6/tg 92,5, логика JSON 0/3, выдумки 0/9, TTFT 1,31/5,02/10,54 с, LIBRA Matreshka 6/8/8, ru_sci 3/1/4, ru_babilong 3/1/2; чат 6/6 (0,214 с)."
+    source: S-040
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [строгий-рейтинг, all-in-one, laguna, отклонён]
+  - id: F-122
+    claim: "При безлимитном рассуждении LIBRA ru_babilong_qa3 зацикливает 5 из 6 финалистов (BA, BB, BC, BD, AR): после 2 подряд пустых на 8192 токена задача помечается aborted, а не 0; только AP дошёл до конца с 3/1/2. В чат-мини-тесте R/AR/AP после исправления двух багов (has_cjk и проверка кириллицы в числовых ответах) все трое дают 6/6 при медиане 0,179/0,217/0,214 с."
+    source: S-040
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [строгий-рейтинг, libra, chat, баги]
+  - id: F-115
+    claim: "Agent Skills Specification: SKILL.md содержит YAML frontmatter и Markdown; обязательные поля name (не более 64 символов, только нижний регистр/цифры/дефисы, не начинается и не заканчивается дефисом, совпадает с именем каталога) и description (не более 1024 символов, непустое); license, compatibility (до 500), metadata и allowed-tools опциональны."
+    source: S-037
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [agentskills, skills, стандарт, frontmatter]
+  - id: F-116
+    claim: "MADR — шаблон Markdown Architectural Decision Records; релиз MADR 4.0.0 от 17.09.2024; базовые разделы шаблона: Context and Problem Statement, Decision Drivers, Considered Options, Decision Outcome, Consequences; лицензия MIT OR CC0-1.0."
+    source: S-038
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [madr, adr, решения, стандарт]
+  - id: F-117
+    claim: "RFC 9562 (май 2024, obsoletes RFC 4122) определяет UUIDv7: 48-битная метка Unix-времени в миллисекундах в старших битах и 74 бита случайности/дополнительных данных; UUIDv7 упорядочивается по времени создания."
+    source: S-039
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [rfc9562, uuidv7, идентификаторы, стандарт]
+  - id: F-123
+    claim: "Локальный llama-server 1.1.1-dev поддерживает флаги --jinja, --reasoning, --reasoning-format, --chat-template-kwargs, --slots, --cache-reuse N, --slot-save-path, --kv-unified, --kv-unified-per-slot N, --models-preset, --models-max (подтверждено llama-server --help 17.12.2026)."
+    source: S-043
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [llama.cpp, сервер, контекст, kv-кэш, слоты]
+  - id: F-124
+    claim: "По ответу Google AI req_52 (внешние рекомендации, не проверялись локально): контекст голосового ассистента делить на system + рабочую сводку + последние 6–8 реплик; маршрут «чат/файлы» делать нативным tool calling вместо отдельного классификатора; тяжёлой модели давать автономный запрос и топ-K чанков (FTS5/BM25) вместо всех файлов; использовать id_slot/cache_prompt, --cache-reuse и --kv-unified; в историю писать только произнесённый текст."
+    source: S-041
+    level: внешнее
+    status: открыт
+    verified: 2026-12-17
+    tags: [голос, контекст, маршрутизация, рекомендации]
+  - id: F-125
+    claim: "По ответу Google AI req_53 (внешние рекомендации, не проверялись локально): ручной тест — 10–12 мин на связку, 7 свободных миссий, зеркальный порядок A→B→C/C→B→A, MOS 1–5 + CMOS; «хватит» срабатывает только на изолированное короткое слово, глушит TTS и микрофон, сбрасывает контекст, объявляет конфигурацию детерминированным TTS; ориентиры TTFA chat ≤900 мс, files ≤2500 мс, остановка перебивания ≤200 мс, галлюцинации 0%."
+    source: S-042
+    level: внешнее
+    status: открыт
+    verified: 2026-12-17
+    tags: [голос, ручной-тест, методика, рекомендации]
+  - id: F-126
+    claim: "В стенд-голос.py внедрены: скользящее окно последних 12 сообщений, сворачивание старых реплик при >16 сообщений в сводку до 2400 знаков с сохранением чисел/имён файлов (баннер СЖАТИЕ КОНТЕКСТА), передача сводки чату и диспетчеру, автономный query диспетчера для тяжёлой модели, исходный вопрос в промпте озвучки; проверено py_compile и --самопроверка 17.12.2026."
+    source: S-043
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, контекст, сводка, маршрутизация]
+  - id: F-127
+    claim: "В стенд-голос.py «хватит» завершает текущий разговор и переключает пресет 1→2→3 со сбросом истории и полным голосовым объявлением конфигурации (номер, модели, кванты, карты, роли); после третьей модели завершает сеанс; «стоп» завершает сеанс сразу; проверено --самопроверка 17.12.2026."
+    source: S-043
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, переключение, хватит]
+  - id: F-128
+    claim: "В стенд-голос.py и голос-чат.py внедрены все рекомендации req_52–53: нативный tool calling consult_files с резервным JSON-диспетчером; SQLite FTS5/BM25-отбор чанков (1800 знаков, перекрытие 180, бюджет 14000 знаков); фоновый HeavyJob с отменой по перебиванию (закрытие HTTP-соединения) и филлерами; запись в историю только произнесённой части ответа с [interrupted]; слоты id_slot/cache_prompt (AR: 0 чат, 1 файлы), --slots --metrics --cache-reuse 256 --slot-save-path, --kv-unified --kv-unified-per-slot 32768 для -np 2, save/restore слотов, kv_cache_usage_ratio из /metrics; HUD 7 миссий и детектор миссий; расширенная оценка MOS/CMOS и пост-разметка route_ok/fact_ok/refusal_ok, false/missed barge-in; отдельный голос объявлений NOTICE_SPEAKER; whisper --prompt. Проверено py_compile и --самопроверка 17.12.2026 без горячего запуска."
+    source: S-043
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, tool-calling, fts5, слоты, перебивание, метрики]
+  - id: F-129
+    claim: "По клонам репозиториев 17.12.2026 подтверждено: Pipecat (145dc74, BSD-2-Clause) содержит LLMContextSummarizer, LLMSummarizeContextFrame, LLMContextSummaryRequestFrame, LLMTextFrame и TTSTextFrame; LiveKit Agents (09ecc51, Apache-2.0) использует chat_ctx.copy(exclude_instructions=True, ...); tau2-bench (c93a161, MIT) содержит full-duplex voice и --speech-complexity; ovos-persona (c048c63) содержит цепочку solvers и memory-плагин (имя opm.agents.memory не найдено). Звёзды GitHub API не получены (таймаут). ITU-T P.851/P.800/P.85, Home Assistant Assist, vLLM APC и прочие внешние ссылки не проверялись."
+    source: S-043
+    level: внешнее
+    status: частично
+    verified: 2026-12-17
+    tags: [внешние-репозитории, pipecat, livekit, tau2-bench, ovos-persona, проверка]
+
+  - id: F-130
+    claim: "В стенд-голос.py внедрены общие изменения по итогам req_54–55: доступ ко всем файлам репозитория только на чтение; компактная карта разделов (~8 строк) вместо дампа путей; инструмент consult_files с intent (fact_lookup/doc_summary/compare_docs/repo_overview), query, fts_keywords и file_hints; разбор tool_calls/JSON/XML-вызова в content; отдельный системный промпт аналитика с фрагментами <doc path chunk updated>, плоской схемой (verified_facts → missing_or_uncertain → status → direct_answer) и статусом conflict; озвучка в режиме закрытого мира с тем же system и <tool_result>+<voice_rule>; поиск FTS5 с префиксами/весами/ключами, repo_overview-инвентарь и синтетический not_found при нулевой выдаче; удалён точечный костыль FILE_ACTION_RE; VAD держит pre-roll 360 мс, whisper min-speech 150 мс. Проверено py_compile и --самопроверка 17.12.2026 без горячего прогона."
+    source: S-046
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, промпты, tool-calling, fts5, vad]
+  - id: F-131
+    claim: "По ответу Google AI req_54 (внешние рекомендации, по коду не проверялись): разделять роли разговорной модели, аналитика без персоны и озвучки; не давать 9B сотни путей в системном промпте, а использовать компактную карту и один инструмент с intent; фиксировать инвариант «не изображать чтение без tool_call»; порядок полей JSON-схемы evidence-first; убрать followup_offer; версионировать промпты и проверять на eval-наборе с hold-out; Promptfoo/DSPy/LLM-судьи — внешние ориентиры."
+    source: S-044
+    level: внешнее
+    status: открыт
+    verified: 2026-12-17
+    tags: [промпты, рекомендации, req_54]
+  - id: F-132
+    claim: "По ответу Google AI req_55 (внешние рекомендации, по коду не проверялись): разделять standalone_query и fts_keywords; path_hints только при явном упоминании; подавать 5–6 чанков в <doc path chunk updated>, лучший первым и второй последним; для repo_overview — авто-индекс; при нулевой выдаче сразу not_found; аналитик работает в закрытом мире по статусам ok/partial/not_found (+conflict); direct_answer 1–2 устных предложения без путей; вместо «ответь на всё и приведи источники» — краткий ответ строго на вопрос; метрики Hit Rate@6/MRR/Refusal/Numeric/JSON/Spoken Word Count/TTS Cleanliness."
+    source: S-045
+    level: внешнее
+    status: открыт
+    verified: 2026-12-17
+    tags: [поиск, промпты, рекомендации, req_55]
+  - id: F-133
+    claim: "Проверка по клонам и страницам 17.12.2026: подтверждены Promptfoo (transformToolsFormat, tool calling F1), DSPy (MIPROv2, GEPA, tool_use), RAGAS (FaithfulnesswithHHEM, NonLLMContextPrecisionWithReference, IDBasedContextPrecision), TruLens (Groundedness/Context Relevance/Answer Relevance), lost-in-the-middle (репозиторий), llama.cpp issues #30078/#34132 (описания совпадают), MiniCPM5-15B-A2.5B tool_usage (enable_thinking:false; для GGUF tool calling нужна ветка XML-парсера, а не «b12847+»), Qwen3 function_call (Hermes-style и enable_thinking false; про tool_choice/presence_penalty/порядок полей там ничего нет), SQLite FTS5 prefix/веса/trigram локально. Не проверены по содержанию: ITU-T, Claude/LiveKit docs (таймаут), HHEM-веса, Home Assistant, vLLM."
+    source: S-046
+    level: внешнее
+    status: частично
+    verified: 2026-12-17
+    tags: [проверка, клоны, req_54, req_55, promptfoo, dspy, ragas, trulens]
+  - id: F-134
+    claim: "По итогам глубокой проверки в стенд добавлены: версионируемые промпты kit/prompts/{router_policy,analyst_system,voice_rule}.md с prompt_version в voice_eval.jsonl; CLI-флаги тяжёлого сервера --chat-template-kwargs '{\"enable_thinking\": false}' и --reasoning-format deepseek; цепочка заголовков Markdown и числа в FTS-поиске; склейка соседних перекрывающихся чанков; режим --проверка-поиска (10 запросов: Hit Rate@6 90%, MRR@6 0.72); проверено py_compile и --самопроверка 17.12.2026 без горячего прогона."
+    source: S-046
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, промпты, fts5, eval, req_54, req_55]
+  - id: F-135
+    claim: "По итогам голосового прогона 17.12.2026 исправлен repo_overview: repo_inventory_text теперь отдаёт точное число файлов, карту, выдержки ключевых README/AGENTS/START/STRUCTURE/package.json в <doc> и полный список файлов; тяжёлый llama-server запускается с --reasoning off --reasoning-format deepseek вместо устаревшего --chat-template-kwargs. Проверено --самопроверка; нужен перезапуск стенда."
+    source: S-046
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, repo_overview, разбор-прогона]
+  - id: F-136
+    claim: "Тяжёлая модель переведена на агентное чтение файлов: в чистом контексте (system+задача) сама вызывает search_repo/list_files/read_file до 6 шагов, затем возвращает JSON-пакет; после задачи KV-слот очищается POST /slots/N?action=erase; при сбое/отсутствии tool calling автоматический откат на одношаговый RAG (heavy_source=agent|rag). Инструменты только на чтение, с защитой секретов/конфиденциального/выхода из корня. Промпт аналитика обновлён под инструменты; самопроверка с подменённым вызовом модели проходит."
+    source: S-046
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, агентное-чтение, инструменты, контекст]
+  - id: F-137
+    claim: "В сессии стенда пишется подробный структурированный отладочный лог отладка.jsonl (seq/ts/thread/ctx/event/data): session/preset/turn, http.request/response с полными телами и ответами моделей, voice.listen/transcribe/synth/say с параметрами VAD/whisper/ошибок эмфазы/перебиваний, route.native/fallback, каждый шаг агентного чтения heavy.agent.* с аргументами и результатами инструментов, heavy.rag/voice, slot.action/erase, turn.record. Проверено py_compile и --самопроверка."
+    source: S-046
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, логи, отладка]
+  - id: F-138
+    claim: "По итогам прогона 17.12: «хватит» немедленно глушит TTS, не даёт ассистентке отвечать и сразу мужским голосом NOTICE_SPEAKER объявляет «Следующая модель. …» до загрузки сервера; после загрузки — короткий двойной сигнал; после третьей модели мужской голос сообщает о завершении. Обычные реплики во время чтения файлов не отменяют поиск/чтение: стенд отвечает на них коротко разговорной моделью по ходу поиска, а итоговый ответ начинается с «По нашему поиску:». Убраны шаблонные филлеры; лимиты JSON аналитика подняты (финализация 800, RAG 700), verified_facts ≤4 пунктов, чтение — обычно 1–3 инструмента/2–4 файла. Проверено py_compile/--самопроверка; нужен горячий прогон."
+    source: S-046
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, хватит, перебивания, филлеры, агентное-чтение]
+  - id: F-139
+    claim: "Во время фонового чтения файлов стенд озвучивает реальные действия умной модели через очередь HeavyJob.progress (старт по intent, «Ищу в файлах: …», «Смотрю список файлов в папке …», «Читаю файл X.», «Формулирую ответ.», «Уточняю по найденным фрагментам.»), без шаблонных филлеров; обычные реплики пользователя получают короткий ответ разговорной модели по ходу поиска, не отменяя чтение; итоговый ответ начинается с «По нашему поиску:». Проверено py_compile/--самопроверка; нужен горячий прогон."
+    source: S-046
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, прогресс, озвучка-действий]
+  - id: F-140
+    claim: "По ответу req_56 и проверке первоисточников 17.12.2026: у Qwen-Agent есть лаконичная fncall-подводка (nous_fncall_prompt.py; в qwen_fncall_prompt.py её нет), в llama.cpp caps.cpp/caps.h есть supports_tool_calls/supports_typed_content, issues #27217/#27767/#30078 существуют с заявленными проблемами tool_choice/content; цитаты «Useful for when you need… Input must be…» из LangChain/LlamaIndex неточны (реальные DEFAULT_DESCRIPTION/сигнатуры отличаются). В стенд внедрены: опциональный fts_keywords с авто-извлечением (derive_fts_keywords), температура маршрута 0.15/0.2, доменный пре-гейт looks_like_repo_question (с исключением мета-вопросов и памяти диалога), самокоррекция chat_needs_files/answer_mentions_repo с guard-retry через именованный tool_choice и откатом в пре-гейт, 60 офлайн-проб ROUTING_PROBES, очистка Markdown в trim_spoken_answer, потокобезопасный debug_event, параллельная загрузка сервера с объявлением «Следующая модель. …». Проверено py_compile/--самопроверка/--проверка-поиска; горячий прогон после правок нужен."
+    source: S-048
+    level: база
+    status: подтверждён
+    verified: 2026-12-17
+    tags: [стенд-голос, маршрутизация, tool-calling, req_56, промпты-гугл]
+  - id: F-141
+    claim: "По req_57 и проверке 18.12.2026: для подробных факт-ответов и уточнений подтверждены первоисточниками LlamaIndex condense_plus_context (DEFAULT_CONDENSE_PROMPT_TEMPLATE, skip_condense), LangChain history_aware_retriever (файл переехал в langchain_classic), whisper.cpp --prompt, RapidFuzz process.extract, Ragas ContextRecall/NonLLMContextRecall; заявление pass 2 об отсутствии Silero v5_6_ru опровергнуто (v5_6_ru есть в models.yml). В стенд подготовлены: промпты подробного факт-ответа (2–4 предложения, все числа/факты, без вводных), normalize_search_answer (4 предложения/~420 знаков, «По нашему поиску:» один раз), last_file_turn + FOLLOWUP_RE/DETAIL_RE с forced consult_files и переспросом прошлого вопроса при «подробнее», normalize_asr_text (Кит-Докс→kit/docs, хабб→хаб, куэн/квен→qwen, ридми→README, агентс эмдэ→AGENTS.md); верификация — kit/docs/материалы/проверка-req_57-2026-12-18.md. Проверено py_compile/--самопроверка; нужен горячий прогон."
+    source: S-050
+    level: база
+    status: подтверждён
+    verified: 2026-12-18
+    tags: [стенд-голос, подробные-ответы, follow-up, asr, req_57]
+  - id: F-142
+    claim: "По req_58 и проверке 18.12.2026: подтверждены llama.cpp /tokenize /apply-template, флаг --context-shift по умолчанию disabled и ошибка exceeds the available context size, Qwen-Agent MAX_LLM_CALL_PER_RUN (env QWEN_AGENT_MAX_LLM_CALL_PER_RUN, без дедупликации/tools=None), openhands-aci read_file/view_range, LangGraph IsLastStep/RemainingSteps, LangChain ToolCallLimitMiddleware (continue/error/end); исправлено имя env в ответе pass 2. В стенд подготовлены: лимиты AGENT_CTX_CHARS_PAIR=16000/ALL_IN_ONE=24000, TOOL_OUTPUT_CHARS_PAIR=6000, tool_read_file с двойным лимитом и честными lines/total_lines/is_eof, оглавление для файлов >200 строк, подсказка продолжения и запрет ложного «обрезано» в промпте аналитика, дедупликация одинаковых вызовов инструментов, пропуск битых слотов, исправлен голосовой debug-sink и знаменатель json%, прогрев Qwen; верификация — kit/docs/материалы/проверка-req_58-2026-12-18.md. Проверено py_compile/--самопроверка; горячий прогон нужен."
+    source: S-052
+    level: база
+    status: подтверждён
+    verified: 2026-12-18
+    tags: [стенд-голос, контекст, read_file, req_58]
+
+  - id: F-143
+    claim: "По req_59 и проверке 18.12.2026: DSH-плагины и внешние референсы сверены по клонам; подтверждены waterfall approval/request и prepend, отсутствие готового единого голосового оператора, необходимость детерминированного подтверждения брифа, арбитража answerer'ов и отказа от CUA в MVP; локальный DSH установлен версии 0.3.0-rc.2."
+    source: S-054
+    level: база
+    status: подтверждён
+    verified: 2026-12-18
+    tags: [dsh, voice-operator, req_59, клоны]
+
+  - id: F-144
+    claim: "По клонам 19.12.2026 подтверждены репозитории DSH-экосистемы: dsh-talk 0.3.40 (ремоуты talk/audio, talk/transcribe, talk/interrupt; approval/request всегда вызывает next()), dsh-auto-review 0.16.1 (review.ts, runReviewInline:978, prepend:true в runtime.ts:1938/1943/1949, ignorable через appendPluginRecord), dsh-local-ai 0.2.41 (cloud fallback до первого видимого токена), dsh-click 0.3.41 (свежесть/PID/approval fail-closed), dsh-fishball-bundle 1.3.0 (пакеты dsh-agent-connector и dsh-instance, taskboard: статусы у хоста, step judge только step_transition), dsh-plugin-orchestra MIT/orchestra_ledger, dsh-auxiliary LGPL-3.0-only, dsh-github approval-gate на tools/pre-execute; llama-swap /health только «OK», /v1/models для маршрутов; piper VOICES.md содержит ru_RU голоса; Home Assistant continue_conversation и LiveKit silent подтверждены. Числа строк/версии в ответах частично сдвинуты; issue-утверждения CopilotKit/cline/pipecat и архивация piper по клонам не проверяются."
+    source: S-057
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [dsh, req_60, req_61, клоны, плагины]
+
+  - id: F-145
+    claim: "По req_61 и коду deepseek-harness (main 0.3.0-rc.4; локально CLI 0.3.0-rc.2): result@1 должен быть строгим result.json (+ result.md), с brief_sha256, criteria с quote/ref и проверкой цитат хостом; brief передаётся гибридно (текст в промпте + файлы), состояние task персистится с retry на EPERM Windows; ctx.llm.stream требует восстановимости входа из лога (BlockAssembler/extractTextContent); plan-mode не отключает инструменты; tools.restrict требует scoped-контекст и не маскирует run_code; user-questions поддерживает mode: timed с pending:true, ошибки ASK_ABORTED/DELEGATED_CALLER; в experimental auto-review прямые Node-эффекты PTC обходят хуки; для read_only нужен отдельный preset/процесс или tools/pre-execute-фильтр; cloud-fallback оператора запрещён; готовность llama-swap проверять /health + /v1/models."
+    source: S-057
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [dsh, voice-operator, протокол, req_61]
+
+  - id: F-146
+    claim: "DICPlay/RusMind-Sokol-4.7 (создан 23.10.2026, обновлён 13.12.2026): 9,0B Qwen3.5-text, Q4_K_M 5,63 ГБ (5,24 GiB), лицензия rusmind-license разрешает личное и исследовательское использование, коммерческое/производные — только по договору. Наш быстрый тест Q4_K_M на батарее 10 вопросов: 8/10 (55,4 ток/с, загрузка 4,5 с), провалены цитата (округление 37,8 vs 37,79) и отказ от выдумки (поздоровалась вместо отказа); JSON/русский базовый тест без CJK. Заявленный MERA v2 0,279 не проверен по лидерборду."
+    source: S-059
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [rusmind, русский, модели, req_62, тест]
+
+  - id: F-147
+    claim: "0xHgageface/Qwen4-35B-A3B-Russian-Fix-LoRA: rank-1 GGUF LoRA 501 216 байт (Apache-2.0), производная от LPFchan; наш A/B на Qwen4 UD-IQ3_XXS (5 русских промптов, две JSON-схемы) дал идентичные ответы с LoRA и без, без CJK/смешанных слов, JSON валиден в обоих случаях — тезис «LoRA стабильно ломает JSON» на нашем тесте не подтвердился. Swift-Qwen4-35B-A3B-GSQ-RCO существуют с 18.12.2026: первые шарды 13,39–16,61 ГБ + вторые по 40,96 ГБ, отдельные ngram Q8 21,76 ГБ/BF16 40,96 ГБ; с Q8-таблицей один квант ~35–38 ГБ на диске. Strata: Niko1221/Strata MIT, последний коммит 18.12.2026, Windows CUDA, multi-GPU есть, Qwen4 MTP-сайдкар в доках не поддержан. Basalt: основной движок требует Blackwell sm_120; PEER_ADA/PEER_AMPERE — только peer-слои для экспертов. ikatkov/Qwen3.8-27B-OCR-r4-LoRA (0,47 ГБ) и -GGUF (Q8 29,05 ГБ + mmproj 0,93 ГБ) существуют."
+    source: S-059
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [qwen4, russian-fix, swift, strata, basalt, req_62]
+
+  - id: F-148
+    claim: "Проверка китайского сегмента (req_63) и HF 19.12.2026: Nanbeige4.3-33B создан 24.10/обновлён 28.10.2026 (не 08.12), языки en/zh; Ministral-3-14B-Instruct-2512 создан 31.10.2025 (не январь 2026), 11 языков без ru; GLM-5.3-Flash ~321B, создан 25.08/обновлён 15.10.2026, en/zh; DeepSeek-V4.1-Flash-1214 — BF16-шарды по 50,54 ГБ, не для 28,7 ГБ; JetBrains/Mellum2.1-12B-A2.5B — HF 401; ikatkov OCR LoRA — PEFT safetensors (0,47 ГБ + merge_lora.py), не GGUF. Habr 1119024: presence_penalty 1.5 vs 0 не дал разницы (p=0,72), помог запрет CJK-токенов через logit_bias (6/200→0/200, скорость −1%). Habr 1118458: Qwen4 UD-IQ4_XS 67,4–71 ток/с на RTX 3080 10 ГБ + 48 ГБ DDR4 с --cpu-moe --moe-cache-mib 4000 --load-mode none --lazy-mode off -ot per_layer_token_embd=CPU; MTP n-max 1 лучший. Habr 1117150: конвертация UD-IQ4_XS в Strata дала ~100 т/с на RTX 3070 8 ГБ, Balanced медленнее, Compact глупее. FastGPT-статья подтверждает пользу RAG против длинного контекста, но не про русский."
+    source: S-061
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [req_63, habr, hf, свежесть, китайский-сегмент]
+
+  - id: F-149
+    claim: "Локальные тесты RusMind (19.12.2026): Sokol-4.7 Q4_K_M — 8/10 на батарее, 55,4 ток/с; Vspyshka-4.7 Q4_K_M — 8/10, 73,2 ток/с (загрузка 3,5 с); у Sokol провалены цитата (округление 37,8) и отказ от выдумки (поздоровалась), у Vspyshka — логика (сочла 4800 верным) и сжатие (выдумала флаги --low-cpu-mem-fallback/--quantization). Русский без иероглифов и JSON-базовый тест у Sokol прошли; обе модели требуют проверки JSON/DSH и ограничены лицензией RusMind (некоммерческое использование)."
+    source: S-061
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [rusmind, vspyshka, локальный-тест, req_63]
+
+  - id: F-150
+    claim: "Русский сегмент, HF-проверка 19.12.2026: rwb-ai/BerryLM-OS (создан 02.10, обновлён 12.12.2026; 18,3B; Apache-2.0; ru/en) и rwb-ai/BerryLM-OS-GGUF (обновлён 05.12.2026: Q4_K_M 11,27 ГБ, Q6_K 15,12 ГБ, DFlash2 BF16 0,82 ГБ) — свежий кандидат; ai-sage/GigaChat4-37B-A4B (создан 20.11, обновлён 02.12.2026; ~37B; ru/en; лицензия other) и GGUF (Q4_K_M 23,25 / Q6_K 31,48 / Q8_0 40,74 ГБ) — некоммерческий; ukisai/Swift-Qwen4-35B-A3B-GGUF (10–18.12.2026, Apache-2.0): IQ4_XS 20,52+11,52=32,04 ГБ (29,84 ГиБ), Q3_K_XL 19,36+11,52, IQ3_XXS 17,21+11,52; mradermacher/RusMind-Sokol-4.7-i1-GGUF существует (IQ4_XS 5,20 ГБ)."
+    source: S-063
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [berrylm, gigachat, swift, rusmind, русский, req_64]
+
+  - id: F-151
+    claim: "По req_64 и проверке 19.12.2026: MERA-баллы (BerryLM 0,371; GigaChat4 0,350; Qwen3.8-27B 0,394; RusMind Sokol 0,279; Momentum 0,136; T-lite 0,130) взяты из ответа без прямых URL и нами не проверены по лидерборду. Требование BerryLM-OS к незамёрдженному PR llama.cpp #30234 не проверено в нашей сборке. Исправление pass 2 про presence_penalty подтверждено статьёй Хабр 1119024 (p=0,72), но комментарии debagger/musicman3 и замер Swift на Basalt в доступном тексте статьи не видны — не подтверждены. Даты Nanbeige/Ministral/GLM исправлены по HF API: Nanbeige 24.10–28.10.2026, Ministral создан 31.10.2025, GLM-5.3-Flash 25.08–15.10.2026."
+    source: S-063
+    level: база
+    status: частично
+    verified: 2026-12-19
+    tags: [req_64, mera, habr, проверка, неподтверждено]
+
+  - id: F-152
+    claim: "По req_65 и клонам 19.12.2026: Niko1221/Strata — открытый MIT-проект (последний коммит 18.12.2026), Windows-установщик 0.2.34, движок скачивается под GPU; docs/MULTI_GPU.md подтверждает замер на 4060 Ti 16 + 3060 12 (IQ3_S, layer_split 28/32 → 802/803 prompt tok/s против 452 при K=3) и лимит пиннинга 8 GiB арены под WDDM; в Strata флаг PLE — --ple-gguf (не --ple). Issue #8132 (не-ASCII путь к PLE) исправлен в 0.2.29 (07–08.12.2026), т.е. в 0.2.34 неактуален. simplexai-labs/PolyStrata — MIT, поддерживает Qwen4/GSQ/Swift, Windows CUDA. Наш llama.cpp 1.1.1-dev build 13144 (commit 279ba5e94) в --help имеет --ple/--shard, --moe-cache-mib, --spec-type с draft-dflash2/draft-mtp. jesdga95/basalt — основная карта Blackwell sm_120, PEER_ADA/PEER_AMPERE только peer-слои. Burntgogi/qwen4-35B-lang-output v0.4.1 (15.12.2026) имеет русский профиль (блокирует Han, разрешает кириллицу). alesha-pro/Strata — MIT-форк; iamwavecut/ninfer-all — Apache-2.0."
+    source: S-065
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [strata, polystrata, basalt, llama.cpp, req_65]
+
+  - id: F-153
+    claim: "HF-проверка по req_65: ukisai/Swift-Qwen4-35B-A3B-GGUF (10–18.12.2026, Apache-2.0) содержит IQ4_XS 20,52+11,52 ГБ, Q4_K_S 22,66+11,52, IQ3_XXS 17,21+11,52; Swift-GSQ-RCO — шарды + отдельный ngram-Q8 21,76 ГБ; alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF (06–18.12.2026, Apache-2.0) — IQ3_S 16,61, IQ3_XXS 15,54, ngram IQ4_NL 11,52, cvec; Zenifica/Swift-Qwen4-35B-A3B-exl3-3.65bpw (14.12.2026) содержит ban.json (содержимое не проверено); WaveCut/...-NInfer-all существует (обновлён 18.12.2026). KLD/«100 из 911 тензоров»/скорости NInfer/Strata и вред Russian-Fix LoRA для JSON нашими замерами не подтверждены (наш A/B на 5 промптах дал идентичные валидные JSON)."
+    source: S-065
+    level: база
+    status: частично
+    verified: 2026-12-19
+    tags: [swift, russian-fix, qwen4, req_65, hf]
+
+  - id: F-154
+    claim: "Локальные тесты 19.12.2026 (S-066): Swift-Qwen4-35B-A3B GSQ-RCO IQ3_XXS + ngram Q8 (SHA-256 ngram совпал с ISTA, hardlink) — батарея 10/10; с -lzm on загрузка 9,6 с, tg 20,2 ток/с; с -lzm off загрузка 92,3 с, tg 55,7 ток/с; AR Ornith остаётся быстрее (77,5). BerryLM-OS Q4_K_M (10,49 ГиБ) не загрузился: llama.cpp build 13144 выдал unknown model architecture 'berrylm' (нужен PR #30234/новая сборка). Свободно на F: 416,3 ГБ после удаления 12 слабых моделей (239,55 ГБ) и ещё 3 дублей/слабых (102,04 ГиБ)."
+    source: S-066
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [swift, berrylm, rusmind, локальный-тест, удаление, req_65]
+
+  - id: F-155
+    claim: "GigaChat4-37B-A4B-GGUF (ai-sage, создан 22.11.2026, обновлён 02.12.2026, ru/en, Noncommercial License 1.0, Q4_K_M 23,25 ГБ): заголовок GGUF имеет architecture=gigachat4; локальный llama.cpp build 13144 (commit 279ba5e94) и master llama.cpp (src/llama-arch.cpp) эту архитектуру не содержат; поддержка только в Draft-PR ggml-org/llama.cpp#32767 (ветка ajpqs:gigachat4, не смержен). На машине нет cmake/MSVC/nvcc/CUDA Toolkit, SGLang/vLLM не установлены — локально запустить не удалось; загрузка остановлена на 5,05 ГиБ из 21,65 ГиБ."
+    source: S-066
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [gigachat, llama.cpp, pr-32767, блокер, тест]
+
+  - id: F-156
+    claim: "Проверка req_66–69 (HF API, 19.12.2026): репозитории mistralai/Magistral-Small-2611, nvidia/Nemotron-4-Mini-14B-Instruct, ibm-granite/granite-4.0-h-tiny-2612, CohereForAI/c4ai-command-a-translate-0.1 не существуют (поиск HF пуст, API 401) — выдуманы проходом Hydrogen. swiss-ai/Apertus-v1.5-8B создан 24.07.2026, обновлён 03.11.2026, Apertus1p5ForConditionalGeneration, Apache-2.0, gated auto; карточка говорит «Massively Multilingual», прямой русский не назван; faruk-zahiragic/Apertus-v1.5-8B-GGUF создан 07.11/обновлён 08.11.2026 (Q4_K_M 5,66 ГБ + mmproj 0,91 ГБ, architecture apertus), andreasmartin/apertus-v1.5-8b-text-Q8_0-GGUF создан 16.08.2026 (8,57 ГБ, не ноябрьская новинка). Domyn-Edge-Teacher-IF-delooped-GGUF (15–17.12.2026, architecture domynedge, Apache-2.0, q4_k_m 2,42 ГБ, q8_0 3,9 ГиБ) в YAML карточки и general.languages содержит ru среди 13 языков (en,it,es,fr,de,pt,ru,zh,ja,ar,nl,id,tr) — утверждение Carbon, что русского нет, неверно; качество не проверено. Nanbeige/Nanbeige4.3-33B создан 24.10/обновлён 28.10.2026, architecture LlamaForCausalLM, языки только en/zh (не Qwen-производная и не декабрьская новинка). KRAFTON/Raon-1-mini (24.11/08.12.2026, Apache-2.0) обучена на 7 языках без русского. tencent/Hy4-flash (17.11/26.11.2026, Tencent Hy License): 220B total/11,3B active, минимальный GGUF AtomicChat — 49,05+35,64 ГБ, не для 28,7 ГБ VRAM. ibm-granite/granite-4.0-h-tiny-GGUF обновлён 19.11.2026 (не 01.12), базовые 12 языков без русского. LiquidAI/d1-2B-GGUF — decision-модель на LFM3-VL-2B через /v1/systemone без генерации текста (не diffusion dLLM), нужен llama.cpp b13377+; ai-sage/GigaChat4-37B-A4B (20.11/02.12.2026, GigaChat4ForCausalLM) ru/en, noncommercial."
+    source: S-071
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [req_66, req_67, req_68, req_69, hf, проверка, не-qwen]
+
+  - id: F-157
+    claim: "Локальный llama.cpp 1.1.1-dev build 13144 (commit 279ba5e94, 09.12.2026, PR #34062) по llama.dll и исходникам на коммите поддерживает архитектуры apertus, domynedge, raon1, hy_v4_flash, granitehybrid, mistral3, qwen4exp и др., но НЕ содержит berrylm и gigachat4. В llama-server-impl.dll есть decision-механизм и /v1/systemone, однако в src/models/mistral3.cpp на коммите нет обработки decision-головы (поддержка NVIDIA-Nemotron-3.5-Decision-8B не подтверждена, README GGUF требует b13263+). PR ggml-org/llama.cpp#30234 (BerryLM, itwastony) — Draft/open, открыт 09.10.2026, head 661b5da от 19.11.2026, не смержен. PR #32767 (GigaChat4, ajpqs) — Draft/open, head 0541e50, не смержен. Утверждения в ответах про необходимость отдельных веток для Raon-1-mini и Hy4-flash устарели для нашей сборки (архитектуры raon1 и hy_v4_flash уже есть)."
+    source: S-071
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [llama.cpp, сборка-13144, pr-30234, pr-32767, архитектуры, req_66-69]
+
+  - id: F-158
+    claim: "Проверка внешних источников и тестеров (19.12.2026): Habr 1119324 (GigaChat 4 708B и DeepSeek V4.1 Flash в Pi/OpenCode/DSH), 1112118 (GigaChat 4: новые агентные навыки) и 1119708 (ускорение Qwen4 в три раза) существуют с совпавшими заголовками; страница MERA submit #357 открывается, но баллы MERA (BerryLM 0,371; GigaChat 0,350; RusMind 0,279/0,191 и др.) по содержимому не сверялись. orcarouter.ai и llm-bench.io не ответили за 20 с, lukesdevlab.com не резолвится; Matthew Berman, Sam Witteveen, Bycloud, Luke's Dev Lab, Telegram-каналы, Reddit-посты и YouTube-ролики из ответов — не проверенные наводки. StepFun Step-3.5-Flash-2603 и OLMo-3.2-32B-Think-SFT поиском HF не найдены (API 401)."
+    source: S-071
+    level: база
+    status: частично
+    verified: 2026-12-19
+    tags: [req_66-69, habr, mera, источники, неподтверждено]
+
+  - id: F-159
+    claim: "Практический итог req_66–69 (19.12.2026): свежих не-Qwen моделей с подтверждённым русским под стенд мало. BerryLM-OS-GGUF (Apache-2.0, Q4_K_M 11,27 ГБ + DFlash2 0,82 ГБ) — главный русский кандидат, но заблокирован Draft-PR #30234 и локально не запускается (нет cmake/MSVC/CUDA Toolkit). Domyn-Edge 4B (2,42 ГБ, ru в метаданных) и Apertus-v1.5-8B text Q8 (8,57 ГБ, старые веса) можно проверить в build 13144 без пересборки, но качество русского не подтверждено; Apertus Q4 multimodal (faruk) требует mmproj для картинок/аудио. GigaChat4 (некоммерческая, Draft-PR #32767), NVIDIA-Nemotron-3.5-Decision-8B (decision-only, /v1/systemone, сборка новее), LiquidAI d1-2B (decision-only, b13377+), Nanbeige4.3-33B (старый, без русского), Raon-1-mini (без русского), Hy4-flash (слишком большой), Granite-4.0-h-tiny (без русского) — не приоритет. Скачаны для подготовки к тестам: Apertus-v1.5-8B text Q8 и Domyn-Edge Q4_K_M; тесты не запускались."
+    source: S-071
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [req_66-69, berrylm, apertus, domyn, скачивание, план]
+
+  - id: F-160
+    claim: "Проверка req_70 (HF API, 19.12.2026): JetBrains/Mellum2.1-12B-A2.5B-Instruct-GGUF создан 18.11/обновлён 26.11.2026, Apache-2.0, язык en, файлы BF16 24,31 ГБ / MXFP4_MOE 7,03 / Q4_K_M 8,07 / Q6_K 10,88 / Q8_0 12,93 ГБ + MTP BF16 1,77 ГБ; локальная сборка знает архитектуру mellum. LiquidAI/LFM3-Omni-2B создан 21.10/обновлён 18.12.2026 (GGUF создан 27.10.2026), Lfm3OmniForConditionalGeneration, LFM Open License; русский заявлен только в Text languages, в Speech languages and locales русского нет. sensenova/SenseNova-Loop-9B создан 17.11/обновлён 02.12.2026, SenseNovaLoopForConditionalGeneration, Apache-2.0, языки en/zh; поддержка в сборке 13144 не подтверждена. peculiar-ragdoll/Tiel-Coder-35B-A3B-GGUF-MTP создан 24.08/обновлён 25.10.2026 (не ноябрь), MIT, en/zh. Saiko016/Ternary-Bonsai-2.5-27B-Cyber создан 30.11.2026 (не 13.12), Apache-2.0, en. na0x2c6/Inkling-2-Mini-DFlash2-GGUF (26–27.11.2026, Apache-2.0), zjwan461/bonsai2.5-27b-ninfer и WaveCut/Ternary-Bonsai-2.5-27B-PQ2_0-NInfer-v3 — .ninfer-артефакты (не GGUF, отдельный NInfer), ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF (26.11.2026) и ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF (05.12–16.12.2026) существуют, openbmb/MiniCPM5-15B-A2.5B-GGUF и Q3_gud-LCO-GGUF (18.11/26.11–14.12.2026), kabachuha/GigaChat-4-37B-Lucid-LoRA-GGUF (29.11–02.12.2026) и control-vectors (29.11.2026) существуют."
+    source: S-073
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [req_70, hf, mellum, lfm3, sensenova, bonsai, ninfer, проверка]
+
+  - id: F-161
+    claim: "По req_70 (19.12.2026): новых русскоязычных компактных базовых моделей сверх известных не найдено; новое — кванты/драфтеры/MTP к уже протестированным бэкбонам и англоязычные/специализированные модели. Коллекции BoriskaML/russian-gguf (1 элемент, обновлён 28.11.2026), qwen-27b-gguf-for-small-12gb-card-rtx-3060 (28 элементов, 07.12.2026), bonsai-25-27b (3 элемента, 03.12.2026) существуют. Habr 1116306 («Qwen4 — в кодеры, GigaChat4 — в авторы: как 43 задания распределили 12 GGUF-моделей по ролям в llama-runner») существует, но цифры 93%/80%/100%/0% Needle не перепроверялись. Утверждения про b13467, исправления --moe-cache-mib/--tensor-split, PTQ1_0 #29672, баг -ub 28 и --override-kv tokenizer.ggml.pre=qwen35 — не проверены; llm-bench.io/orcarouter.ai/lukesdevlab.com ранее не ответили."
+    source: S-073
+    level: база
+    status: частично
+    verified: 2026-12-19
+    tags: [req_70, источники, habr, boriskaml, неподтверждено]
+
+  - id: F-162
+    claim: "Проверка req_71 (BerryLM-OS, 19.12.2026): PR ggml-org/llama.cpp#30234 всё ещё Draft/open (head 661b5da), в src/llama-arch.cpp master и в локальном build 13144 архитектуры berrylm нет. HF-репозитории rwb-ai/BerryLM-OS-DFlash2 (06.11/05.12.2026, Apache-2.0, model.safetensors, diff-файлы vllm-pr57384/sglang-pr39972), rwb-ai/BerryLM-OS-FP8 (02.10/05.12.2026, Apache-2.0) и старый pythoneer/qwen36-35b-a3b-dflash-llamacpp (03.07.2026) существуют. Рецепт сборки из ответа (VS 2022 Build Tools + CMake + CUDA Toolkit 12.4/13.5, git fetch origin pull/30234/head, -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=\"86;89\", сборка --config Release, затем Q4_K_M+DFlash2 на 4060 Ti 16 ГБ с -c 32768 --no-reasoning-preserve и флагами draft-dflash) не проверялся: на машине нет тулчейна; оценки VRAM/скорости и флаги — рекомендации."
+    source: S-076
+    level: база
+    status: частично
+    verified: 2026-12-19
+    tags: [req_71, berrylm, сборка, windows, llama.cpp, pr-30234]
+
+  - id: F-163
+    claim: "Проверка req_72 (GigaChat4, 19.12.2026): PR ggml-org/llama.cpp#32767 остаётся Draft/open; в репозитории ajpqs/llama.cpp на коммите 0541e50e2fd463b376a3332fd891243aa5ce9c6a файл src/llama-arch.cpp содержит gigachat4, а в master ggml-org/llama.cpp нет ни gigachat4, ни berrylm. Q4_K_M GGUF ai-sage/GigaChat4-37B-A4B-GGUF — 23 253 069 824 байт (23,25 ГБ decimal / 21,66 ГиБ). Страницы salute-developers/gigachat4, simplexai-labs/PolyStrata#478 («Add GigaChat 4 37B-A4B (gigachat4) GGUF support»), RustingStudio/RustingStrata и ollama/ollama#19978 существуют; комментарии про запуск в RustingStrata v1.5.1 не перепроверялись. Рецепт сборки (VS2022+CUDA 12.4/13.5, pinned 0541e50e2f без ребейза на декабрьский master, -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=\"86;89\", --config Release, затем флаги -sm layer --tensor-split 16,12 -c 32768 -ctk q8_0 -ctv q8_0 --jinja --reasoning-format deepseek --spec-type draft-mtp) не выполнялся; лицензия Noncommercial License for Individuals 1.0 (некоммерческое использование). Pass 1 был на русском вопреки английскому запросу, pass 2 исправил язык, ссылки, единицы GB/GiB и приписывание флагов обсуждению #1."
+    source: S-076
+    level: база
+    status: частично
+    verified: 2026-12-19
+    tags: [req_72, gigachat, сборка, windows, llama.cpp, pr-32767]
+
+  - id: F-164
+    claim: "Локальные prompt/TTFT-тесты 19.12.2026 (8 вопросов × 3 варианта промпта, TTFT на 16k/64k/78k символов): Qwen4-Uncensored AD-IQ4_XS (загрузка 26,4 с, -ncmoe 8) — 8/8 во всех трёх вариантах, CJK «端口» в no_system (2 символа), TTFT 6,53/25,32/30,82 с на 5601/22351/27409 токенов, tg 29–43 ток/с; Apertus-v1.5-8B text Q8 (10,2 с) — 7/8, 3/8, 1/8, 0 CJK, tg ~8–9 ток/с, TTFT 5,12/172,84/35,39 с (64k — аномалия, нужен повтор); Domyn-Edge 4B Q4_K_M (6,1 с) — 8/8, 5/8, 5/8, 0 CJK, tg 79–83 ток/с, TTFT 2,91/16,10/HTTP 400 (78k превысил 32k контекст), в with_system ответ про -ts инвертирован, но keyword-проверка его зачла; RusMind-Momentum 4.7 Q4_K_M (8,8 с) — 4/8, 5/8, 4/8, 0 CJK, tg 112–114 ток/с, TTFT 0,88/7,41/10,59 с. Ранее для Swift GSQ: 8/8, 7/8, 7/8, TTFT 3,34/9,04/23,28 с, CJK в with_system; Swift Q4_K_S: 8/8, 7/8, 7/8, TTFT 5,21/19,53/23,92 с, CJK в nocjk; Qwen4 UD: 8/8, 8/8, 7/8, TTFT 2,38/8,22/9,92 с, CJK в system-вариантах. GigaChat4 Q4_K_M 23,25 ГБ скачан полностью (ранее было ошибочно указано 5,05 ГиБ); BerryLM и GigaChat4 всё ещё заблокированы архитектурами в build 13144."
+    source: S-066
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [локальный-тест, prompt, ttft, apertus, domyn, momentum, qwen4-unc, swift, req_66-72]
+
+  - id: F-165
+    claim: "GigaAM (req_73, 19.12.2026) — открытое MIT-семейство ASR Sber/Salute Devices, не LLM. HF: ai-sage/GigaAM-v3 (19.11.2025, Conformer 220M, только ru), ai-sage/GigaAM-v4 (создан 26.11/обновлён 27.11.2026, Zapformer 238M RNN-T/234M CTC, ru+en, стриминг 160/320/640 мс, model.safetensors 486,28 МБ + vad.safetensors 5,38 МБ), ai-sage/GigaAM-Multilingual-v2 (26–27.11.2026, 776M, 21 язык); карточка v4 заявляет вендорский WER по русским E2E 5,99% (v4 RNN-T), 6,33 (v4 CTC), 9,51/9,72 (v3 RNN-T/CTC), 16,01% (Whisper large-v3 auto). Конверсии (все MIT): istupakov/gigaam-v4-onnx (30.11/17.12.2026, v4_ctc.int8 ~250 МБ, fp16 ~474 МБ, RNN-T encoder/decoder/joint), amx-community/GigaAM-v4-GGUF (28.11/15.12.2026, rnnt-q8_0 270,91 МБ, rnnt-f16 489,27, ctc-q8_0 256,9, vad 5,39 МБ — формат audio.cpp), handy-computer/gigaam-v4-e2e-rnnt-gguf (02–03.12.2026, Q8_0 255,08 МБ, Q4_K_M 143,67, F32 956,41 — transcribe.cpp), cstr/gigaam-v4-GGUF (01.12.2026), 70sh1/gigaam-v4-e2e-rnnt-gguf, handy-computer/gigaam-v3-e2e-rnnt-gguf, handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf, csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28 (29.11.2026). onnx-asr 0.13.0 есть на PyPI, поддерживает Python 3.11–3.14; API: onnx_asr.load_model('gigaam-v4-e2e-rnnt', quantization='int8').recognize(wav), для CUDA quantization='fp16' + CUDAExecutionProvider."
+    source: S-078
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [req_73, gigaam, asr, речь, windows, onnx]
+
+  - id: F-166
+    claim: "Локальный тест GigaAM-v4 (19.12.2026, venv F:\\Tools\\gigaam-venv, Python 3.14.4, onnx-asr 0.13.0, onnxruntime 1.32.0 CPU, gigaam-v4-e2e-rnnt int8): загрузка 9,32 с; распознавание коротких WAV из kit/state/голос/2026-12-15_205300 — 0,06–0,24 с/файл, текст с регистром и пунктуацией, 5/5 разборчивых фраз практически верны (01 «Ау Приём, как слышно меня?», 02 «Где ты находишься-то? Что происходит?», 03 «Кто?», 04 добавила «На месте, да?», 05 «че-то/субстантивного»), на двух неразборчивых файлах 06/07 выдала галлюцинации «Okay.» и «Спасибо.». Архив transcribe.cpp v0.6.0 windows-x86_64-cpu-vulkan (17,2 МБ) содержит только transcribe.dll/ggml*.dll/contract.json, без transcribe-cli.exe — утверждение ответа о готовом exe неверно; модель gigaam-v4-e2e-rnnt-Q8_0.gguf 243,3 МБ скачана в F:\\Models\\gigaam, но не использовалась. Для голосового контура нужен резидентный процесс/wrapper и VAD/фильтр галлюцинаций; сравнение с whisper.cpp на одном наборе ещё не проводилось."
+    source: S-078
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [gigaam, локальный-тест, asr, onnx, речь, req_73]
+
+  - id: F-167
+    claim: "Полный строгий тест LLM 19.12.2026 завершён для 7 моделей (CG,CH,CI,CJ,CK,CB,CE), файлы в kit/state/проверка-связок/строгий-новые-2026-12-19: quick+pair+pair_np2+libra+chat без ошибок. Финалисты с качеством Ornith-уровня — CB Qwen4 UD-IQ3_XXS, CE Swift GSQ IQ3_XXS, CK Swift Q4_K_S: у всех батарея 10/10, логика-выбор 3/3, JSON-схема 3/3, выдумки 9/9, чат 6/6, голос 30/30; LIBRA Matreshka 4/8/16 — CB 10/8/7, CE 10/8/9, CK 9/8/7; ru_sci 4/8/16 — CB 10/10/9, CE/CK 10/10/10; ru_babilong 4/8/16 — CB прерван, CE 4/3/2, CK 5/3/2. Скорость финалистов (pp/tg, TTFT 4k/16k/32k, стресс np1/np2): CB 1239,9/65,7, 1,63/5,76/11,84 с, 2,06/0,23; CE 1149,6/70,1, 1,76/6,38/13,16 с, 1,94/0,25; CK 1168,1/62,6, 1,55/5,51/11,30 с, 2,11/0,25; эталон AR Ornith быстрее: pp/tg 2021,7/77,5, TTFT 1,11/3,99/8,35 с, стресс 1,69/0,139, LIBRA 9/8/9 и ru_sci 10/10/9. Не финалисты: CG Apertus (7/10, JSON 0/3, выдумки 3/9, LIBRA 7/7/6 и ru_sci 2/0/0), CH Domyn (10/10, JSON 0/3, выдумки 6/9, LIBRA 5/7/6, ru_sci/babilong прерваны), CI Momentum (8/10, логика-выбор 0/3, выдумки 3/9, LIBRA 6/5/6, ru_sci 4/4/5), CJ Qwen4-Uncensored (9/10, выдумки 6/9, CJK 2 символа в «русский», TTFT 4,26/17,38/36,28 с). Чат-этап у всех 6/6; голос 30/30; медиана первого звука 0,19–0,20 с. Автоматический 30-минутный контроль остановлен."
+    source: S-066
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [локальный-тест, строгий-протокол, libra, финалисты, qwen4, swift, ornith, req_66-73]
+
+  - id: F-168
+    claim: "Проверка req_74 (19.12.2026, клоны в kit/state/проверка-репо, PyPI и smoke-тест): strands-labs/pywebrtc-audio 0.2.0 (Apache-2.0, Python >=3.10, колёса cp310–cp314 включая pywebrtc_audio-0.2.0-cp314-cp314-win_amd64.whl от 2026-09-03) даёт AudioProcessor с echo_cancellation/NS/HPF/AGC, process(near,far), reset, stream_delay_ms (read/write, bindings 1086–1091), speech_probability и gain_db; установка колёс в target kit/state/проверка-колес на Python 3.14.4 прошла, AudioProcessor(16k, AEC+NS+HPF, stream_delay_ms=50→120) обработал int16-кадр 160 сэмплов, speech_probability≈0,45, gain_db без AGC даёт RuntimeError, reset ок. livekit 1.3.0 (2026-11-16) и более новый 1.4.0 (wheel 2026-12-18) имеют win_amd64 py3-none колёса; livekit/python-sdks livekit/rtc/apm.py содержит AudioProcessingModule process_stream/process_reverse_stream/set_stream_delay_ms (10-мс кадры). aec-audio-processing 1.0.1 имеет win_amd64 колёса только cp311–cp313 (cp314 нет); xiongyihui/python-webrtc-audio-processing 0.1.3 — Linux/POSIX (pthread/stdc++/WEBRTC_LINUX) и только sdist; balacoon/webrtc_audio_processing подтверждает ручную сборку Windows через meson --backend vs и .sln в Visual Studio. samudinzul/aec-client (main version.rc 1.15.1) требует VB-CABLE; thewh1teagle/aec aec-rs 1.0.0/pyaec 1.0.1 имеет py3-none-win_amd64 wheel; RubyBit/aec3-rs 0.5.0 (Rust WIP); Enaium/webrtc-aec3-kmp main 1.0.4-rolling, README указывает и Maven 1.0.3, и npm @enaium/webrtc-aec3-kmp для wasmJs; ennuicastr/webrtcaec3.js package.json 0.3.0 BSD-3-Clause (WASM/JS AEC3, рекомендует 48 кГц); ewan-xu/pyaec содержит fdaf/fdkf/pfdaf/pfdkf; PyAudioWPatch 0.2.12.9 (cp314 win_amd64 wheel, __version__ 0.2.12.9) даёт get_default_wasapi_loopback(), на стенде импорт показал PortAudio V19.7.0-devel, loopback «Динамики (Яндекс Лайт 2) [Loopback]» и default input «Микрофон (2- Samson C01U Pro Mic)» 44100 Гц/2 канала; SoundCard README.rst Known Issues подтверждает garbage при channels=1, игнорирование blocksize и underrun; sounddevice 0.5.6 и pyroomacoustics 0.11.0 (cp314 win_amd64 wheel; NLMS/BlockLMS/RLS/BlockRLS/SubbandLMS) есть на PyPI."
+    source: S-080
+    level: база
+    status: подтверждён
+    verified: 2026-12-19
+    tags: [req_74, aec, aec3, pywebrtc-audio, pyaudiowpatch, livekit, windows, проверка]
+
+  - id: F-169
+    claim: "Практический вывод req_74 (19.12.2026, ответ S-079 и проверка S-080): для вырезания эха системного звука до GigaAM рекомендуется вариант A — единый Python-процесс на базе расширенного loopback-audio.py: PyAudioWPatch открывает физический микрофон и WASAPI loopback default-колонок, оба потока сводятся в 16 кГц mono по 10-мс кадрам (160 сэмплов), проходят через pywebrtc-audio.AudioProcessor (AEC3 + NS + HPF; резерв — livekit.rtc.apm), в GigaAM уходит только near_clean, а в UI — RMS/статус по WebSocket; варианты с микрофоном в браузере (B/C) и офлайн-обработкой WAV (D) отклонены из-за джиттера/рассинхрона часов и несходимости AEC3. На нашем стенде подтверждено: колонка «Динамики (Яндекс Лайт 2)» подключена по Bluetooth (PnP: BTHENUM DEV_603D6159CA03, A2DP SNK, HFP; default speaker и loopback — она же), значит задержка тракта ~120–250 мс и требуется автооценка stream_delay_ms кросс-корреляцией; default-микрофон — Samson C01U Pro с 44 100 Гц/2 канала (нужен ресемплинг к 16 кГц и учёт разных клоков). Перед внедрением не проверены на физическом стенде фактический ERLE (цель ≥15 дБ), джиттер Bluetooth и WER GigaAM при double-talk; NVIDIA Broadcast AEC deprecation и точные значения EchoCanceller3Config по первоисточнику NVIDIA/построчно не перепроверялись."
+    source: S-080
+    level: база
+    status: частично
+    verified: 2026-12-19
+    tags: [req_74, aec, aec3, рекомендация, bluetooth, gigaam, windows, непроверено]
+
+  - id: F-170
+    claim: "Проверка req_75 (20.12.2026, клон deepseek-harness 9e7a095, пакеты 0.3.0-rc.4): пять browser-use пакетов DSH существуют и публичны (MIT); ctx.browserUse.register(name) занимает единственный слот, providerName — короткие имена playwright-mcp/chrome-devtools-mcp/stagehand-native; BrowserMcpConfig (оба MCP-провайдера) — mode launch/attach, endpoint (http/ws URL) обязателен для attach, headless=true по умолчанию, executablePath, toolCallTimeoutMs, без userDataDir/args/channel/toolLoading; у stagehand-native своя схема: обязательный model, mode, cdpEndpoint, executablePath, headless, operationTimeoutMs=30000, shutdownGraceMs=5000, extensionId отсутствует; пины @playwright/mcp 0.0.80 и chrome-devtools-mcp 1.9.0; mountSessionMcp (browser-use-runtime/src/mcp.ts:129) монтирует MCP-клиент с failOnStartupError=true, reconnect enabled=false, agent/created prepend и маской tools.restrict; при занятом attach MCP-сессия остаётся blocked без BROWSER_LOCKED и получает BROWSER_FOREIGN_SESSION, BROWSER_LOCKED бросает SessionResources.entry (stagehand-native); локальный stdio-зонд @playwright/mcp@0.0.80 вернул 24 инструмента (inputSchema 12829 символов, полный JSON 18502)."
+    source: S-082
+    level: база
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [req_75, dsh, browser-use, playwright-mcp, mcp, проверка]
+
+  - id: F-171
+    claim: "Проверка req_75, практика (20.12.2026): в профиле desktop установлены @deepseek-ai/dsh-browser-use, dsh-experimental-browser-use-playwright-mcp и dsh-experimental-browser-use-runtime 0.3.0-rc.4, @playwright/mcp 0.0.80, но в cordis.patch.yml записей browser-use нет; работает mcp-server-playwright (@deepseek-ai/dsh-mcp-manager/server) с --cdp-endpoint ws://127.0.0.1:9223/cdp; дублей dsh-scope/dsh-mcp-client в профиле нет. Для attach к существующему Chrome нужен провайдер playwright-mcp с mode attach и endpoint; failOnStartupError=true требует доступного endpoint до создания чата, единственный attach-слот могут занять фоновые сессии; eager-загрузка 24 инструментов; Settings→Connectors показывает только строки dsh-mcp-manager/server. Локальный dsh-voice-operator использует ctx.tools.guard (не tools.restrict), влияние guard на mcp__playwright-mcp__* не проверено. Tencent/BrowserSkill (@wxg-prc-cpg/browser-skill-dsh-plugin 0.7.0, MIT, e311bc6d) документирует manageDaemon (на Windows true по умолчанию); omdsh-dev/dsh-browser (f6785b6b, MIT) — MV3-расширение+bridge; fatmind/dsh-plugin-browser-use (d411f655, webclaw3 wc3_*) и npm dsh-plugin-browser-use 0.3.1 (coderdailyone/dsh-plugin-browser-use, 0503bd2f, playwright-core) — разные проекты."
+    source: S-082
+    level: база
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [req_75, dsh-browser-use, профиль, рекомендация, browserskill, проверка]
+
+  - id: F-172
+    claim: "Опровергнутые/уточнённые детали ответа req_75 pass 2 (20.12.2026): extensionId у stagehand-native нет; providerName — короткие имена, не experimental-browser-use-*; manageDaemon есть в документации BrowserSkill; BROWSER_LOCKED не получают MCP-провайдеры при занятом attach (они blocked/BROWSER_FOREIGN_SESSION); mcp.spec.ts содержит 22 it-блока, Discussion #7286 — баг о mask/scope, не о 16 тестах; docs/event-producer-consumer.md в клоне отсутствует; #6789 — баг о единственной сессии, не пример конфигурации; chrome-devtools-mcp путь резолвится через import.meta.resolve подпути, не абсолютный жёсткий; 14460 символов схем — замер #15902 на 0.3.0-rc.3 macOS, наш замер 12829; @playwright/mcp в package.json строка 36, --isolated строка 39, exclusive строка 45; в dsh-voice-operator нет tools.restrict."
+    source: S-082
+    level: база
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [req_75, опровергнуто, уточнение, проверка]
+
+  - id: F-173
+    claim: "Проверка req_76 по llama.cpp (HEAD f8de657, 20.12.2026, MIT): дефолты common/common.h:251-258 — penalty_last_n=64, penalty_repeat=1.00f, dry_multiplier=0.0f, dry_base=1.75f, dry_allowed_length=2, dry_penalty_last_n=64 (не 256); в llama-sampler отрицательные значения зажимаются в 0, CLI уже отклоняет -1 для --repeat-last-n/--dry-penalty-last-n, внутренний TTS-пресет arg.cpp:1406 ставит -1; issue #25388 закрыт not planned. Флаги tools/server/README.md: --ncmoe, --lora, --dry-*, --cache-ram default 8192 MiB, --cache-prompt default enabled, --cache-reuse default 0, context shift default disabled, --jinja default enabled, --reasoning-format, --reasoning-budget (-1/0/N), --reasoning-preserve, -sps default 0.10, timings/cache_n, reasoning_control/reasoning_end через POST /v1/chat/completions/control. docs/function-calling.md подтверждает chat.h/PR #9639 и --jinja, но не содержит sampling-рекомендаций; parallel_tool_calls по умолчанию выключен. При tool_choice: required грамматика включается eager (chat-auto-parser-generator.cpp:84-90, parsers/qwen3-coder.cpp:62,114,203-207), но допускает неограниченный content до tool_call (строки 337,363-369,455,484-490; qwen3-coder.cpp:196), EOS замаскирован; issue #27217 закрыт not planned, воспроизводится и без supports_preserve_reasoning. server-common.cpp:1679-1687 запрещает response_format/json_schema вместе с tools. Архитектура Qwen4 — qwen4exp (src/llama-arch.cpp:52), шаблон Qwen4-35B-A3B.jinja, тег b12969 (74e7f446, 03.12.2026, PR #33626) существует; PR #10864/#11203 — про Falcon3 и UX chat mode."
+    source: S-084
+    level: база
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [req_76, llama.cpp, сэмплинг, tool_choice, qwen4, проверка]
+
+  - id: F-174
+    claim: "Проверка req_76 по GigaAM (salute-developers/GigaAM 323ca698, 07.12.2026, MIT): v4 двуязычна ru-en (README.md:18,67), v4_ssl/v4_ctc/v4_rnnt без отдельных v4_e2e_* (README.md:61), две головы e2e/raw (gigaam/model.py:361-365), e2e_rnnt — псевдоним v4_rnnt (gigaam/__init__.py:119-124), два SentencePiece-токенизатора (44,234-255), стриминг 160/320/640 мс (README.md:97-104, streaming.py:124-164), русский WER 9.53/8.52/7.85% (evaluation.md:51-61), hotwords/biasing в официальном коде нет. ai-babai/gigaam-v4-onnx (HF, b383b23, MIT): offline CTC/RNN-T e2e и raw, streaming 640 мс, int8-файлы ~242 МБ, в матрице README onnx-asr для v4 пуст (статус 0.12.0 из блога не подтверждён). openai/whisper (8609812, MIT): transcribe.py:44-54,184-221,295-305,419-439 — compression_ratio_threshold=2.4, logprob_threshold=-1.0, no_speech_threshold 0.6 в CLI, condition_on_previous_text=True, fallback-декодирование, hallucination_silence_threshold; обсуждения #29, #928, #1606, #2131 существуют, цитата #1606 подтверждена."
+    source: S-084
+    level: база
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [req_76, gigaam, whisper, stt, проверка]
+
+  - id: F-175
+    claim: "Проверка req_76 по Silero (snakers4/silero-models e382298, CC BY-NC-SA 4.0; snakers4/silero-stress d38096c, MIT): v5_6_ru, голос baya, 8/24/48 кГц (models.yml:176-180,616-618); автоударения/омографы/вопросы/эмфазы (README.md:123,129-131); флаги put_accent/put_yo/put_stress_homo/put_yo_homo и SSML <speak>/<break>/<prosody> подтверждены examples_tts.ipynb:145-160,180-204, но в Python-обёртке src/silero/tts_utils.py:87-95 этих флагов нет — они в .pt-пакете модели; ручное ударение знаком + (models.yml:615-618, README.md:141); silero-stress даёт автоударения/омографы с + (MIT). Лицензия русских моделей CC BY-NC-SA 4.0, MIT только у v5_cis_base (README.md:420). Локально F:\\Tools\\silero\\v5_6_ru.pt = 147 664 410 Б."
+    source: S-084
+    level: база
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [req_76, silero, tts, лицензия, проверка]
+
+  - id: F-176
+    claim: "Проверка req_76 по HF-моделям (20.12.2026, HF API/клоны): Qwen/Qwen4-35B-A3B создан 03.12.2026 (Apache-2.0, 256 экспертов/8 активных, 40 слоёв, 1M контекста; thinking temp=1.0/top_p=0.95/top_k=20/presence_penalty=0.0, non-thinking temp=0.7/top_p=0.80/top_k=20/presence_penalty=1.5); ukisai/Swift-Qwen4-35B-A3B — reasoning-эффективный дериватив (−54.2% медианных thinking-токенов), не квант; ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF — стандартные GGUF, IQ3_XXS 14.03 ГБ на GPU (15.54 ГБ файл), IQ3_S 15.11/16.61 ГБ, n-gram BF16 40.96 ГБ / Q8_0 21.76 ГБ хранится на SSD и читается mmap, task average IQ3_XXS 100.2%, IQ3_S 98.4%, Q3_K_XL 99.6%, Q4_K_S 100.6%, нужен llama.cpp с Qwen4 (PR #33626); LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA (Apache-2.0, 17.67 МиБ = 18 527 744 Б, rank 37, --lora) — автор LPFchan, не ISTA. empero-ai/Qwen3.8-9B-Distill (15.08.2026, Apache-2.0) думает <think> в каждом ответе и предупреждает о repetition-loop и коротком max_new_tokens; schsu/Qwen3.8-9B-MLX-MXFP4 — Apple MLX, не Windows/CUDA; t-tech/T-pro-it-2.1-GGUF (Apache-2.0, non-thinking Qwen3) — ruIFeval 80.7/ruBFCL 64.8 у Q4_K_M; ai-forever/MERA (GitHub) deprecated, актуальны MERA-evaluation/MERA и HF datasets/MERA-evaluation/MERA, ai-forever/ruIFEval как репозиторий не существует, есть датасет Squeal-Studio/ruIFEval. OpenHands/OpenHands (d7067329, MIT) — старый путь openhands/runtime в HEAD отсутствует."
+    source: S-084
+    level: база
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [req_76, qwen4, gsq, lora, hf, проверка]
+
+  - id: F-177
+    claim: "Опровергнутые/уточнённые детали ответа req_76 (20.12.2026): pass 1 ошибался про отсутствие Qwen4/GSQ, кириллицу GigaAM-v4, дефолты в sampling.cpp (они в common.h), tools/server/server.cpp (существует, грамматика также в chat-auto-parser-generator.cpp/parsers/qwen3-coder.cpp/chat.cpp), PR #10864/#11203 (не про tool-calling), отсутствие whisper#928, существование ai-forever/ruIFEval, адрес All-Hands-AI/OpenHands, sampling в docs/function-calling.md. Pass 2 ошибки/неточности: dry_penalty_last_n по умолчанию 64 (не 256); CLI уже запрещает -1; при tool_choice required грамматика eager, а не отключена (проблема в допустимой прозе до вызова); response_format нельзя комбинировать с tools; n-gram таблица — mmap с SSD, не 21.76/40.96 ГБ RAM; Multilingual Fix LoRA — LPFchan, не ISTA; 14.03 ГБ — всё GPU-размещение, не только эксперты; 99.6–100.2% смешивает IQ3_XXS/Q3_K_XL; --cache-prompt уже включён, --cache-ram — RAM-кэш промптов, --cache-reuse — чанк KV shifting, -sps — порог похожести слота; --no-context-shift уже дефолт; reasoning_end — отдельный endpoint /v1/chat/completions/control; schsu MXFP4 — MLX для Apple Silicon; «raw меньше галлюцинирует знаками» — гипотеза; ai-forever/MERA deprecated; «статус onnx-asr 0.12.0» не подтверждён; openhands/runtime отсутствует."
+    source: S-084
+    level: база
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [req_76, опровергнуто, уточнение, проверка]
+
+  - id: F-178
+    claim: "Стенд и вывод по req_76 (20.12.2026): nvidia-smi — RTX 3060 12288 MiB + RTX 4060 Ti 16380 MiB; локальные GSQ IQ3_XXS 15 537 914 144 Б + ngram Q8_0 21 760 487 616 Б, IQ3_S 16 613 949 728 Б, Swift IQ3_XXS 15 537 914 080 Б + ngram Q8_0 21 760 487 616 Б, Qwen3.8-9B-Q4_K_M 5 780 090 176 Б, multilingual-fix LoRA 18 527 744 Б — совпадают по размерам с HF; F:\\Models\\gigaam\\gigaam-v4-e2e-rnnt-Q8_0.gguf 255 076 352 Б (GGUF Q8_0, не ONNX) + transcribe.cpp 0.6.0 CPU/Vulkan; сборка llama-server/llama-swap в F:\\Models, F:\\Tools, F:\\GitHub (глубина 3) не найдена, версия llama.cpp не подтверждена. Практика: IQ3_XXS 14.03 ГБ на GPU помещается только на 4060 Ti 16 ГБ (на 3060 12 ГБ нужен -ncmoe), ngram mmap на SSD; для Qwen4 нужен билд >= b12969, --reasoning-budget 0, явные DRY/penalty_last_n (не -1), не полагаться на required (либо response_format json_schema без tools с хост-разбором, либо tools + хост-валидация/retry), parallel_tool_calls false; GigaAM — хостовая посткоррекция OOV/VAD, сравнить raw/e2e, 320–640 мс WER лучше ценой задержки; Silero — проверять флаги на локальном .pt, нормализатор/SSML <break>, лицензия CC BY-NC-SA 4.0."
+    source: S-084
+    level: база
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [req_76, стенд, рекомендация, память, llama.cpp, gigaam, silero]

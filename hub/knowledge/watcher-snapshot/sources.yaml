@@ -1,0 +1,839 @@
+# Реестр источников: главный входной артефакт базы знаний watcher.
+# Каждый источник получает S-ID; факты ссылаются на S-ID, а не на путь напрямую.
+# status: напарсено (лежит локально) | разобрано (прочитан) | проверено (сверен с оригиналом)
+
+sources:
+  - id: S-001
+    kind: замер
+    title: "Локальные замеры и логи на этой машине: /v1/models, /slots, логи llama-server, прогоны моделей"
+    url: ""
+    local: "~/.qwen/logs/, ~/.qwen/logs/llama-8080.log"
+    author: "локально"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+  - id: S-002
+    kind: ответ
+    title: "Ответ внешнего валидатора на req_37: локальные модели, готовые решения и опыт"
+    url: ""
+    local: "kit/docs/исследования/req_37_local_models_infra.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-15
+    license: "нет"
+    status: разобрано
+  - id: S-003
+    kind: релиз
+    title: "mostlygeek/llama-swap releases, v283"
+    url: "https://github.com/mostlygeek/llama-swap/releases/tag/v283"
+    local: "~/.qwen/tmp/llama-swap-test/llama-swap.exe"
+    author: "mostlygeek"
+    date: 2026-12-15
+    license: MIT
+    status: проверено
+  - id: S-004
+    kind: документация
+    title: "llama-swap docs/config.example.yaml"
+    url: "https://raw.githubusercontent.com/mostlygeek/llama-swap/main/docs/config.example.yaml"
+    local: ""
+    author: "mostlygeek"
+    date: 2026-12-15
+    license: MIT
+    status: проверено
+  - id: S-005
+    kind: прогон
+    title: "Прогон llama-swap v283 на заглушке: запуск по запросу, ${PORT}, TTL 10 с, /v1/models"
+    url: ""
+    local: "~/.qwen/tmp/llama-swap-test/swap.log, stub.log"
+    author: "локально"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+  - id: S-006
+    kind: ссылки
+    title: "Ссылки из ответа req_37 на llama.cpp: issues, discussions, статьи — не открывались"
+    url: "https://github.com/ggml-org/llama.cpp"
+    local: ""
+    author: "ggml-org и сторонние авторы"
+    date: 2026-12-15
+    license: unknown
+    status: напарсено
+
+  - id: S-007
+    kind: ответ
+    title: "Ответ внешнего валидатора на req_38: ежедневный хаб, обмен заданиями, контроль парка, гипотезы, голос"
+    url: ""
+    local: "kit/docs/исследования/req_38_daily_hub.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-15
+    license: "нет"
+    status: разобрано
+
+  - id: S-008
+    kind: замер
+    title: "Локальный прогон ActivityWatch 15.12.2026: /api/0/info, buckets, события за день"
+    url: "http://127.0.0.1:5600/api/0"
+    local: "kit/state/активность.json"
+    author: "локально"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+
+  - id: S-009
+    kind: замер
+    title: "Локальный прогон голосового контура 15.12.2026: синтез silero-tts, распознавание whisper-large-v3, локальный faster-whisper small и large-v3"
+    url: "https://api-ai.mai.ru/v1/audio/speech"
+    local: "~/.qwen/tmp/tts-round.mp3"
+    author: "локально"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+
+  - id: S-010
+    kind: ответ
+    title: "Ответ внешнего валидатора на req_39: контракт источника, типология площадок, отказы, проверки, артефакты для человека"
+    url: ""
+    local: "kit/docs/исследования/req_39_source_samples.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-15
+    license: "нет"
+    status: разобрано
+
+  - id: S-011
+    kind: проверка
+    title: "Проверка 63 адресов и README из материала по DeepSeek Harness: звёзды, архивность, последние коммиты, версии"
+    url: "https://github.com/deepseek-ai/deepseek-harness"
+    local: "kit/docs/материалы/dsh-проверка-2026-12-15.md"
+    author: "локальная проверка страниц GitHub"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+
+  - id: S-012
+    kind: ответ
+    title: "Ответ внешнего валидатора на req_40: почему 4060 Ti нельзя использовать как память без вычислений, флаги MoE (-ncmoe, --moe-cache-mib, draft-mtp), альтернативы и практика двух профилей"
+    url: ""
+    local: "kit/docs/исследования/req_40_gpu_compute_choice.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-15
+    license: "нет"
+    status: разобрано
+
+  - id: S-013
+    kind: замер
+    title: "Стенд 15.12.2026: одна RTX 3060, вынос экспертов MoE в RAM, восемь конфигураций llama-server с пиками VRAM и скоростью"
+    url: ""
+    local: "kit/docs/материалы/замер-3060-вынос-экспертов.md"
+    author: "локально"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+
+  - id: S-014
+    kind: замер
+    title: "Локальный голосовой контур DSH: установка whisper.cpp CUDA и piper 1.9.1, замеры распознавания и синтеза, обходы бага piperSpec и кодировки stdin"
+    url: ""
+    local: "kit/docs/голос-dsh-локальный.md"
+    author: "локально"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+
+  - id: S-015
+    kind: ответ
+    title: "Ответ на req_41: обзор открытых голосовых ассистентов (pipecat, livekit/agents, RealtimeVoiceChat, speech-to-speech, Open-LLM-VTuber), русский язык, Windows, AEC и стыковка с локальным стеком"
+    url: ""
+    local: "kit/docs/исследования/req_41_gotovye_golosovye_assistenty.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-15
+    license: "нет"
+    status: разобрано
+
+  - id: S-016
+    kind: ответ
+    title: "Ответ на req_42: признаки речи против щелчков, AEC3 и своё эхо, двухступенчатое перебивание, контекст диалога и метрики задержки"
+    url: ""
+    local: "kit/docs/исследования/req_42_barge_in_i_ekho.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-15
+    license: "нет"
+    status: разобрано
+
+  - id: S-017
+    kind: проверка
+    title: "Проверка утверждений ответов req_41 и req_42 по файлам репозиториев и по справке whisper-server нашей сборки"
+    url: ""
+    local: "kit/docs/материалы/проверка-ответов-голос-2026-12-15.md"
+    author: "локально"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+
+  - id: S-018
+    kind: ответ
+    title: "Ответ на req_43: русские голоса под «дворецкого», управление интонацией, задержки, лицензии и встраивание TTS вместо piper"
+    url: ""
+    local: "kit/docs/исследования/req_43_golosa_dvoreckiy.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-15
+    license: "нет"
+    status: разобрано
+
+  - id: S-019
+    kind: проверка
+    title: "Проверка ответа req_43: существование Qwen3-TTS и faster-qwen3-tts, статус Chatterbox, голос eugene в Silero, флаги piper"
+    url: ""
+    local: "kit/docs/материалы/проверка-голосов-2026-12-15.md"
+    author: "локально"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+
+  - id: S-020
+    kind: проверка
+    title: "Проверка ответа req_44: состав двух шардов Qwen4-35B-A3B по заголовку GGUF, вес таблицы per_layer_token_embd, флаги --ple, -lzm, -ot в справке llama-server"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_44-2026-12-15.md"
+    author: "локально"
+    date: 2026-12-15
+    license: "нет"
+    status: проверено
+
+  - id: S-022
+    kind: проверка
+    title: "Замер 18 связок моделей на двух картах, а также AtomicChat IQ3_S/Q4_K_M, официальной UD-Q4_K_M и 27B Q4_K_XL: скорость чтения и разговора, память, 10 вопросов фактов, контекст 64K, сохранение слота, JSON-пакет, LIBRA MatreshkaNames"
+    url: ""
+    local: "kit/docs/материалы/замер-связок-2026-12-16.md"
+    author: "локально"
+    date: 2026-12-16
+    license: "нет"
+    status: проверено
+
+  - id: S-021
+    kind: ответ
+    title: "Ответ внешнего валидатора на req_44: лучшая связка моделей под 28,7 ГБ VRAM на 15.12.2026, таблица PLE у Qwen4, флаги против ram_guard, проверка кандидата за час"
+    url: ""
+    local: "kit/docs/исследования/req_44_best_pair_models.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-15
+    license: "нет"
+    status: разобрано
+
+  - id: S-023
+    kind: ответ
+    title: "Ответ внешнего валидатора на req_45: архитектура двухуровневого голосового ассистента, передача JSON-пакета, учёт произнесённого, бюджеты задержки, наборы LIBRA/MERA"
+    url: ""
+    local: "kit/docs/исследования/req_45_voice_two_tier.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-16
+    license: "нет"
+    status: разобрано
+
+  - id: S-024
+    kind: проверка
+    title: "Проверка ответа req_45: совпадение JSON-пакета с F-081 и сохранения слота с F-079, недоступность GitHub для проектов Pipecat, LiveKit, TEN, Dograh, Smart Turn, GigaAM, T-one"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_45-2026-12-16.md"
+    author: "локально"
+    date: 2026-12-16
+    license: "нет"
+    status: проверено
+
+  - id: S-025
+    kind: ответ
+    title: "Ответ внешнего валидатора на req_46: community-репозитории Qwen4-35B-A3B (ISTA GSQ-RCO, Unbound, SC117, Multilingual-Fix LoRA, AtomicChat NoMTP), размеры, методы, риски abliteration, где следить за релизами"
+    url: ""
+    local: "kit/docs/исследования/req_46_community_models.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-16
+    license: "нет"
+    status: разобрано
+
+  - id: S-026
+    kind: проверка
+    title: "Проверка ответа req_46 через HF API: 16 репозиториев существуют, размеры ISTA GSQ-RCO и ngram расходятся с ответом, Multilingual-Fix LoRA 18,53 МБ, 8 сборок NoMTP, draft-mtp противоречит замеру F-062"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_46-2026-12-16.md"
+    author: "локально"
+    date: 2026-12-16
+    license: "нет"
+    status: проверено
+
+  - id: S-027
+    kind: ответ
+    title: "Ответ внешнего валидатора на req_47: методика тестирования связок, разделение логики и формата, TTFT и параллельный стресс-тест, сквозной голосовой тест, кандидаты из обзора Ollama, скрининг community-квантов, пайплайн ручного голосового тестирования"
+    url: ""
+    local: "kit/docs/исследования/req_47_test_methodology_voice_pipeline.answer.md"
+    author: "внешний валидатор"
+    date: 2026-12-16
+    license: "нет"
+    status: разобрано
+
+  - id: S-028
+    kind: проверка
+    title: "Проверка ответа req_47: размеры Flint/Laguna/Inkling/Ornith/Muse/North/T-Decision по HF API, лицензия BVKinnovations/minicheck-ru cc-by-nc-4.0, отсутствие GGUF Bespoke-MiniCheck на HF, флаги llama-server и llama-perplexity подтверждены"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_47-2026-12-16.md"
+    author: "локально"
+    date: 2026-12-16
+    license: "нет"
+    status: проверено
+
+  - id: S-029
+    kind: материал
+    title: "Снимок каталога моделей Ollama на 16.12.2026 (PDF 22 страницы, TXT-копия): популярные и облачные модели, локальные семейства"
+    url: "https://ollama.com/search"
+    local: "kit/docs/материалы/каталог-ollama-2026-12-16.pdf, kit/docs/материалы/каталог-ollama-2026-12-16.txt"
+    author: "ollama.com (снимок локально)"
+    date: 2026-12-16
+    license: "нет"
+    status: разобрано
+
+  - id: S-030
+    kind: ответ
+    title: "Разбор каталога Ollama под связку 28,7 ГБ: 7 свежих локальных семейств (Flint 1.1, Muse Glimmer, Laguna XS 2.1, Inkling-2-Mini, Ornith-1.5, North-Mini-Code), компактные модели (MiMo, gpt-oss-20b, LFM2.5, Granite 4.2, Nemotron, T-Decision-1, Bespoke-MiniCheck) и аудит с уточнениями по размерам, шаблону v8, /v1/systemone и MiniCheck"
+    url: ""
+    local: "kit/docs/материалы/разбор-ollama-2026-12-16.md"
+    author: "внешний валидатор"
+    date: 2026-12-16
+    license: "нет"
+    status: разобрано
+
+  - id: S-031
+    kind: замер
+    title: "Итог тестирования связок 16–17.12.2026: пары BA..BD, LIBRA Flint/Inkling/LFM2.5 и доп. задачи ruBABILongQA3/ruSciPassageCount, TTFT/стресс/голос, проверка HF-релизов; логи и итог.json в kit/state/проверка-связок/"
+    url: ""
+    local: "kit/docs/материалы/итог-связок-2026-12-16.md; kit/state/проверка-связок/"
+    author: "локально"
+    date: 2026-12-17
+    license: "нет"
+    status: проверено
+
+  - id: S-040
+    kind: замер
+    title: "Строгий сопоставимый рейтинг финалистов BA..BD и одиночных AR/AP по 3 повтора, точный TTFT через /tokenize, безлимитное рассуждение LIBRA, чат-мини-тест R/AR/AP; JSON и логи строгий-* в kit/state/проверка-связок/"
+    url: ""
+    local: "kit/docs/материалы/строгий-рейтинг-2026-12-17.md; kit/state/проверка-связок/строгий-2026-12-17_101125/, строгий-одиночки-2026-12-17_105229/"
+    author: "локально"
+    date: 2026-12-17
+    license: "нет"
+    status: проверено
+
+  - id: S-032
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_48: архитектура хранения, CAS, глобальные реестры, парсинг, агентные знания (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_48_storage_architecture.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-17
+    license: "нет"
+    status: разобрано
+
+  - id: S-033
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_49: критическая валидация архитектуры хранилища и глобальных реестров (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_49_validate_storage_architecture.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-17
+    license: "нет"
+    status: разобрано
+
+  - id: S-034
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_50: личные рабочие пространства, селф-менеджмент и управление проектами в команде из одного человека (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_50_personal_workspace_selfmanagement.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-17
+    license: "нет"
+    status: разобрано
+
+  - id: S-035
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_51: онтология и архитектура сущностей агентного рабочего пространства (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_51_entity_taxonomy_workspace_architecture.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-17
+    license: "нет"
+    status: разобрано
+
+  - id: S-036
+    kind: проверка
+    title: "Проверка ответов req_48–req_51: подтверждены Agents Skills Specification, MADR 4.0.0 и RFC 9562 (UUIDv7); agents.md доступен, но PDF не сохранён; остальные ссылки не проверены"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_48-51-2026-12-17.md"
+    author: "локально"
+    date: 2026-12-17
+    license: "нет"
+    status: проверено
+
+  - id: S-037
+    kind: стандарт
+    title: "Agent Skills Specification: формат SKILL.md (YAML frontmatter + Markdown; name ≤64, description ≤1024, опциональные поля); PDF 8 стр. + TXT"
+    url: "https://agentskills.io/specification"
+    local: "kit/docs/материалы/первоисточники/agentskills-specification-2026-12-17.pdf, kit/docs/материалы/первоисточники/agentskills-specification-2026-12-17.txt"
+    author: "Agent Skills"
+    date: 2026-12-17
+    license: "не указана"
+    status: проверено
+
+  - id: S-038
+    kind: стандарт
+    title: "MADR — Markdown Architectural Decision Records (шаблон ADR: Context and Problem Statement, Decision Drivers, Considered Options, Decision Outcome, Consequences); PDF 8 стр. + TXT"
+    url: "https://adr.github.io/madr/"
+    local: "kit/docs/материалы/первоисточники/madr-2026-12-17.pdf, kit/docs/материалы/первоисточники/madr-2026-12-17.txt"
+    author: "MADR / ADR GitHub organization"
+    date: 2026-12-17
+    license: "MIT OR CC0-1.0"
+    status: проверено
+
+  - id: S-039
+    kind: стандарт
+    title: "RFC 9562: Universally Unique IDentifiers (UUIDs), май 2024; определяет UUIDv7 (48-битная Unix-метка времени + 74 бита); PDF 41 стр. + TXT"
+    url: "https://www.rfc-editor.org/rfc/rfc9562.html"
+    local: "kit/docs/материалы/первоисточники/rfc9562-2026-12-17.pdf, kit/docs/материалы/первоисточники/rfc9562-2026-12-17.txt"
+    author: "IETF (K. Davis, B. Peabody, P. Leach)"
+    date: 2024-05
+    license: "IETF Trust"
+    status: проверено
+
+  - id: S-041
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_52: управление контекстом и маршрутизацией малой и тяжёлой моделей в локальном голосовом ассистенте (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_52_voice_context_routing.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-17
+    license: "нет"
+    status: разобрано
+
+  - id: S-042
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_53: методика ручного свободного голосового тестирования трёх локальных конфигураций (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_53_manual_voice_test_protocol.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-17
+    license: "нет"
+    status: разобрано
+
+  - id: S-043
+    kind: проверка
+    title: "Проверка ответов req_52–53: флаги llama-server подтверждены по --help; рекомендации по контексту, маршрутизации, слотам и ручному голосовому тесту; по клонам проверены Pipecat/LiveKit/tau2-bench/ovos-persona, ITU-T и прочие внешние ссылки остаются открытыми"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_52-53-2026-12-17.md"
+    author: "локально"
+    date: 2026-12-17
+    license: "нет"
+    status: проверено
+
+  - id: S-044
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_54: встроенные промпты голосовой связки (разговорная модель с tool calling + аналитик + озвучка) (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_54_voice_chain_embedded_prompts.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-17
+    license: "нет"
+    status: разобрано
+
+  - id: S-045
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_55: промпты поиска по файлам и синтеза ответа по фрагментам вместо «ответь на всё и приведи источники» (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_55_grounded_file_answer_prompts.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-17
+    license: "нет"
+    status: разобрано
+
+  - id: S-046
+    kind: проверка
+    title: "Разбор ответов req_54–55: общие промпты связки, компактная карта репозитория, intent-инструмент, закрытый мир аналитика и озвучки; внешние утверждения оставлены открытыми"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_54-55-2026-12-17.md"
+    author: "локально"
+    date: 2026-12-17
+    license: "нет"
+    status: проверено
+
+  - id: S-047
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_56: надёжная маршрутизация файловых вопросов и нативный tool calling у локальной 9B-модели (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_56_reliable_file_routing_9b.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-17
+    license: "нет"
+    status: разобрано
+
+  - id: S-048
+    kind: проверка
+    title: "Разбор ответа req_56: проверка 11 ссылок и первоисточников (Qwen-Agent, llama.cpp, LangChain, LlamaIndex, LiveKit, BFCL, RapidFuzz), внедрённые страховки маршрутизации и новые поисковые промпты Google-режима"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_56-2026-12-17.md"
+    author: "локально"
+    date: 2026-12-17
+    license: "нет"
+    status: проверено
+
+  - id: S-049
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_57: подробные фактические ответы и уточняющие реплики в локальном голосовом RAG (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_57_voice_detail_followups.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-18
+    license: "нет"
+    status: разобрано
+
+  - id: S-050
+    kind: проверка
+    title: "Разбор ответа req_57: проверка первоисточников (LlamaIndex, LangChain, whisper.cpp, RapidFuzz, Ragas, Silero models.yml), внедрённые промпты подробных ответов, follow-up и ASR-нормализация"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_57-2026-12-18.md"
+    author: "локально"
+    date: 2026-12-18
+    license: "нет"
+    status: проверено
+
+  - id: S-051
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_58: длинные файлы, лимиты контекста и ASR-устойчивость агентного RAG на локальной 32k-модели (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_58_long_files_context_asr.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-18
+    license: "нет"
+    status: разобрано
+
+  - id: S-052
+    kind: проверка
+    title: "Разбор ответа req_58: проверка llama.cpp server-context/README, Qwen-Agent, openhands-aci, LangGraph, LangChain ToolCallLimitMiddleware; внедрённые лимиты, read_file is_eof/оглавление, дедупликация инструментов"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_58-2026-12-18.md"
+    author: "локально"
+    date: 2026-12-18
+    license: "нет"
+    status: проверено
+
+  - id: S-053
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_59: валидация архитектуры голосового оператора DSH (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_59_dsh_voice_operator_architecture.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-18
+    license: "нет"
+    status: разобрано
+
+  - id: S-054
+    kind: проверка
+    title: "Разбор ответа req_59: проверка DSH-плагинов и внешних референсов по клонам, локальный DSH, рекомендации по оператору/исполнителю"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_59-2026-12-18.md"
+    author: "локально"
+    date: 2026-12-18
+    license: "нет"
+    status: проверено
+
+  - id: S-055
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_60: примеры открытых репозиториев для голосового оператора, подтверждения промптов и DSH-плагинов (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_60_voice_operator_examples.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-18
+    license: "нет"
+    status: разобрано
+
+  - id: S-056
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_61: валидация протокола voice-operator — brief@1, result@1, control@1, состояния и файловый обмен (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_61_voice_operator_protocol_validation.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-18
+    license: "нет"
+    status: разобрано
+
+  - id: S-057
+    kind: проверка
+    title: "Разбор ответов req_60-61: клоны DSH-плагинов и deepseek-harness, сверка API, версий, лицензий и ограничений протокола voice-operator"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_60-61-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-058
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_62: свежие модели ноябрь–декабрь 2026 с русским, HF-скан, отзывы и файлы (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_62_fresh_models_ru_global.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-059
+    kind: проверка
+    title: "Разбор ответа req_62: HF API по RusMind/Swift/Russian-Fix/Strata/OCR, клон Basalt, локальные тесты RusMind 8/10 и A/B Russian-Fix (JSON не сломан)"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_62-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-060
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_63: свежие модели ноября–декабря 2026 с русским в китайском сегменте и HF (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_63_fresh_models_ru_chinese.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-061
+    kind: проверка
+    title: "Разбор ответа req_63: HF-метаданные Nanbeige/Ministral/GLM/DeepSeek/OCR, FastGPT-статья, исправления дат и проверка Habr; китайский сегмент не дал новых русских моделей"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_63-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-062
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_64: свежие русскоязычные модели, MERA, RusMind, Russian-Fix и отзывы русского сегмента (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_64_fresh_models_ru_russia.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-063
+    kind: проверка
+    title: "Разбор ответа req_64: HF-проверка BerryLM-OS/GigaChat4/Swift-GGUF/RusMind, исправления Habr/MERA, локальные тесты RusMind Sokol и Vspyshka"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_64-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-064
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_65: стек Qwen4 — Strata, Swift, GSQ-RCO, Russian-Fix LoRA, MTP (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_65_qwen4_strata_russian_fix_engine.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-065
+    kind: проверка
+    title: "Разбор ответа req_65: клоны Strata/PolyStrata/Basalt/Burntgogi/alesha-pro/ninfer, справка llama.cpp 13144, HF-проверка Swift/alesha-pro/Zenifica/WaveCut"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_65-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-066
+    kind: проверка
+    title: "Локальные тесты новинок 19.12.2026: RusMind Sokol/Vspyshka/Momentum, Russian-Fix A/B, Swift-Qwen4 GSQ-RCO IQ3_XXS+ngram и Q4_K_S, Qwen4 UD/Uncensored, Apertus text Q8, Domyn-Edge, TTFT и prompt/TTFT, BerryLM-OS и GigaChat4 (блокеры)"
+    url: ""
+    local: "kit/docs/материалы/тест-новинок-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-067
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_66: не-Qwen локальные модели ноябрь–декабрь 2026 с русским и обзорщики малых моделей (Hydrogen + Carbon; текст запроса фактически русский)"
+    url: ""
+    local: "kit/docs/исследования/req_66_non_qwen_small_models_english.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-068
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_67: не-Qwen локальные модели ноябрь–декабрь 2026 в русском сегменте, MERA, обзорщики (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_67_non_qwen_models_russian_segment.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-069
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_68: не-Qwen локальные модели ноябрь–декабрь 2026 в китайском сегменте и русский язык (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_68_non_qwen_models_chinese_segment.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-070
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_69: полностью англоязычный запрос о свежих не-Qwen моделях с русским, тестерах и шорт-листе (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_69_beyond_qwen_small_models_english.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-071
+    kind: проверка
+    title: "Проверка ответов req_66–req_69: HF API/GGUF-заголовки/исходники llama.cpp 279ba5e94, статусы PR #30234 и #32767, разоблачение выдуманных репозиториев и ошибок Carbon"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_66-69-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-072
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_70: новые компактные модели для домашнего ПК вне известного списка и каналы/сообщества (Hydrogen + Carbon, английский)"
+    url: ""
+    local: "kit/docs/исследования/req_70_compact_local_models_sources_english.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-073
+    kind: проверка
+    title: "Проверка ответа req_70: HF API по Mellum/LFM3-Omni/SenseNova/Tiel/Inkling/Bonsai/NInfer-артефактам, коллекции BoriskaML, Habr 1116306"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_70-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-074
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_71: как собрать и запустить BerryLM-OS (llama.cpp PR #30234) на Windows 11 с RTX 3060 + 4060 Ti (Hydrogen + Carbon, английский)"
+    url: ""
+    local: "kit/docs/исследования/req_71_build_berrylm_windows_english.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-075
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_72: как собрать и запустить GigaChat4-37B-A4B (llama.cpp PR #32767) на Windows 11 с RTX 3060 + 4060 Ti (Hydrogen + Carbon, английский)"
+    url: ""
+    local: "kit/docs/исследования/req_72_build_gigachat4_windows_english.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-076
+    kind: проверка
+    title: "Проверка ответов req_71–req_72: статус PR #30234/#32767, исходник ajpqs/llama.cpp 0541e50, master llama.cpp, HF-репозитории BerryLM-DFlash2/FP8, размер GigaChat4 Q4_K_M, GitHub-страницы"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_71-72-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-077
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_73: что такое GigaAM, какие версии/файлы под Windows 11, как сравнить с Whisper и протестировать локально (Hydrogen + Carbon, английский)"
+    url: ""
+    local: "kit/docs/исследования/req_73_gigaam_asr_russian_english.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-078
+    kind: проверка
+    title: "Проверка ответа req_73: HF API/README GigaAM-v3/v4/Multilingual-v2, ONNX/GGUF-репозитории, релиз transcribe.cpp v0.6.0 (DLL без CLI), локальный тест GigaAM-v4 ONNX int8 CPU на 7 WAV"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_73-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-079
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_74: простое и дешёвое потоковое AEC (WebRTC AEC3/вариант A) до GigaAM на Windows 11 (Hydrogen + дополнение Carbon вручную)"
+    url: ""
+    local: "kit/docs/исследования/req_74_simple_aec_before_asr_windows.answer.md"
+    author: "Google Режим ИИ (Hydrogen; Carbon дополнен вручную)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-080
+    kind: проверка
+    title: "Проверка ответа req_74: клоны 14 репозиториев, PyPI-колёса pywebrtc-audio 0.2.0 cp314 / livekit / PyAudioWPatch, импорт и smoke AudioProcessor на Python 3.14.4, PnP-проверка Bluetooth-колонки и микрофона Samson C01U Pro"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_74-2026-12-19.md"
+    author: "локально"
+    date: 2026-12-19
+    license: "нет"
+    status: проверено
+
+  - id: S-081
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_75: встроенный browser-use в DSH Desktop (пакеты, исходники, конфигурация, примеры; Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_75_dsh_browser_use_plugin.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-19
+    license: "нет"
+    status: разобрано
+
+  - id: S-082
+    kind: проверка
+    title: "Проверка ответа req_75: код deepseek-harness 9e7a095 (browser-use пакеты, схема, mountSessionMcp, блокировки), зонд @playwright/mcp 0.0.80, профиль desktop, клоны BrowserSkill/dsh-browser/fatmind/coderdailyone"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_75-2026-12-20.md"
+    author: "локально"
+    date: 2026-12-20
+    license: "нет"
+    status: проверено
+
+  - id: S-083
+    kind: ответ
+    title: "Ответ Google Режима ИИ на req_76: типичные ошибки локальных нейросетей в голосовом операторе DSH и способы их предотвращения (Hydrogen + Carbon)"
+    url: ""
+    local: "kit/docs/исследования/req_76_local_models_typical_errors.answer.md"
+    author: "Google Режим ИИ (Hydrogen + Carbon)"
+    date: 2026-12-20
+    license: "нет"
+    status: разобрано
+
+  - id: S-084
+    kind: проверка
+    title: "Проверка ответа req_76: код llama.cpp f8de657 (сэмплинг, DRY, tool_choice required, response_format+tools, Qwen4), GigaAM 323ca698, Silero, HF-модели Qwen4/GSQ/Qwen3.8/T-pro, whisper, OpenHands, локальный стенд"
+    url: ""
+    local: "kit/docs/материалы/проверка-req_76-2026-12-20.md"
+    author: "локально"
+    date: 2026-12-20
+    license: "нет"
+    status: проверено
