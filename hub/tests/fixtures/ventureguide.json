@@ -1,0 +1,45 @@
+{
+ "params": {
+  "ajax": "ajax",
+  "page": "0"
+ },
+ "startups": [
+  {
+   "name": "<a href=\"/startups/5648/\" target=\"_blank\">Кашалот Шеринг</a>",
+   "img": "https://svc-default-ci-master-portal-mik.venture-guide.svc.cluster.local/img/no-photo.png",
+   "description": "“Кашалот Шеринг” - сервис аренды электроснегокатов с шеринговой бизнес-моделью. Проект сам производит свои электроснегокаты в России [через партнера “ЭКОСКАТ”] и сдает их в аренду по QR-коду. Кататься можно как по снегу зимой, так летом по любым поверхностям. Решение не зависит от сезонности и адаптировано под разные условия. Выручка масштабируется за счёт количества точек и единиц техники. В отличие от сложных софтовых решений, это физический продукт с понятной экономикой: снегокаты, IT-платформа аренды и выручка за поездки.",
+   "year": "окт-2026",
+   "volume": "₽ 22 500 772",
+   "round": "A",
+   "investor": "Частные инвесторы платформы brainbox.VC",
+   "fund_type": "Бизнес-ангелы<br>Иностранные инвесторы",
+   "esg": "",
+   "stage": "Ранний рост",
+   "market_niche": "Transport & Logistics",
+   "technology": "Робототехника",
+   "customers": "B2B2C",
+   "siteofcompany": "<a href=\"https://kashalot-share.ru/\" target=\"_blank\">https://kashalot-share.ru/</a>",
+   "is_nda": 0
+  },
+  {
+   "name": "<a href=\"/startups/5651/\" target=\"_blank\">Концентрация</a>",
+   "img": "https://svc-default-ci-master-portal-mik.venture-guide.svc.cluster.local/img/no-photo.png",
+   "description": "AppScience в 2020 году основали выпускники химфака МГУ Максим Пустовалов, Марсель Гумеров и Игорь Яременко. Первоначально это был сервис по экспресс-доставке химических реагентов. Фаундеры занимались синтезом молекул для российский лабораторий, выполняя заказы за две-три недели. В октябре 2020 года фармкомпания “Петровакс Фарм” сделала заказ на синтез 20 реактивов. Чтобы успеть в срок, предпринимателям пришлось привезли реактивы из-за границы. История послужила отправной точкой для пивота - основатели сменили бизнес-модель и сфокусировались на экспресс-доставке химических веществ. В 2022 году к компании присоединился четвертый основатель - Александр Панов, который отвечает за развитие производства и привлечение инвестиций.\r\n\r\nСейчас фокус “Концентрации” - развитие “гибкой модели химического производства в России”. Компания намерена “по максимуму использовать существующие мощности и ресурсы, собирая их, как конструктор, и создавая новую архитектуру химической промышленности: производственные площадки, R&D-центры, университеты, современные технологии и искусственного интеллекта в комбинации с доступом к мировому сырью”.",
+   "year": "окт-2026",
+   "volume": "₽ 1 200 000 000",
+   "round": "C+",
+   "investor": "Московский венчурный фонд<br>Частные инвесторы",
+   "fund_type": "Государственные фонды<br>Иностранные инвесторы<br>Частные фонды",
+   "esg": "",
+   "stage": "Зрелость",
+   "market_niche": "Healthcare<br>IndustrialTech",
+   "technology": "Биотехнологии",
+   "customers": "B2B",
+   "siteofcompany": "<a href=\"https://conc.ru/\" target=\"_blank\">https://conc.ru/</a>",
+   "is_nda": 0
+  }
+ ],
+ "totalAmount": "<span>₽381 088.74</span> млн",
+ "totalCount": "<span>1,504</span> сделки",
+ "pages": "<nav class=\"pagination\"><ul class=\"pagination\"><li class=\"prev disabled\"><span class=\"d-block mt-2 pl-2 pr-2\">Предыдущая</span></li>\n<li class=\"active page-item\"><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=1\" class=\"page-link\" data-page=\"0\">1</a></li>\n<li><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=2\" class=\"page-link\" data-page=\"1\">2</a></li>\n<li><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=3\" class=\"page-link\" data-page=\"2\">3</a></li>\n<li><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=4\" class=\"page-link\" data-page=\"3\">4</a></li>\n<li><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=5\" class=\"page-link\" data-page=\"4\">5</a></li>\n<li><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=6\" class=\"page-link\" data-page=\"5\">6</a></li>\n<li><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=7\" class=\"page-link\" data-page=\"6\">7</a></li>\n<li><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=8\" class=\"page-link\" data-page=\"7\">8</a></li>\n<li class=\"disabled\"><span class=\"d-block mt-2 pl-2 pr-2\">...</span></li>\n<li><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=151\" class=\"page-link\" data-page=\"150\">151</a></li>\n<li class=\"next\"><a href=\"/api/v1/ventureguide/deals/?ajax=ajax&amp;page=2\" class=\"page-link\" data-page=\"1\">Следующая</a></li></ul></nav>"
+}

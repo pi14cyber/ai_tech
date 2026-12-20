@@ -1,0 +1,13 @@
+{
+  "name": "ai-tech-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "hub ai_tech: сбор источников, первоисточники, отработка инбокса",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node tests/run-tests.js"
+  }
+}

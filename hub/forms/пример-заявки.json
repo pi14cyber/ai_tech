@@ -1,0 +1,30 @@
+{
+  "project": "example_project",
+  "version": 2,
+  "comment": "образец: канал Telegram и список на сайте; рабочие заявки в git не попадают",
+  "sources": [
+    {
+      "name": "news-channel",
+      "type": "telegram",
+      "locator": "example_channel",
+      "priority": "high",
+      "mode": "новое",
+      "sinceId": 0,
+      "trackDeletions": false,
+      "filter": { "hashtags": [], "keywords": [] }
+    },
+    {
+      "name": "site-list",
+      "type": "html",
+      "locator": "https://example.org/news/",
+      "priority": "normal",
+      "mode": "новое",
+      "pagination": { "kind": "query", "param": "page", "firstPage": 1, "maxPages": 3 },
+      "detail": false,
+      "extract": {
+        "item": "<a class=\"news-item\" href=\"(/news/[^\"]+)\">",
+        "fields": { "title": "<h2[^>]*>([^<]+)</h2>" }
+      }
+    }
+  ]
+}

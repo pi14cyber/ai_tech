@@ -1,0 +1,424 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * Сохранение первоисточника по HTTPS-ссылке: страница → PDF (Chrome) или
+ * прилинкованный PDF → скачивание, затем PDF → TXT, манифест, архив хаба и
+ * проекция TXT/указателя в проект.
+ *
+ *   node hub/tools/первоисточник.js <url> --проект=<проект> --источник=<имя>
+ *   node hub/tools/первоисточник.js --из=<источники.jsonl|папка> --проект=... --источник=...
+ *
+ * --вид=авто (по умолчанию) сам выбирает: URL с путём .pdf — документ
+ * (linked-pdf), остальное — страница (page-pdf). Текст в консоль не печатается:
+ * инструмент сохраняет PDF/TXT и сообщает пути, docId и sha256; модель читает
+ * только нужный фрагмент извлечённого TXT.
+ */
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const первоисточники = require('../src/первоисточники');
+const сеть = require('../src/сеть');
+const пути = require('../config/paths');
+
+const КОРЕНЬ_КОДА = path.resolve(__dirname, '..', '..');
+const СКРИПТ_ПЕЧАТИ = path.join(КОРЕНЬ_КОДА, '.qwen', 'skills', 'site-parsing', 'scripts', 'сохранить-пдф.js');
+
+const СПРАВКА = `Сохранение первоисточника по URL: PDF + манифест в архив, TXT + указатель в проект.
+
+  node kit\\tools\\первоисточник.js <url> [url ...] --проект=<проект> --источник=<имя> [ключи]
+  node kit\\tools\\первоисточник.js --из=<файл|папка> --проект=<проект> --источник=<имя> [ключи]
+
+  --проект=<проект>          проект-получатель TXT (буквы, цифры, _ и -, до 40)
+  --источник=<имя>           источник проекта (латиница в нижнем регистре, цифры, _ и -)
+  --вид=<режим>              авто (по умолчанию: .pdf → документ, иначе страница),
+                             страница или документ
+  --заголовок=<строка>       заголовок для манифеста (иначе из PDF/страницы)
+  --запись=<recordId>        идентификатор записи источника для captures[]
+  --из=<файл|папка>          очередь URL: источники.jsonl, .json, .md/.txt или папка
+                             с источники.jsonl (неразрешённые goto-ссылки пропускаются)
+  --отчёт=<файл>             JSON-отчёт пакетной обработки
+  --архив=<папка>            архив хаба (по умолчанию <корень>/хранилище/первоисточники
+                             или HUB_ARCHIVE)
+  --корень=<папка>           корень данных (по умолчанию HUB_DATA = workspace/hub)
+  --макс-байт=<N>            лимит PDF при --вид=документ (по умолчанию 104857600)
+  --таймаут-печати=<мс>      предел печати страницы (по умолчанию 180000)
+  --окно                     печатать страницу в видимом Chrome (сайты за Cloudflare)
+  --а4                       печатать страницу на A4 (медленный путь Chrome)
+  --без-колонтитулов         не печатать колонтитулы страницы
+  --сухо                     только показать, что будет сохранено, без сети и Chrome
+  --справка                  эта справка
+
+Автоматически по URL без модели: инструмент сам печатает/скачивает PDF, извлекает
+TXT (PyMuPDF, запасной pdftotext) и пишет манифесты. В консоль выводится только
+сводка и пути; текст первоисточника остаётся в TXT, чтобы не тратить токены.
+Для сканов и пустых PDF статус no-text/«нужен OCR», TXT не создаётся.
+
+Коды возврата: 0 — сохранено (ok или no-text); 1 — в пакете были ошибки/отказы;
+2 — неверные ключи; 3 — отказ robots/защита сайта; 4 — не удалось сохранить/извлечь.`;
+
+function аргументы(список) {
+  const итог = {
+    urls: [],
+    проект: null,
+    источник: null,
+    вид: 'авто',
+    заголовок: null,
+    запись: null,
+    из: null,
+    отчёт: null,
+    архив: null,
+    корень: process.env.HUB_DATA || пути.ДАННЫЕ,
+    максБайт: 100 * 1024 * 1024,
+    таймаутПечати: 180000,
+    окно: false,
+    а4: false,
+    безКолонтитулов: false,
+    сухо: false,
+    справка: false,
+  };
+  const списокАргументов = Array.isArray(список) ? список : [];
+  for (let i = 0; i < списокАргументов.length; i += 1) {
+    const а = списокАргументов[i];
+    if (!а.startsWith('--')) {
+      итог.urls.push(а);
+      continue;
+    }
+    const равно = а.indexOf('=');
+    const ключ = равно === -1 ? а.slice(2) : а.slice(2, равно);
+    const значение = равно === -1 ? null : а.slice(равно + 1);
+    const взять = () => {
+      if (значение !== null) return значение;
+      if (i + 1 < списокАргументов.length && !списокАргументов[i + 1].startsWith('--')) {
+        i += 1;
+        return списокАргументов[i];
+      }
+      throw new Error(`нужно значение для --${ключ}`);
+    };
+    switch (ключ) {
+      case 'проект': итог.проект = взять(); break;
+      case 'источник': итог.источник = взять(); break;
+      case 'вид': итог.вид = взять(); break;
+      case 'заголовок': итог.заголовок = взять(); break;
+      case 'запись': итог.запись = взять(); break;
+      case 'из': итог.из = взять(); break;
+      case 'отчёт': итог.отчёт = path.resolve(взять()); break;
+      case 'архив': итог.архив = path.resolve(взять()); break;
+      case 'корень': итог.корень = path.resolve(взять()); break;
+      case 'макс-байт': итог.максБайт = Number(взять()); break;
+      case 'таймаут-печати': итог.таймаутПечати = Number(взять()); break;
+      case 'окно': итог.окно = true; break;
+      case 'а4': итог.а4 = true; break;
+      case 'без-колонтитулов': итог.безКолонтитулов = true; break;
+      case 'сухо': итог.сухо = true; break;
+      case 'справка': case 'h': итог.справка = true; break;
+      default: throw new Error(`неизвестный ключ: --${ключ}`);
+    }
+  }
+  if (!итог.справка) {
+    if (!первоисточники.ВИДЫ.has(итог.вид)) throw new Error('--вид должен быть авто, страница или документ');
+    if (!Number.isFinite(итог.максБайт) || итог.максБайт <= 0) throw new Error('--макс-байт: положительное число');
+    if (!Number.isFinite(итог.таймаутПечати) || итог.таймаутПечати < 1000) throw new Error('--таймаут-печати: не меньше 1000');
+    if (!итог.сухо) {
+      if (!итог.проект || !итог.источник) throw new Error('нужны --проект и --источник');
+      первоисточники.проверитьИмена(итог.проект, итог.источник);
+    }
+  }
+  return итог;
+}
+
+function добавитьUrl(итог, множество, значение) {
+  if (typeof значение !== 'string') return;
+  const url = значение.trim().replace(/[.,;:]+$/, '');
+  if (!url || множество.has(url)) return;
+  if (!/^https:\/\//i.test(url)) return;
+  if (/\/goto\?url=/.test(url)) return;
+  множество.add(url);
+  итог.push(url);
+}
+
+function разобратьЭлементОчереди(итог, множество, элемент) {
+  if (typeof элемент === 'string') {
+    добавитьUrl(итог, множество, элемент);
+    return;
+  }
+  if (!элемент || typeof элемент !== 'object') return;
+  if (элемент.resolved === false || элемент.google === true) return;
+  const адрес = элемент.url || элемент.href || элемент.link || элемент.ссылка;
+  добавитьUrl(итог, множество, адрес);
+}
+
+/** Читает очередь URL из источники.jsonl, JSON, Markdown/текста или папки с ними. */
+function собратьUrlsИзФайла(путь) {
+  const абсолют = path.resolve(путь);
+  if (!fs.existsSync(абсолют)) throw new Error(`очередь не найдена: ${абсолют}`);
+  let файл = абсолют;
+  if (fs.statSync(абсолют).isDirectory()) {
+    const кандидат = path.join(абсолют, 'источники.jsonl');
+    if (!fs.existsSync(кандидат)) throw new Error(`в папке нет источники.jsonl: ${абсолют}`);
+    файл = кандидат;
+  }
+  const текст = fs.readFileSync(файл, 'utf8').replace(/^\uFEFF/, '');
+  const расширение = path.extname(файл).toLowerCase();
+  const итог = [];
+  const множество = new Set();
+  if (расширение === '.jsonl') {
+    for (const строка of текст.split(/\r?\n/)) {
+      const обрезано = строка.trim();
+      if (!обрезано) continue;
+      try {
+        разобратьЭлементОчереди(итог, множество, JSON.parse(обрезано));
+      } catch {
+        добавитьUrl(итог, множество, обрезано);
+      }
+    }
+    return итог;
+  }
+  if (расширение === '.json') {
+    const данные = JSON.parse(текст);
+    if (Array.isArray(данные)) {
+      for (const элемент of данные) разобратьЭлементОчереди(итог, множество, элемент);
+    } else if (данные && typeof данные === 'object') {
+      const список = Array.isArray(данные.sources) ? данные.sources
+        : Array.isArray(данные.links) ? данные.links
+          : Array.isArray(данные.urls) ? данные.urls
+            : Array.isArray(данные.источники) ? данные.источники : null;
+      if (список) for (const элемент of список) разобратьЭлементОчереди(итог, множество, элемент);
+      else разобратьЭлементОчереди(итог, множество, данные);
+    }
+    return итог;
+  }
+  for (const совпадение of текст.matchAll(/https:\/\/[^\s<>"')\]]+/g)) {
+    добавитьUrl(итог, множество, совпадение[0]);
+  }
+  return итог;
+}
+
+function напечататьСтраницу(url, арг) {
+  if (!fs.existsSync(СКРИПТ_ПЕЧАТИ)) throw new Error(`не найден скрипт печати: ${СКРИПТ_ПЕЧАТИ}`);
+  const временная = fs.mkdtempSync(path.join(os.tmpdir(), 'watcher-первоисточник-'));
+  const выход = path.join(временная, 'page.pdf');
+  try {
+    const параметры = [СКРИПТ_ПЕЧАТИ, url, `--папка=${временная}`, `--выход=${выход}`];
+    if (арг.окно) параметры.push('--окно');
+    if (арг.а4) параметры.push('--а4');
+    if (арг.безКолонтитулов) параметры.push('--без-колонтитулов');
+    const запуск = spawnSync(process.execPath, параметры, {
+      encoding: 'utf8',
+      timeout: арг.таймаутПечати,
+      windowsHide: true,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const текстОшибки = `${запуск.stderr || ''}\n${запуск.stdout || ''}`.trim();
+    if (запуск.error) {
+      const ошибка = new Error(`печать страницы: ${запуск.error.message}`);
+      ошибка.код = 'failed';
+      throw ошибка;
+    }
+    if (запуск.status !== 0) {
+      const ошибка = new Error(текстОшибки || `печать страницы завершилась с кодом ${запуск.status}`);
+      ошибка.код = запуск.status === 3 ? 'blocked' : 'failed';
+      throw ошибка;
+    }
+    if (!fs.existsSync(выход)) throw new Error('Chrome не записал PDF');
+    const метаФайл = `${выход}.json`;
+    const мета = fs.existsSync(метаФайл) ? JSON.parse(fs.readFileSync(метаФайл, 'utf8')) : {};
+    const буфер = fs.readFileSync(выход);
+    return {
+      буфер,
+      finalUrl: мета.finalUrl || url,
+      title: мета.title || null,
+      meta: мета,
+    };
+  } finally {
+    try { fs.rmSync(временная, { recursive: true, force: true }); } catch { /* */ }
+  }
+}
+
+function классифицироватьОшибку(ошибка) {
+  if (ошибка?.код === 'blocked') return 'blocked';
+  if (/robots\.txt закрывает/i.test(String(ошибка?.message || ''))) return 'blocked';
+  return 'failed';
+}
+
+async function выполнитьЗадачу(url, вид, арг) {
+  if (вид === 'документ') {
+    const загрузка = await первоисточники.скачатьPdf(url, {
+      получитьБуфер: сеть.получитьБуфер,
+      доступ: сеть.доступ,
+      максимумБайт: арг.максБайт,
+    });
+    return первоисточники.сохранитьPdf({
+      буфер: загрузка.буфер,
+      url,
+      finalUrl: загрузка.finalUrl,
+      title: арг.заголовок,
+      kind: 'linked-pdf',
+      проект: арг.проект,
+      источник: арг.источник,
+      запись: арг.запись,
+      корень: арг.корень,
+      архив: арг.архив,
+    });
+  }
+  const печать = напечататьСтраницу(url, арг);
+  return первоисточники.сохранитьPdf({
+    буфер: печать.буфер,
+    url,
+    finalUrl: печать.finalUrl,
+    title: арг.заголовок || печать.title,
+    kind: 'page-pdf',
+    проект: арг.проект,
+    источник: арг.источник,
+    запись: арг.запись,
+    корень: арг.корень,
+    архив: арг.архив,
+  });
+}
+
+function записатьОтчёт(файл, данные) {
+  fs.mkdirSync(path.dirname(файл), { recursive: true });
+  const временный = `${файл}.tmp-${process.pid}`;
+  fs.writeFileSync(временный, `${JSON.stringify(данные, null, 2)}\n`, 'utf8');
+  fs.renameSync(временный, файл);
+}
+
+function вывестиРезультат(р) {
+  if (р.status === 'ok') {
+    console.log(`сохранено: ${р.docId} [${р.kind}] ${р.title || р.url}`);
+    console.log(`  PDF: ${р.pdfFile} (${р.pages} стр., ${р.bytes} байт)`);
+    console.log(`  TXT: ${р.txtFile} (${р.chars} символов, ${р.extractor?.method || '?'})`);
+    console.log(`  манифест: ${р.manifestFile}; sha256 PDF: ${р.sha256Pdf}`);
+  } else if (р.status === 'no-text') {
+    console.log(`нужен OCR: ${р.docId} [${р.kind}] ${р.title || р.url}`);
+    console.log(`  PDF: ${р.pdfFile} (${р.pages} стр., ${р.bytes} байт); TXT не создан`);
+    console.log(`  манифест: ${р.manifestFile}; sha256 PDF: ${р.sha256Pdf}`);
+  } else {
+    console.error(`не сохранено (${р.status}): ${р.url} — ${р.reason || 'причина не указана'}`);
+  }
+}
+
+async function main() {
+  let арг;
+  try {
+    арг = аргументы(process.argv.slice(2));
+  } catch (ошибка) {
+    console.error(`ошибка: ${ошибка.message}\n\n${СПРАВКА}`);
+    process.exit(2);
+  }
+  if (арг.справка) {
+    console.log(СПРАВКА);
+    return;
+  }
+
+  const urls = [];
+  const множество = new Set();
+  for (const url of арг.urls) добавитьUrl(urls, множество, url);
+  if (арг.из) {
+    let изФайла;
+    try {
+      изФайла = собратьUrlsИзФайла(арг.из);
+    } catch (ошибка) {
+      console.error(`ошибка: ${ошибка.message}`);
+      process.exit(2);
+    }
+    for (const url of изФайла) добавитьUrl(urls, множество, url);
+  }
+  if (!urls.length) {
+    console.error(`ошибка: нет HTTPS-ссылок для сохранения\n\n${СПРАВКА}`);
+    process.exit(2);
+  }
+
+  if (арг.сухо) {
+    for (const url of urls) {
+      try {
+        const вид = первоисточники.определитьВид(url, арг.вид);
+        console.log(`${url} → ${вид} (${вид === 'документ' ? 'linked-pdf' : 'page-pdf'})`);
+      } catch (ошибка) {
+        console.error(`${url} → ошибка: ${ошибка.message}`);
+      }
+    }
+    return;
+  }
+
+  const начало = new Date().toISOString();
+  const результаты = [];
+  let былиОшибки = false;
+  let былиОтказы = false;
+  for (const url of urls) {
+    let вид;
+    try {
+      вид = первоисточники.определитьВид(url, арг.вид);
+    } catch (ошибка) {
+      былиОшибки = true;
+      const результат = { url, kind: null, status: 'failed', reason: ошибка.message };
+      результаты.push(результат);
+      вывестиРезультат(результат);
+      continue;
+    }
+    const kind = вид === 'документ' ? 'linked-pdf' : 'page-pdf';
+    try {
+      const результат = await выполнитьЗадачу(url, вид, арг);
+      const запись = { url, kind, ...результат };
+      результаты.push(запись);
+      вывестиРезультат(запись);
+      if (!результат.ok) {
+        былиОшибки = true;
+        первоисточники.записатьОшибку(первоисточники.папкаАрхива(арг.корень, арг.архив), {
+          url, kind, status: результат.status, reason: результат.reason,
+        });
+      }
+    } catch (ошибка) {
+      const статус = классифицироватьОшибку(ошибка);
+      if (статус === 'blocked') былиОтказы = true;
+      else былиОшибки = true;
+      const результат = { url, kind, status: статус, reason: ошибка.message };
+      результаты.push(результат);
+      вывестиРезультат(результат);
+      первоисточники.записатьОшибку(первоисточники.папкаАрхива(арг.корень, арг.архив), {
+        url, kind, status: статус, reason: ошибка.message,
+      });
+    }
+  }
+
+  const отчёт = {
+    startedAt: начало,
+    finishedAt: new Date().toISOString(),
+    project: арг.проект,
+    source: арг.источник,
+    archive: первоисточники.папкаАрхива(арг.корень, арг.архив),
+    total: результаты.length,
+    saved: результаты.filter((р) => р.status === 'ok').length,
+    needOcr: результаты.filter((р) => р.status === 'no-text').length,
+    blocked: результаты.filter((р) => р.status === 'blocked').length,
+    failed: результаты.filter((р) => ['failed', 'ошибка'].includes(р.status) || !р.status).length,
+    results: результаты,
+  };
+  if (арг.отчёт) {
+    try { записатьОтчёт(арг.отчёт, отчёт); } catch (ошибка) { console.error(`не записан отчёт: ${ошибка.message}`); }
+  }
+  if (результаты.length > 1) {
+    console.log(`итог: всего ${отчёт.total}, сохранено ${отчёт.saved}, нужен OCR ${отчёт.needOcr}, отказов ${отчёт.blocked}, ошибок ${отчёт.total - отчёт.saved - отчёт.needOcr - отчёт.blocked}${арг.отчёт ? `; отчёт: ${арг.отчёт}` : ''}`);
+  }
+  if (былиОшибки) process.exitCode = результаты.length === 1 ? (былиОтказы ? 3 : 4) : 1;
+  else if (былиОтказы) process.exitCode = результаты.length === 1 ? 3 : 1;
+}
+
+if (require.main === module) {
+  main().catch((ошибка) => {
+    console.error(`сбой: ${ошибка.message}`);
+    process.exit(4);
+  });
+}
+
+module.exports = {
+  аргументы,
+  собратьUrlsИзФайла,
+  напечататьСтраницу,
+  выполнитьЗадачу,
+  вывестиРезультат,
+  классифицироватьОшибку,
+  main,
+};
