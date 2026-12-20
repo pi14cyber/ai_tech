@@ -50,8 +50,8 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "check": "node --check lib/index.js && node --check lib/operator-tools.js && node --check lib/client.js && node --test tests/*.test.js",
-    "activity": "node tools/session-activity.js --снимок",
-    "activity:watch": "node tools/session-activity.js --следить --тг"
+    "sessions": "node tools/dsh-sessions.js --снимок",
+    "sessions:watch": "node tools/dsh-sessions.js --следить --тг"
   },
   "license": "MIT"
 }

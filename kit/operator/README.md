@@ -13,7 +13,7 @@
 
 ## Активность сессий DSH
 
-Оператору важно знать, какие сессии есть и чем заняты. Для этого — `tools/session-activity.js`:
+Оператору важно знать, какие сессии есть и чем заняты. Для этого — `tools/dsh-sessions.js` (монитор сессий DSH; не путать с активностью владельца и ActivityWatch — это другой сервис):
 он читает шину `dsh-telegram` (`http://127.0.0.1:8082`: `/health`, `/sessions`, поток `/events`),
 очереди внешнего модуля tg-bridge (`http://127.0.0.1:8083/health`) и время изменения
 журналов `~/.dsh/sessions/.../session.v4.jsonl.zstd`. Ещё один обязательный признак —
@@ -22,8 +22,8 @@
 считается простаивающим — такое прерывать нельзя.
 
 ```text
-node kit/operator/tools/session-activity.js --снимок [--json]
-node kit/operator/tools/session-activity.js --следить [--порог-тишины=300] [--тг]
+node kit/operator/tools/dsh-sessions.js --снимок [--json]
+node kit/operator/tools/dsh-sessions.js --следить [--порог-тишины=300] [--тг]
 ```
 
 - `--снимок` — один отчёт: сколько сессий, кто работает (`turn/start` … `turn/end`),
@@ -31,7 +31,7 @@ node kit/operator/tools/session-activity.js --следить [--порог-ти�
   идёт ли отработка инбокса. Код 0 — активной работы нет, 3 — есть работающая или
   ждущая сессия, 1 — шина недоступна.
 - `--следить` — постоянно читает поток событий, пишет состояние в
-  `workspace/voice-operator/session-activity.json`. С `--тг` после `--порог-тишины`
+  `workspace/voice-operator/dsh-sessions.json`. С `--тг` после `--порог-тишины`
   секунд без событий, без изменений журналов и без отработки инбокса отправляет одно
   сообщение в Телеграм (тот же чат `notifyChatId`, что у `dsh-telegram`, через локальный
   Bot API relay).

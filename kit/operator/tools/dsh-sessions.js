@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * session-activity.js — «кто в DSH есть и чем занят» для оператора.
+ * dsh-sessions.js — монитор сессий DSH: «кто есть и чем занят» для оператора.
+ * Не путать с активностью владельца (ActivityWatch) — это другой сервис.
  *
  * Источники:
  *   tg-bus плагина dsh-telegram  : GET /health, /sessions, /events?since=N (SSE)
@@ -10,8 +11,8 @@
  *                                  процесс node с «отработать-инбокс» в командной строке
  *
  * Команды:
- *   node kit/operator/tools/session-activity.js --снимок [--json]
- *   node kit/operator/tools/session-activity.js --следить [--порог-тишины=300] [--тг]
+ *   node kit/operator/tools/dsh-sessions.js --снимок [--json]
+ *   node kit/operator/tools/dsh-sessions.js --следить [--порог-тишины=300] [--тг]
  *
  * --снимок     один отчёт: сколько сессий, кто работает, у кого очередь.
  * --следить    постоянно читать поток событий шины и вести состояние активности.
@@ -23,7 +24,7 @@
  *
  * Коды: 0 — снимок/цикл штатный; 3 — в снимке есть работающая или ждущая сессия;
  *       1 — шина недоступна (снимок без шины печатает то, что знает по журналам).
- * Состояние слежения — workspace/voice-operator/session-activity.json (вне git).
+ * Состояние слежения — workspace/voice-operator/dsh-sessions.json (вне git).
  */
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -37,7 +38,7 @@ export const MODULE_URL = (process.env.TG_MODULE_URL || 'http://127.0.0.1:8083')
 export const RELAY_URL = (process.env.TG_RELAY_URL || 'http://127.0.0.1:8081').replace(/\/+$/, '');
 export const DSH_HOME = process.env.DSH_HOME || join(homedir(), '.dsh');
 export const STATE_FILE = process.env.OPERATOR_ACTIVITY_FILE
-  || fileURLToPath(new URL('../../../workspace/voice-operator/session-activity.json', import.meta.url));
+  || fileURLToPath(new URL('../../../workspace/voice-operator/dsh-sessions.json', import.meta.url));
 export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
 const BUSY_STATES = new Set(['running', 'waiting']);

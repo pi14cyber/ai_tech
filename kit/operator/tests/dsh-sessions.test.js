@@ -12,7 +12,7 @@ import {
   newestLogAge,
   parseSseChunk,
   makeState,
-} from '../tools/session-activity.js';
+} from '../tools/dsh-sessions.js';
 
 const S1 = 'session-aaaa1111-0000-0000-0000-000000000000';
 const S2 = 'session-bbbb2222-0000-0000-0000-000000000000';
