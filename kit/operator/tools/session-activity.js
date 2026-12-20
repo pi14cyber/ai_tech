@@ -100,12 +100,14 @@ export function sessionsLogDir() {
 
 /** Итог для снимка: статус + кто активен. */
 export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000 } = {}) {
-  const busy = busySessions(state);
-  const idle = busy.length === 0 && logAgeMs >= quietMs;
-  const byId = new Map(sessions.map((s) => [String(s.id), s]));
   const rows = sessions.map((raw) => {
     const id = String(raw.id);
     const st = state.sessions[id] || {};
+    // running из /sessions — прямой статус DSH (agents.get().status === 'running').
+    // События turn/start|end его дополняют и дают «waiting» на approval/question.
+    let rowState = st.state || 'unknown';
+    if (rowState !== 'waiting' && raw.running === true) rowState = 'running';
+    if (rowState === 'running' && raw.running === false) rowState = 'idle';
     return {
       id,
       shortId: id.replace(/^session-/, '').slice(0, 8),
@@ -114,15 +116,21 @@ export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = 
       updatedAt: Number(raw.updatedAt) || 0,
       hasAgent: Boolean(raw.hasAgent),
       queue: Number(queues[id.replace(/^session-/, '').slice(0, 8)] ?? 0),
-      state: st.state || 'unknown',
-      stateText: st.state === 'running' ? 'работает' : st.state === 'waiting' ? 'ждёт решения' : st.state === 'idle' ? 'завершила ход' : 'нет данных',
+      running: raw.running === true,
+      state: rowState,
+      stateText: rowState === 'running' ? 'работает' : rowState === 'waiting' ? 'ждёт решения' : rowState === 'idle' ? 'завершила ход' : 'нет данных',
       turnStartedAt: st.turnStartedAt || null,
       lastEventAt: st.lastEventAt || null,
       lastEventType: st.lastEventType || null,
     };
   });
   rows.sort((a, b) => (b.state === 'running' ? 1 : 0) - (a.state === 'running' ? 1 : 0) || b.updatedAt - a.updatedAt);
-  return { busyCount: busy.length, idle, rows, busyIds: busy.map((s) => s.id), logAgeMs };
+  const busyIds = new Set(rows.filter((r) => r.state === 'running' || r.state === 'waiting').map((r) => r.id));
+  // Сессии, о которых знает только поток событий (их ещё нет в /sessions), тоже считаем.
+  for (const s of busySessions(state)) if (!rows.some((r) => r.id === s.id)) busyIds.add(s.id);
+  const busyCount = busyIds.size;
+  const idle = busyCount === 0 && logAgeMs >= quietMs;
+  return { busyCount, idle, rows, busyIds: [...busyIds], logAgeMs };
 }
 
 /** Короткий человекочитаемый отчёт для --снимок. */
@@ -225,6 +233,8 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
       const dec = new TextDecoder();
       let rest = '';
       let lastCheck = 0;
+      let busSessions = [];
+      let lastSessionsPoll = 0;
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -238,8 +248,12 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
         const now = Date.now();
         if (now - lastCheck > 2000) {
           lastCheck = now;
+          if (now - lastSessionsPoll > 5000) {
+            lastSessionsPoll = now;
+            try { const data = await jsonGet(`${BUS_URL}/sessions`, 3000); busSessions = Array.isArray(data?.sessions) ? data.sessions : []; } catch { /* используем прошлый список */ }
+          }
           const age = newestLogAge(sessionsLogDir(), now);
-          const summary = activitySummary(state, { sessions: [], logAgeMs: age, quietMs });
+          const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs });
           if (summary.idle && state.idleSince === null) {
             // Тишина уже длится logAge мс: порог — это время с последней активности.
             state.idleSince = now - (Number.isFinite(age) ? Math.min(age, quietMs) : quietMs);

@@ -78,6 +78,17 @@ test('очередь показывается по shortId сессии', () => 
   assert.equal(out.rows[0].shortId, 'bbbb2222');
 });
 
+test('running из /sessions — прямой статус DSH, даже без событий', () => {
+  const s = makeState();
+  let out = activitySummary(s, { sessions: [{ id: S1, running: true, updatedAt: 1 }], logAgeMs: 400000, quietMs: 300000 });
+  assert.equal(out.rows[0].state, 'running');
+  assert.equal(out.busyCount, 1);
+  assert.equal(out.idle, false);
+  out = activitySummary(s, { sessions: [{ id: S1, running: false, updatedAt: 1 }], logAgeMs: 400000, quietMs: 300000 });
+  assert.equal(out.busyCount, 0);
+  assert.equal(out.idle, true);
+});
+
 test('parseSseChunk читает data-кадры и пропускает ping', () => {
   const text = ': ping\n\ndata: {"seq":7,"sessionId":"s","type":"turn/start"}\n\ndata: not-json\n\n';
   const frames = parseSseChunk(text);
