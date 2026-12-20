@@ -333,7 +333,7 @@
 читает только локальные агрегаты, `git log` за 7 дней и ищет временные
 файлы; не вызывает LLM и не делает сетевых запросов. Поводы:
 `high_tool_error_rate`, `many_retries`, `many_unknown_processes`,
-`temporary_files`, `working_tree_changes`, `enough_real_sessions`
+`temporary_files`, `recent_repo_changes`, `enough_real_sessions`
 (5–10 реальных сессий за неделю), `summary_parse_errors`. Пишет
 `workspace/metrics/weekly-signal.json`; нет сигналов — no-op без расхода
 токенов. Сам по себе сигнал не запускает LLM: запуск дорогой проверки

@@ -62,7 +62,7 @@ def scan(metrics_dir: Path, now: dt.datetime, days: int, changed_files: list[str
     if temp_files:
         signals.append("temporary_files")
     if changed_files:
-        signals.append("working_tree_changes")
+        signals.append("recent_repo_changes")
     if sessions_week >= 5:
         signals.append("enough_real_sessions")
     return {
@@ -110,7 +110,7 @@ def self_test() -> int:
             print("FAIL: quiet snapshot should be no-op")
             return 1
         noisy = scan(metrics, now, 7, ["kit/example.md"])
-        if "working_tree_changes" not in noisy["signals"]:
+        if "recent_repo_changes" not in noisy["signals"]:
             print("FAIL: changed files signal missing")
             return 1
     print("weekly_monitor self-test OK")
