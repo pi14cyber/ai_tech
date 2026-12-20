@@ -7,7 +7,7 @@
     OBJECTIVES.md        — генерируемое представление для чтения
     method.md            — форма метода m5 (создаётся при планировании)
     plans/P-NNN.md       — планы исполнения: шаги, сроки, доказательства
-    briefs/B-NNN.md      — сводки: прогресс, уверенность, риски, решение человека, следующий шаг
+    week-summaries/B-NNN.md — недельные сводки: прогресс, уверенность, риски, решение человека, следующий шаг
 
 Важно: это цели ЧЕЛОВЕКА (стратегия). Цель агента в харнессе — `/goal` оболочки и
 `workspace/state.md`; проектные планы задач (task-master, BMAD, GSD, Spec Kit, beads) —
@@ -36,7 +36,7 @@ ROOT = HERE.parent.parent.parent
 WS = ROOT / "workspace"
 STRATEGY = WS / "strategy"
 PLANS = STRATEGY / "plans"
-BRIEFS = STRATEGY / "briefs"
+WEEK_SUMMARIES = STRATEGY / "week-summaries"
 OBJ_JSON = STRATEGY / "objectives.json"
 OBJ_MD = STRATEGY / "OBJECTIVES.md"
 TPL = ROOT / "kit" / "templates"
@@ -55,7 +55,7 @@ ZONE_README = """# Стратегия: цели, планы и сводки
 | Цели человека O-NNN | `objectives.json` (канон) + `OBJECTIVES.md` (генерируется) | агент по решению человека |
 | Форма метода m5 | `method.md` | агент по шаблону `kit/templates/planning.md` |
 | Планы исполнения P-NNN | `plans/P-NNN.md` + `plans/README.md` | агент и человек |
-| Сводки B-NNN | `briefs/B-NNN.md` + `briefs/README.md` | агент генерирует; «Решение человека» — человек |
+| Сводки B-NNN | `week-summaries/B-NNN.md` + `week-summaries/README.md` | агент генерирует; «Решение человека» — человек |
 
 Не путать слои: `/goal` оболочки и `workspace/state.md` — рантайм-цель агента на сессию
 (одно исполнение, раунды, лимиты); O-NNN здесь — стратегическая цель человека на месяцы;
@@ -63,7 +63,7 @@ ZONE_README = """# Стратегия: цели, планы и сводки
 копируем. В `/goal` ставится задача сессии, а не копия O-NNN.
 
 Правила: один объект `objectives.json` — одна цель (ID `O-NNN`, поле `revision` растёт при
-изменении); один план — файл `plans/P-NNN.md`; одна сводка — файл `briefs/B-NNN.md`.
+изменении); один план — файл `plans/P-NNN.md`; одна сводка — файл `week-summaries/B-NNN.md`.
 `objectives.json` руками не правится: только `strategy.py`. «Решение человека» в сводке
 заполняет только человек (агент может вписать дословную цитату с датой). Проверка —
 `kit/scripts/verify_strategy.py`.
@@ -76,7 +76,7 @@ ZONE_README = """# Стратегия: цели, планы и сводки
 - `python kit/scripts/strategy.py проверить | статус`
 """
 PLAN_HEADER = "# Планы\n\nРеестр планов исполнения: один план — один файл `P-NNN.md` по шаблону `kit/templates/plan.md`.\n\n| ID | План | Цель | Статус | Метод | Файл |\n|---|---|---|---|---|---|\n"
-BRIEF_HEADER = "# Сводки\n\nРеестр сводок исполнения: одна сводка — один файл `B-NNN.md` по шаблону `kit/templates/brief.md`.\n\n| ID | Дата | План | Статус | Файл |\n|---|---|---|---|---|\n"
+WEEK_SUMMARY_HEADER = "# Сводки\n\nРеестр сводок исполнения: одна сводка — один файл `B-NNN.md` по шаблону `kit/templates/week-summary.md`.\n\n| ID | Дата | План | Статус | Файл |\n|---|---|---|---|---|\n"
 ITEM_RE = re.compile(r"^- \[([ xX])\]\s+(.*)$")
 CONFIDENCE = ("не оценена", "зелёная", "жёлтая", "красная")
 
@@ -94,7 +94,7 @@ def ensure_dirs() -> None:
     STRATEGY.mkdir(parents=True, exist_ok=True)
     if not (STRATEGY / "README.md").exists():
         write(STRATEGY / "README.md", ZONE_README)
-    for folder, header in ((PLANS, PLAN_HEADER), (BRIEFS, BRIEF_HEADER)):
+    for folder, header in ((PLANS, PLAN_HEADER), (WEEK_SUMMARIES, WEEK_SUMMARY_HEADER)):
         folder.mkdir(parents=True, exist_ok=True)
         if not (folder / "README.md").exists():
             write(folder / "README.md", header)
@@ -230,7 +230,7 @@ def cmd_brief(args) -> int:
             return 1
         done = [s for s in steps if s["done"]]
         todo = [s for s in steps if not s["done"]]
-        bid = next_id("B", BRIEFS)
+        bid = next_id("B", WEEK_SUMMARIES)
         lines = ["# Сводка %s на %s" % (bid, today()), "",
                  "**ID:** %s" % bid, "**Дата:** %s" % today(), "**План:** %s" % pid,
                  "**Цель:** %s" % (oid or "—"), "**Статус:** черновик",
@@ -265,9 +265,9 @@ def cmd_brief(args) -> int:
             lines.append("(заполняет человек: продолжать / изменить / остановить; пусто — решения не было)")
         next_step = ("- " + todo[0]["title"]) if todo else "- план выполнен: передать человеку и закрыть цель"
         lines += ["", "## Следующий шаг", "", next_step, ""]
-        write(BRIEFS / (bid + ".md"), "\n".join(lines))
-        append_row(BRIEFS, "| %s | %s | %s | черновик | `%s` |" % (bid, today(), pid, "workspace/strategy/briefs/%s.md" % bid))
-        created.append("workspace/strategy/briefs/%s.md" % bid)
+        write(WEEK_SUMMARIES / (bid + ".md"), "\n".join(lines))
+        append_row(WEEK_SUMMARIES, "| %s | %s | %s | черновик | `%s` |" % (bid, today(), pid, "workspace/strategy/week-summaries/%s.md" % bid))
+        created.append("workspace/strategy/week-summaries/%s.md" % bid)
     print("сводка создана: " + ", ".join(created))
     return 0
 
@@ -282,10 +282,10 @@ def cmd_check(_args) -> int:
 def cmd_status(_args) -> int:
     objectives = load_objectives() if STRATEGY.is_dir() else []
     plans = sorted(PLANS.glob("P-*.md")) if PLANS.is_dir() else []
-    briefs = sorted(BRIEFS.glob("B-*.md")) if BRIEFS.is_dir() else []
+    summaries = sorted(WEEK_SUMMARIES.glob("B-*.md")) if WEEK_SUMMARIES.is_dir() else []
     print("целей человека: %d" % len(objectives))
     print("планов: %d" % len(plans))
-    print("сводок: %d" % len(briefs))
+    print("сводок: %d" % len(summaries))
     return 0
 
 

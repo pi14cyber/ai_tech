@@ -43,7 +43,7 @@ freshness_ttl: 12m
 
 - Три слоя разведены: цели человека — стратегическая зона `workspace/strategy/` (`objectives.json`, `O-NNN`), рантайм-цель агента — `/goal` оболочки и `workspace/state.md`, проектные планы задач — внешний слой.
 - `workspace/strategy/plans/P-NNN.md`: шаги с доказательствами, сроки, риски, критерий исполнения.
-- `workspace/strategy/briefs/B-NNN.md`: прогресс, невыполненное, риски, решение человека, следующий шаг.
+- `workspace/strategy/week-summaries/B-NNN.md`: прогресс, невыполненное, риски, решение человека, следующий шаг.
 - `objectives.json`-подобный канон + генерируемое MD-представление; проверка — `kit/scripts/verify_strategy.py`.
 
 ## Границы

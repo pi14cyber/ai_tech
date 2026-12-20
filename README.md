@@ -81,7 +81,7 @@
 
 ## Стратегия: цели, планы и сводки
 
-- Одна зона — `workspace/strategy/`: цели человека в корневом `workspace/strategy/objectives.json` (`workspace/strategy/OBJECTIVES.md` генерируется), планы — в `workspace/strategy/plans/`, сводки — в `workspace/strategy/briefs/`; форма метода — `workspace/strategy/method.md`. Это стратегия человека, а не `/goal` агента в харнессе.
+- Одна зона — `workspace/strategy/`: цели человека в корневом `workspace/strategy/objectives.json` (`workspace/strategy/OBJECTIVES.md` генерируется), планы — в `workspace/strategy/plans/`, сводки — в `workspace/strategy/week-summaries/`; форма метода — `workspace/strategy/method.md`. Это стратегия человека, а не `/goal` агента в харнессе.
 - `python kit/scripts/strategy.py сводка` собирает сводку: что выполнено, что нет, риски, уверенность, следующий шаг; «Решение человека» вписываете вы. Машинная проверка — `kit/scripts/verify_strategy.py` в приёмке.
 
 ## Чего этот набор не делает

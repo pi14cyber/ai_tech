@@ -224,4 +224,4 @@ DeepSeek API, перечисляет остальные активные мар�
 
 | `kit/templates/objective.md` | цель O-NNN |
 | `kit/templates/plan.md` | план P-NNN |
-| `kit/templates/brief.md` | сводка B-NNN |
+| `kit/templates/week-summary.md` | сводка B-NNN |

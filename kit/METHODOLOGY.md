@@ -589,7 +589,7 @@
 изменении): критерий достижения, контур, горизонт, пересмотр. Форма метода `m5` —
 `workspace/strategy/method.md`. План исполнения (P-NNN) — `workspace/strategy/plans/P-NNN.md`:
 шаги `- [ ]`/`- [x]`, срок, доказательство; ссылка на цель. Сводка (B-NNN) —
-`workspace/strategy/briefs/B-NNN.md`: генерируется `kit/scripts/strategy.py сводка`, показывает
+`workspace/strategy/week-summaries/B-NNN.md`: генерируется `kit/scripts/strategy.py сводка`, показывает
 прогресс, невыполненное, уверенность (не оценена/зелёная/жёлтая/красная), риски и следующий шаг;
 «Решение человека» заполняет только человек. Это слой человека; `/goal` оболочки и
 `workspace/state.md` — рантайм-цель агента, а task-master/BMAD/GSD/Spec Kit/beads — внешние

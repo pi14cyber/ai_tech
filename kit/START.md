@@ -137,7 +137,7 @@
 
 - `python kit/scripts/turn.py` — один следующий шаг по состоянию.
 - `python kit/scripts/find.py "запрос"` — поиск по реестрам F/S, карточкам, навыкам и клонам.
-- `python kit/scripts/strategy.py сводка` — сводка исполнения по планам (зона `workspace/strategy/`: `workspace/strategy/objectives.json`, `workspace/strategy/plans/`, `workspace/strategy/briefs/`); `новая-цель`/`новый-план` — создать G/P.
+- `python kit/scripts/strategy.py сводка` — сводка исполнения по планам (зона `workspace/strategy/`: `workspace/strategy/objectives.json`, `workspace/strategy/plans/`, `workspace/strategy/week-summaries/`); `новая-цель`/`новый-план` — создать G/P.
 - `python kit/scripts/skills_search.py "запрос" --all` — глобальный поиск скиллов (skills.sh, GitHub, DSH plugins, yzfly).
 - `python kit/scripts/inbox.py статус|проверить` — инбокс; `new_request.py <id> --тема "…" --вопросы N` — пара запрос→заготовка.
 - `python kit/scripts/verify.py` — одна приёмка (21 блок).

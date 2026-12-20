@@ -4,7 +4,7 @@
 
 Что проверяет:
   1. Реестры: `objectives.json` + сгенерированный `OBJECTIVES.md`, `plans/README.md`,
-     `briefs/README.md`; каждый файл `P-NNN.md`/`B-NNN.md` описан ровно один раз.
+     `week-summaries/README.md`; каждый файл `P-NNN.md`/`B-NNN.md` описан ровно один раз.
   2. Цели человека (`objectives.json`): версия и список, уникальные ID `O-NNN`, `revision` ≥ 1,
      обязательные поля, статусы и контуры из словаря, непустой критерий, ссылки на R/P;
      `OBJECTIVES.md` совпадает с генератором.
@@ -27,13 +27,13 @@ HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent
 STRATEGY = ROOT / "workspace" / "strategy"
 PLANS = STRATEGY / "plans"
-BRIEFS = STRATEGY / "briefs"
+WEEK_SUMMARIES = STRATEGY / "week-summaries"
 OBJ_JSON = STRATEGY / "objectives.json"
 OBJ_MD = STRATEGY / "OBJECTIVES.md"
 FACTS = ROOT / "kit" / "knowledge" / "facts.yaml"
 OBJ_STATUS = {"активна", "достигнута", "на паузе", "отменена", "заблокирована"}
 PLAN_STATUS = {"черновик", "в работе", "выполнен", "остановлен"}
-BRIEF_STATUS = {"черновик", "на проверке", "принята"}
+WEEK_SUMMARY_STATUS = {"черновик", "на проверке", "принята"}
 CONFIDENCE = {"не оценена", "зелёная", "жёлтая", "красная"}
 CONTOURS = {"внешний", "внутренний"}
 ITEM_RE = re.compile(r"^- \[([ xX])\]\s+(.*)$")
@@ -217,7 +217,7 @@ def check_plans(found: dict[str, Path], obj_ids: set[str], problems: list[str]) 
     return set(found)
 
 
-def check_briefs(found: dict[str, Path], plan_ids: set[str], problems: list[str]) -> None:
+def check_week_summaries(found: dict[str, Path], plan_ids: set[str], problems: list[str]) -> None:
     required = ("## Прогресс", "## Что не сделано", "## Риски и блокеры", "## Решение человека", "## Следующий шаг")
     for bid, path in found.items():
         text = read(path)
@@ -226,7 +226,7 @@ def check_briefs(found: dict[str, Path], plan_ids: set[str], problems: list[str]
         if field(text, "План") and field(text, "План") not in plan_ids:
             problems.append("сводка %s: план %s не найден" % (bid, field(text, "План")))
         status = field(text, "Статус")
-        if status not in BRIEF_STATUS:
+        if status not in WEEK_SUMMARY_STATUS:
             problems.append("сводка %s: неизвестный статус %r" % (bid, status))
         confidence = field(text, "Уверенность")
         if confidence not in CONFIDENCE:
@@ -248,13 +248,13 @@ def check() -> list[str]:
     objectives = parse_objectives(problems)
     obj_ids = {str(o.get("id")) for o in objectives if o.get("id")}
     plans = check_zone(PLANS, "P", 6, problems)
-    briefs = check_zone(BRIEFS, "B", 5, problems)
+    summaries = check_zone(WEEK_SUMMARIES, "B", 5, problems)
     plan_ids = check_plans(plans, obj_ids, problems)
     for obj in objectives:
         for pid in ((obj.get("links") or {}).get("plans") or []):
             if pid not in plan_ids:
                 problems.append("%s: ссылка на план %s, а файла нет" % (obj.get("id"), pid))
-    check_briefs(briefs, plan_ids, problems)
+    check_week_summaries(summaries, plan_ids, problems)
     return problems
 
 
