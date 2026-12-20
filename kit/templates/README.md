@@ -42,7 +42,7 @@
 | `skill-candidate.md` | агент записывает кандидата, решение о включении — человек | `workspace/skills/candidates.md` |
 | `skill-eval.md` | агент или человек прогоняет навык; результат фиксируется формой | `workspace/eval/skill-<имя>-<дата>.md` |
 | `methodologist-proposal.md` | методолог заполняет только новый файл в инбоксе; решение — человек | `inbox/methodologist-<дата>-<тема>.md` |
-| `methodologist-report.md` | методолог — новый отчёт о прогрессе фреймворка и внешних запросах | `workspace/reports/methodologist-<дата>-progress.md` |
+| `methodologist-report.md` | методолог — новый отчёт о прогрессе фреймворка и внешних запросах | `inbox/methodologist-<дата>-progress.md` |
 
 ## Разметка полей по заполняющему
 
