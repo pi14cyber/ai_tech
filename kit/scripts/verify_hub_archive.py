@@ -25,6 +25,7 @@ import hashlib
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve()
@@ -47,6 +48,14 @@ def sha_file(path: Path) -> str:
 
 def read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8", errors="replace").replace("\ufeff", ""))
+
+
+def iso_ok(value) -> bool:
+    try:
+        datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return True
+    except ValueError:
+        return False
 
 
 def read_index(path: Path):
@@ -115,8 +124,14 @@ def check_archive(root: Path) -> tuple[list[str], dict]:
         text = m.get("text") if isinstance(m.get("text"), dict) else None
         if status == "ok" and not (text and text.get("sha256")):
             problems.append("%s — статус ok без text.sha256" % mf.name)
-        if status == "failed" and not m.get("reason"):
-            problems.append("%s — статус failed без причины" % mf.name)
+        if status in {"no-text", "failed"} and not m.get("reason"):
+            problems.append("%s — статус %s без причины" % (mf.name, status))
+        for date_field in ("createdAt", "updatedAt"):
+            if m.get(date_field) and not iso_ok(m[date_field]):
+                problems.append("%s — %s не ISO-дата" % (mf.name, date_field))
+        if (text and text.get("pages") is not None and pdf.get("pages") is not None
+                and text.get("pages") != pdf.get("pages")):
+            problems.append("%s — text.pages != pdf.pages" % mf.name)
 
         captures = m.get("captures")
         if not isinstance(captures, list) or not captures:
@@ -131,6 +146,11 @@ def check_archive(root: Path) -> tuple[list[str], dict]:
             if not proj or not src:
                 problems.append("%s — captures[%d] без project/source" % (mf.name, i))
                 continue
+            for url_field in ("url", "finalUrl"):
+                if not str(cap.get(url_field) or "").startswith("https://"):
+                    problems.append("%s — captures[%d].%s не https" % (mf.name, i, url_field))
+            if cap.get("capturedAt") and not iso_ok(cap["capturedAt"]):
+                problems.append("%s — captures[%d].capturedAt не ISO-дата" % (mf.name, i))
             pdir = projects / proj / "стор" / src / "первоисточники"
             pfile = pdir / (stem + ".json")
             stats["проекций"] += 1
@@ -160,6 +180,11 @@ def check_archive(root: Path) -> tuple[list[str], dict]:
                         problems.append("%s — sha256 TXT не совпадает с манифестом" % tfile)
                     else:
                         stats["txt_ok"] += 1
+                        if text.get("chars") is not None:
+                            actual_chars = len(tfile.read_text(encoding="utf-8", errors="replace"))
+                            if int(text["chars"]) != actual_chars:
+                                problems.append("%s — text.chars=%s, а в TXT %d символов"
+                                                % (tfile, text["chars"], actual_chars))
             else:
                 if p.get("txtFile"):
                     problems.append("%s — статус %s, но указатель ссылается на TXT" % (mf.name, status))
