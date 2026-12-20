@@ -8,6 +8,7 @@ import {
   applyEvent,
   busySessions,
   formatSnapshot,
+  findSessionLog,
   newestHubActivityAge,
   newestLogAge,
   parseSseChunk,
@@ -130,5 +131,17 @@ test('newestLogAge находит журнал во вложенной папк�
     const age = newestLogAge(root);
     assert.ok(age >= 9000 && age < 60000, `age=${age}`);
     assert.equal(newestLogAge(join(root, 'нет-такого')), Infinity);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('findSessionLog находит журнал сессии в дереве sessions/<workspace>/<id>/', () => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-find-log-'));
+  try {
+    const dir = join(root, '--D-github-ai_tech--', S1);
+    mkdirSync(dir, { recursive: true });
+    const f = join(dir, 'session.v4.jsonl.zstd');
+    writeFileSync(f, 'x');
+    assert.equal(findSessionLog(S1, root), f);
+    assert.equal(findSessionLog(S2, root), null);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

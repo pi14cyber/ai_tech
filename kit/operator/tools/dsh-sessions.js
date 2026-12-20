@@ -103,6 +103,60 @@ export function sessionsLogDir() {
   return join(DSH_HOME, 'sessions');
 }
 
+/** Путь к журналу конкретной сессии DSH (или null). */
+export function findSessionLog(sessionId, root = sessionsLogDir()) {
+  if (!sessionId) return null;
+  try {
+    for (const ws of readdirSyncSafe(root)) {
+      const f = join(root, ws, String(sessionId), 'session.v4.jsonl.zstd');
+      if (existsSync(f)) return f;
+    }
+  } catch { /* нет каталога */ }
+  return null;
+}
+
+/**
+ * Проверка сессии, которая инициировала перезапуск DSH.
+ * Вызывать сразу после подъёма DSH: шина отвечает, сессия на месте, агент жив,
+ * патч running загружен, журнал сессии существует, профиль указывает на kit/operator.
+ */
+export async function postRestartCheck(sessionId = process.env.DSH_SESSION_ID) {
+  const checks = [];
+  const add = (name, pass, detail = '') => checks.push({ name, pass: Boolean(pass), detail: String(detail) });
+  if (!sessionId) { add('id сессии-инициатора известен', false, 'DSH_SESSION_ID пуст'); return { ok: false, sessionId: null, checks }; }
+
+  try {
+    const profileFile = join(DSH_HOME, 'profiles', 'desktop', 'package.json');
+    const pkg = JSON.parse(readFileSync(profileFile, 'utf8'));
+    const dep = String(pkg?.dependencies?.['@local/dsh-voice-operator'] || '').replace(/\\/g, '/');
+    add('профиль Desktop: оператор из kit/operator', /ai_tech\/kit\/operator\/?$/.test(dep), dep || 'зависимость не найдена');
+  } catch (e) { add('профиль Desktop читается', false, e.message || e); }
+
+  let sessions = null;
+  try {
+    const health = await jsonGet(`${BUS_URL}/health`, 4000);
+    add('шина DSH отвечает', true, `seq=${health.seq}`);
+    sessions = (await jsonGet(`${BUS_URL}/sessions`, 4000))?.sessions || [];
+  } catch (e) { add('шина DSH отвечает', false, e.message || e); }
+  if (sessions) {
+    const s = sessions.find((x) => String(x.id) === String(sessionId));
+    add('сессия-инициатор есть в списке DSH', Boolean(s), s ? (s.title || '') : sessionId);
+    if (s) {
+      add('агент сессии жив (hasAgent)', s.hasAgent === true);
+      add('в /sessions есть поле running (патч tg-bus загружен)', typeof s.running === 'boolean', String(s.running));
+      if (s.cwd) add('cwd сессии — ai_tech', String(s.cwd).replace(/\\/g, '/').toLowerCase() === REPO_ROOT.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase(), s.cwd);
+    }
+  }
+
+  const logFile = findSessionLog(sessionId);
+  if (logFile) {
+    try { const st = statSync(logFile); add('журнал сессии на месте', st.size > 0, `${st.size} байт, ${st.mtime.toISOString()}`); }
+    catch (e) { add('журнал сессии читается', false, e.message || e); }
+  } else { add('журнал сессии на месте', false, 'файл не найден'); }
+
+  return { ok: checks.every((c) => c.pass), sessionId, checks };
+}
+
 /** Свежесть файлов workspace/research/<id>/ — признак идущей отработки инбокса hub. */
 export function newestHubActivityAge(researchDir, now = Date.now()) {
   let newest = 0;
@@ -337,6 +391,16 @@ async function main() {
   const tg = args.includes('--тг');
   const quietArg = args.find((a) => a.startsWith('--порог-тишины='));
   const quietMs = quietArg ? Math.max(5, Number(quietArg.split('=')[1]) || 300) * 1000 : 300000;
+
+  const checkArg = args.find((a) => a === '--проверка-сессии' || a.startsWith('--проверка-сессии='));
+  if (checkArg) {
+    const id = checkArg.includes('=') ? checkArg.split('=').slice(1).join('=') : process.env.DSH_SESSION_ID;
+    const result = await postRestartCheck(id);
+    console.log(`проверка сессии после перезапуска: ${result.sessionId || '—'}`);
+    for (const c of result.checks) console.log(`${c.pass ? '✓' : '✗'} ${c.name}${c.detail ? ' — ' + c.detail : ''}`);
+    console.log(`ИТОГ: ${result.ok ? 'OK — сессия в порядке' : 'ЕСТЬ ПРОБЛЕМЫ'}`);
+    return result.ok ? 0 : 1;
+  }
 
   if (args.includes('--следить')) {
     console.log(`слежение за сессиями DSH: шина ${BUS_URL}; тишина ${quietMs / 1000} с; телеграм: ${tg ? 'да' : 'нет'}`);
