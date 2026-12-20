@@ -319,11 +319,26 @@
 `python kit/scripts/aggregate_trajectories.py`. Он читает только
 `session.v4.jsonl.zstd`, не выводит тексты сообщений, tool/result,
 заголовки и промпты; пишет агрегаты в `workspace/metrics/summary.json` и
-шаблон ручной карты процессов `workspace/metrics/session-map.json`.
+карту процессов `workspace/metrics/session-map.json`.
 По умолчанию берёт сессии с `cwd` = корень ai_tech; `--all-cwds`, `--limit`
 и `--metrics-dir` доступны для отдельных срезов. Типы процессов по умолчанию
-`unknown` до ручной разметки. Без решения владельца методолог не меняет
-сессии и не удаляет их.
+`unknown`; 20.12.2026 карта размечена по последнему заголовку и первому
+сообщению сессии (эвристика, не доказательство маршрута): 157 сессий,
+`audit/method` 70, `source_validation` 34, `external_research` 30,
+`other` 13, `implementation/testing` 8, `unknown` 2. Основание и итог —
+`workspace/metrics/session-types.md`. Без решения владельца методолог не
+меняет сессии и не удаляет их.
+
+**Дешёвый недельный монитор.** `python kit/scripts/weekly_monitor.py`
+читает только локальные агрегаты, `git log` за 7 дней и ищет временные
+файлы; не вызывает LLM и не делает сетевых запросов. Поводы:
+`high_tool_error_rate`, `many_retries`, `many_unknown_processes`,
+`temporary_files`, `working_tree_changes`, `enough_real_sessions`
+(5–10 реальных сессий за неделю), `summary_parse_errors`. Пишет
+`workspace/metrics/weekly-signal.json`; нет сигналов — no-op без расхода
+токенов. Сам по себе сигнал не запускает LLM: запуск дорогой проверки
+остаётся решением владельца. `--self-test` проверяет тихий снимок и
+сигнал изменения.
 
 **Гипотезы — H-реестр фреймворка.** `kit/knowledge/hypotheses.yaml`:
 H-NNN со ссылкой на цель O-NNN, статусом `proposed|testing|confirmed|refuted`,
@@ -356,8 +371,9 @@ H-NNN со ссылкой на цель O-NNN, статусом `proposed|testin
 хватает.
 
 **Когда.** По запросу владельца, перед изменением пайплайна или после
-существенного среза/по порогу еженедельного сигнала. Формального расписания
-пока нет: расписание создаёт владелец/оператор, не методолог.
+существенного среза/по порогу еженедельного сигнала. Детерминированный
+монитор реализован (`kit/scripts/weekly_monitor.py`); автоматическое
+расписание пока не создано — его создаёт владелец/оператор, не методолог.
 
 **Что читает.** `CHANGELOG.md`, JOURNAL/кейсы, решения владельца,
 `workspace/metrics/summary.json` (с оговоркой про `unknown`), отчёты

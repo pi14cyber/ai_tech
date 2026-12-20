@@ -169,6 +169,7 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/scripts/verify_impact.py` | импакт ответов на реестры F/S (`**Импакт:** F-…, S-…`) |
 | `kit/scripts/verify_roles.py` | структура шести `ROLE.md`, обязательные разделы, ссылки из `ROLES.md`, отсутствие копий общих навыков |
 | `kit/scripts/aggregate_trajectories.py` | read-only агрегатор DSH-траекторий в `workspace/metrics/summary.json`: usage, шаги, tool calls, повторы, approvals, compaction; без текстов сообщений |
+| `kit/scripts/weekly_monitor.py` | дешёвый недельный монитор методолога без LLM и сети: сигналы по локальным метрикам, `git log`, временным файлам → `workspace/metrics/weekly-signal.json`; `--self-test` |
 | `kit/scripts/check_application_packs.py` | пакеты заявок: папка только для активного адресата, реестр `APPLICATIONS.md` |
 | `kit/scripts/verify_facts.py` | реестр фактов `workspace/facts.yaml` (если заведён) |
 | `kit/scripts/gen_answers_index.py` | индекс архивных ответов `workspace/cases/ANSWERS-INDEX.md` и проверка |
