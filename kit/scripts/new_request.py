@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import os
 import re
 import sys
 from pathlib import Path
@@ -141,6 +142,15 @@ def main(argv=None) -> int:
             datetime.date.today().strftime("%d.%m.%Y"), args.id, args.тема)
         journal.write_text(journal.read_text(encoding="utf-8") + row, encoding="utf-8", newline="\n")
         print("создано: %s + заготовка + строка журнала" % request.relative_to(root).as_posix())
+        sid = os.environ.get("DSH_SESSION_ID", "").strip()
+        if sid and root.resolve() == ROOT:
+            try:
+                sys.path.insert(0, str(HERE.parent))
+                from inbox_owner import claim_request
+                claim_request(args.id, sid)
+                print("владелец сессии: %s" % sid)
+            except Exception as error:
+                print("внимание: заявка не закреплена за сессией: %s" % error)
         return 0
     except Exception as error:
         print("ИТОГ: 2 — не удалось создать пару: %s" % error)

@@ -22,11 +22,11 @@
     "kit/scripts/verify_structure.py": "5410ad72e1cb9e89b50aeb76d628c893d99d1ee329899647e2297929ffedda1b",
     "kit/scripts/verify_planning.py": "fa1a043dda8e4c1d06a3c23c8ed99bc48596d9e337594eb2611f4e3c06d48ca7",
     "kit/scripts/verify_ru_text.py": "0e24b827052cef76d28b66ff47c16661132779fb5f4f66f836ae197ed4d5b16b",
-    "kit/scripts/verify_inbox.py": "756544fd0f3039fd3156c007285e7eb9d85f5970c06a9aacb91afac937cb3590",
+    "kit/scripts/verify_inbox.py": "b2b1edc73d34d099491c0ec1d88d0038b97b20fa5f5085e3481e2d8c66abb6b1",
     "kit/scripts/selftest_inbox.py": "108423d0575295b914399a372a1f477f7f54be7715843f0118c7c7326e0f18ab",
     "kit/scripts/pair_rules.py": "58585850bacbe84b2e51b25281505ea4f91e319f7dad9089b0c9659698172b75",
     "kit/scripts/verify_questions.py": "fb8e7b6dec3550735e98f62a1246ddb4d3008da6b2e32ea5ad585188d6f6689a",
-    "kit/scripts/verify_strategy.py": "625dfe517c59f77e9dbf08d0b665e95e2a98e98e2b3e8608aa8e81fef19a1943",
+    "kit/scripts/verify_strategy.py": "ee44bf3c1b630ab778b67ac899378b21a01a983619795e57d4fe99de5d77400b",
     "kit/scripts/verify_hub_archive.py": "0720b3d03f6515101246c584fd0d3ac7d302632acf124f40077f8ca9162584b2",
     "kit/scripts/verify_hypotheses.py": "1a874a1b8ab0c4d62546e6421dc2acddd277756bb64446f50eddbeca41ca162c"
   }

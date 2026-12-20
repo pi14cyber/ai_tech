@@ -264,6 +264,15 @@ def cmd_request(args) -> int:
     else:
         add_row([today(), request.name, "внешний запрос: " + args.тема, "", "", "", "ждёт-ответа"])
     print("запрос зарегистрирован: %s (ждёт-ответа)" % args.id)
+    sid = os.environ.get("DSH_SESSION_ID", "").strip()
+    if sid:
+        try:
+            sys.path.insert(0, str(HERE.parent))
+            from inbox_owner import claim_request
+            claim_request(args.id, sid)
+            print("владелец сессии: %s" % sid)
+        except Exception as error:
+            print("внимание: заявка не закреплена за сессией: %s" % error)
     return 0
 
 

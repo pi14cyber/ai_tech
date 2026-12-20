@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -38,6 +39,28 @@ def load():
     return module
 
 
+def ownership_problems(module) -> list[str]:
+    """Запросы в ждут-ответа должны быть закреплены за сессией-заказчиком."""
+    problems: list[str] = []
+    claims = module.ROOT / "workspace" / "inbox-claims"
+    for row in module.journal_rows():
+        cells = row.get("cells") or []
+        if len(cells) < 2 or str(cells[-1]).strip() != "ждёт-ответа":
+            continue
+        rid = Path(cells[1]).stem
+        if not (claims / (rid + ".json")).exists():
+            problems.append("ждёт-ответа без владельца: %s — закрепите: python kit/scripts/inbox_owner.py взять %s" % (rid, rid))
+            continue
+        try:
+            claim = json.loads((claims / (rid + ".json")).read_text(encoding="utf-8"))
+        except Exception as error:
+            problems.append("заявка владельца не читается: %s (%s)" % (rid, error))
+            continue
+        if not str(claim.get("sessionId") or "").strip():
+            problems.append("заявка владельца без sessionId: %s" % rid)
+    return problems
+
+
 def main() -> int:
     problems: list[str] = []
     try:
@@ -60,6 +83,7 @@ def main() -> int:
                 if item.is_dir() and item.name not in module.ZONES:
                     problems.append("лишняя папка в инбоксе: %s" % item.name)
         problems.extend(module.check())
+        problems.extend(ownership_problems(module))
         extra = (
             ("verify_txt_pairs.py", "пары «тяжёлый файл → TXT»"),
             ("sources_status.py", "список первоисточников"),
