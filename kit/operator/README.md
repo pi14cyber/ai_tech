@@ -19,7 +19,7 @@ node --test kit/operator/tests/*.test.js
 
 ## Установка
 
-Код плагина в ai_tech лежит в `kit/operator/`. Рабочий профиль desktop (`~/.dsh/profiles/desktop/package.json` и junction в `node_modules/@local/dsh-voice-operator`) пока указывает на копию в `F:/GitHub/watcher/dsh-voice-operator`; после переноса путь профиля надо переключить на `operator/` и перезапустить DSH. Внутренний id пакета `@local/dsh-voice-operator` сохранён.
+Код плагина в ai_tech лежит в `kit/operator/`. Рабочий профиль desktop (`~/.dsh/profiles/desktop/package.json` и junction в `node_modules/@local/dsh-voice-operator`) переключён на `D:/github/ai_tech/kit/operator`; после смены пути нужен перезапуск DSH. Внутренний id пакета `@local/dsh-voice-operator` сохранён.
 
 Пути к `lib/gigaam-server.py`, `scripts/loopback-audio.py` и `scripts/silero-tts.py` по умолчанию считаются от каталога плагина. Модели и python-окружения остаются внешними (`F:\Tools\...`), переопределяются конфигом.
 
