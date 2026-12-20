@@ -16,15 +16,18 @@
 
 Исходник перенесён из донорского коммита `80b67b2` без изменения его
 рабочего дерева. В нашем репозитории пути адаптированы под ai_tech: корень
-проекта — на три уровня выше `tools/`, конфигурация читается из `kit/hub/config`,
+проекта — на два уровня выше `tools/`, конфигурация читается из `hub/config`,
 профиль Chrome — `workspace/.hub-profile`, сырьё по умолчанию — `workspace/research/<id>`.
 Чужие данные и сам донорский репозиторий не требуются для запуска.
+
+`hub/` — корневой модуль интеграции (не методика `kit/`): код, тесты и
+конфигурация. Данные хаба по умолчанию лежат в `workspace/hub/` (вне git).
 
 ## Запуск
 
 ```text
-node kit/hub/tools/отработать-инбокс.js --корень=D:\github\ai_tech --сухо
-node kit/hub/tools/отработать-инбокс.js --корень=D:\github\ai_tech --id=<id> --папка=D:\github\ai_tech\workspace\research\<id>
+node hub/tools/отработать-инбокс.js --корень=D:\github\ai_tech --сухо
+node hub/tools/отработать-инбокс.js --корень=D:\github\ai_tech --id=<id> --папка=D:\github\ai_tech\workspace\research\<id>
 ```
 
 Нужен Chrome с отладочным CDP и разрешение песочницы на запуск Node/Chrome.

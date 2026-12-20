@@ -7,7 +7,7 @@
  * Hydrogen и Carbon (Pro); валидные ответы сохраняются в
  * inbox/answers/<id>.answer.md.
  *
- *   node kit/hub/tools/отработать-инбокс.js [--корень=<путь>] [--id=<id>] [--сухо]
+ *   node hub/tools/отработать-инбокс.js [--корень=<путь>] [--id=<id>] [--сухо]
  *
  * Без --сухо запускает/подключает Chrome с профилем workspace/.hub-profile.
  * Один запуск обрабатывает один ожидающий запрос. Файл запроса не меняется.
@@ -23,7 +23,7 @@ const os = require('node:os');
 const { spawn, spawnSync, execFileSync } = require('node:child_process');
 const логика = require('../src/inbox-research');
 
-const КОРЕНЬ_ХАБА = path.resolve(__dirname, '..', '..', '..');
+const КОРЕНЬ_ХАБА = path.resolve(__dirname, '..', '..');
 const ХРОМ = process.env.CHROME_PATH || [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
@@ -1656,7 +1656,7 @@ function записатьАтомарно(файл, текст) {
         const логПервоисточников = path.join(папка, 'первоисточники-лог.txt');
         журнал(`автосохранение первоисточников по URL: ${ссылкиНаПервоисточники.length} ссылок → ${арг.проектПервоисточников}/${арг.источникПервоисточников}`);
         const запуск = spawnSync(process.execPath, [
-          path.join(КОРЕНЬ_ХАБА, 'kit', 'tools', 'первоисточник.js'),
+          path.join(КОРЕНЬ_ХАБА, 'hub', 'tools', 'первоисточник.js'),
           `--из=${очередьПервоисточников}`,
           `--проект=${арг.проектПервоисточников}`,
           `--источник=${арг.источникПервоисточников}`,
