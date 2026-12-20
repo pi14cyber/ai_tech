@@ -23,6 +23,7 @@ SOURCES = ROOT / "kit" / "knowledge" / "sources.yaml"
 CUTOFF = "2026-12-15"
 IMPACT = re.compile(r"\*\*Импакт[^*]*:\*\*\s*(.+)")
 DATE = re.compile(r"\*\*(?:Дата получения|Дата ответа|Дата):\*\*\s*(\d{2}\.\d{2}\.\d{4}|\d{4}-\d{2}-\d{2})")
+STATUS = re.compile(r"\*\*Статус обработки:?\*\*\s*([^\n]*)")
 FACT = re.compile(r"\bF-\d+\b")
 SOURCE = re.compile(r"\bS-\d+\b")
 NONE = ("нет", "без", "none", "no impact")
@@ -58,6 +59,12 @@ def check() -> list[str]:
         text = path.read_text(encoding="utf-8", errors="replace")
         rel = path.relative_to(ROOT).as_posix()
         if "Заготовка ответа" in text[:400] or "в очереди" in text[:600].lower():
+            continue
+        status_match = STATUS.search(text[:1200])
+        status = status_match.group(1).strip().lower() if status_match else ""
+        if status and any(word in status for word in ("в работе", "ждёт", "ожидает", "получен", "на проверке")):
+            # Пока ответ в работе/на проверке, импакт ещё не может быть объявлен.
+            # Проверяем его только у принятого или отклонённого ответа.
             continue
         dates = DATE.findall(text[:1500])
         if dates and iso_date(dates[0]) < CUTOFF:

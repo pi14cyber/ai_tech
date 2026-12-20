@@ -33,6 +33,7 @@ CHECKS = (
     ("Заметки по источникам", "kit/scripts/verify_harness.py"),
     ("База знаний", "kit/scripts/verify_knowledge.py"),
     ("Внешнее исследование", "kit/scripts/verify_research.py"),
+    ("Импакт ответов", "kit/scripts/verify_impact.py"),
     ("Структура запросов", "kit/scripts/verify_requests.py"),
     ("Состояние запросов", "kit/scripts/verify_state.py"),
     ("Навыки: шапка и имена", "kit/scripts/verify_skills.py"),
