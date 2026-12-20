@@ -28,5 +28,6 @@
 | 22 | Правила пары: selftest | `kit/scripts/pair_rules.py` |
 | 23 | Вопросы владельцу | `kit/scripts/verify_questions.py` |
 | 24 | Стратегия: цели, планы, сводки | `kit/scripts/verify_strategy.py` |
+| 25 | Первоисточники hub: архив и снимок | `kit/scripts/verify_hub_archive.py` |
 
-Блоков: 24.
+Блоков: 25.

@@ -54,6 +54,7 @@ CHECKS = (
     ("Правила пары: selftest", "kit/scripts/pair_rules.py"),
     ("Вопросы владельцу", "kit/scripts/verify_questions.py"),
     ("Стратегия: цели, планы, сводки", "kit/scripts/verify_strategy.py"),
+    ("Первоисточники hub: архив и снимок", "kit/scripts/verify_hub_archive.py"),
 )
 ARGS = {"kit/scripts/pair_rules.py": ["--selftest"]}
 

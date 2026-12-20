@@ -2,7 +2,7 @@
   "about": "sha256 тела каждой машинной проверки. Меняешь проверку — осознанно запусти python kit/scripts/verify_canon.py --write-hashes и синхронизируй песочницу.",
   "algorithm": "sha256",
   "files": {
-    "kit/scripts/verify.py": "f00fe6476981f8e8a780737cacd5a89279bd8d756a1ec0db29842666f4bc6b9a",
+    "kit/scripts/verify.py": "f899cfbc737598a202fd4d02909d8932aad467cccf9796a54aa35fe340101ee8",
     "kit/scripts/verify_harness.py": "37350a97deb419d0f7c766d4c398ddeacdaea1957c138aba9e50219be6cd0fab",
     "kit/scripts/verify_knowledge.py": "b1152b6e28b009a631c5a41c78f6ef5221c2a27a4ee1da0e12e3066f947ccac4",
     "kit/scripts/verify_research.py": "580840fcc804e3e16d84aa8e5c25c9a5b80450b778669b63289d72968f737afb",
@@ -26,6 +26,7 @@
     "kit/scripts/selftest_inbox.py": "108423d0575295b914399a372a1f477f7f54be7715843f0118c7c7326e0f18ab",
     "kit/scripts/pair_rules.py": "58585850bacbe84b2e51b25281505ea4f91e319f7dad9089b0c9659698172b75",
     "kit/scripts/verify_questions.py": "fb8e7b6dec3550735e98f62a1246ddb4d3008da6b2e32ea5ad585188d6f6689a",
-    "kit/scripts/verify_strategy.py": "625dfe517c59f77e9dbf08d0b665e95e2a98e98e2b3e8608aa8e81fef19a1943"
+    "kit/scripts/verify_strategy.py": "625dfe517c59f77e9dbf08d0b665e95e2a98e98e2b3e8608aa8e81fef19a1943",
+    "kit/scripts/verify_hub_archive.py": "2c5674df3456dacf35d127843235fac1d11824b069952692c6b3fbc4e8422816"
   }
 }

@@ -152,6 +152,7 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/scripts/skills_search.py` | поиск скиллов: локально и глобально (skills.sh, GitHub, DSH plugins, yzfly) по allowlist |
 | `kit/scripts/strategy.py` | цели, планы и сводки исполнения: создание и генерация B-NNN |
 | `kit/scripts/verify_strategy.py` | проверка workspace/strategy|plans|briefs: реестры, ссылки, доказательства, блоки сводки |
+| `kit/scripts/verify_hub_archive.py` | строгая проверка архива первоисточников hub (docId=sha256 PDF, хэши PDF/TXT, манифест↔index↔проекция, сироты) и снимка реестров watcher |
 | `kit/scripts/find.py` | локальный поиск по F/S, карточкам, навыкам и клонам (кэш в workspace/.cache) |
 | `kit/scripts/turn.py` | детерминированный движок хода по таблице m2 |
 | `kit/scripts/inbox.py` | пайплайн инбокса: журнал, зоны, приём единицы, запрос, закрытие, проверка (механика 77K) |

@@ -97,6 +97,10 @@
     [
       "Стратегия: цели, планы, сводки",
       "kit/scripts/verify_strategy.py"
+    ],
+    [
+      "Первоисточники hub: архив и снимок",
+      "kit/scripts/verify_hub_archive.py"
     ]
   ],
   "limits_patterns": {
@@ -118,7 +122,7 @@
   "counts": {
     "skills": 22,
     "templates": 38,
-    "checks": 24,
+    "checks": 25,
     "stop_conditions": 6
   },
   "escalation": {
