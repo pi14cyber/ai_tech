@@ -44,10 +44,10 @@ def scan(metrics_dir: Path, now: dt.datetime, days: int, changed_files: list[str
     signals: list[str] = []
     if int(summary.get("parseErrors") or 0) > 0:
         signals.append("summary_parse_errors")
-    counts = summary.get("totals", {}).get("counts", {})
-    steps = int(counts.get("steps") or 0)
-    errors = int(counts.get("toolErrors") or 0)
-    retries = int(counts.get("retries") or 0)
+    # Сигналы считаем только по сессиям, активным в окне, а не по всей истории.
+    steps = sum(int(row.get("steps") or 0) for row in recent)
+    errors = sum(int(row.get("toolErrors") or 0) for row in recent)
+    retries = sum(int(row.get("retries") or 0) for row in recent)
     if steps and errors / steps > 0.05 and errors > 10:
         signals.append("high_tool_error_rate")
     if retries >= 10:
@@ -103,7 +103,8 @@ def self_test() -> int:
         (metrics / "summary.json").write_text(json.dumps({
             "generatedAt": now.isoformat(), "parseErrors": 0,
             "totals": {"counts": {"steps": 100, "toolErrors": 0, "retries": 0}},
-            "perSession": [{"createdAt": int(now.timestamp() * 1000), "spanMs": 1000, "process": "other"}],
+            "perSession": [{"createdAt": int(now.timestamp() * 1000), "spanMs": 1000, "process": "other",
+                            "steps": 100, "toolErrors": 0, "retries": 0}],
         }), encoding="utf-8")
         quiet = scan(metrics, now, 7, [])
         if quiet["needs_llm_review"]:
