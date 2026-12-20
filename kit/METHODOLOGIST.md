@@ -325,6 +325,13 @@
 `unknown` до ручной разметки. Без решения владельца методолог не меняет
 сессии и не удаляет их.
 
+**Гипотезы — H-реестр фреймворка.** `kit/knowledge/hypotheses.yaml`:
+H-NNN со ссылкой на цель O-NNN, статусом `proposed|testing|confirmed|refuted`,
+метрикой, сроком и `evidence_facts` (F-ID). Реестр проверяется машинно:
+`python kit/scripts/verify_hypotheses.py` (26-й блок `verify.py`).
+Это практика HADI из наших навыков, применённая к целям и фактам ai_tech;
+строки watcher в реестр не переносились — их H-ID привязаны к чужим целям.
+
 ## 7. Шаблон и хранение
 
 - Форма предложения — `kit/templates/methodologist-proposal.md`.

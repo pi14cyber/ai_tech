@@ -1,0 +1,6 @@
+# Гипотезы: проверяемое утверждение со сроком и метрикой.
+# status: proposed | testing | confirmed | refuted; у testing обязателен due.
+# goal_id ссылается на O-NNN из workspace/strategy/objectives.json,
+# evidence_facts — на F-NNN из kit/knowledge/facts.yaml.
+
+hypotheses: []

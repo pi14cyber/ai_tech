@@ -101,6 +101,10 @@
     [
       "Первоисточники hub: архив и снимок",
       "kit/scripts/verify_hub_archive.py"
+    ],
+    [
+      "Гипотезы: H-реестр ↔ цели и факты",
+      "kit/scripts/verify_hypotheses.py"
     ]
   ],
   "limits_patterns": {
@@ -122,7 +126,7 @@
   "counts": {
     "skills": 22,
     "templates": 38,
-    "checks": 25,
+    "checks": 26,
     "stop_conditions": 6
   },
   "escalation": {

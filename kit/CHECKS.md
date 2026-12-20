@@ -29,5 +29,6 @@
 | 23 | Вопросы владельцу | `kit/scripts/verify_questions.py` |
 | 24 | Стратегия: цели, планы, сводки | `kit/scripts/verify_strategy.py` |
 | 25 | Первоисточники hub: архив и снимок | `kit/scripts/verify_hub_archive.py` |
+| 26 | Гипотезы: H-реестр ↔ цели и факты | `kit/scripts/verify_hypotheses.py` |
 
-Блоков: 25.
+Блоков: 26.

@@ -153,6 +153,7 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/scripts/strategy.py` | цели, планы и сводки исполнения: создание и генерация B-NNN |
 | `kit/scripts/verify_strategy.py` | проверка workspace/strategy|plans|briefs: реестры, ссылки, доказательства, блоки сводки |
 | `kit/scripts/verify_hub_archive.py` | строгая проверка архива первоисточников hub (docId=sha256 PDF, хэши PDF/TXT, манифест↔index↔проекция, сироты) и снимка реестров watcher |
+| `kit/scripts/verify_hypotheses.py` | H-реестр `kit/knowledge/hypotheses.yaml`: H-NNN ↔ O-NNN, статусы, сроки, evidence_facts F-ID |
 | `kit/scripts/find.py` | локальный поиск по F/S, карточкам, навыкам и клонам (кэш в workspace/.cache) |
 | `kit/scripts/turn.py` | детерминированный движок хода по таблице m2 |
 | `kit/scripts/inbox.py` | пайплайн инбокса: журнал, зоны, приём единицы, запрос, закрытие, проверка (механика 77K) |
@@ -183,6 +184,7 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/knowledge/facts.yaml` | реестр фактов: F-ID, утверждение, источник, уровень, статус, дата сверки — главный итоговый артефакт |
 | `kit/knowledge/skill_catalogs.yaml` | allowlist каталогов для глобального поиска скиллов (только чтение) |
 | `kit/knowledge/sources.yaml` | реестр источников: S-ID, тип, адрес, локальный путь, лицензия, статус |
+| `kit/knowledge/hypotheses.yaml` | H-реестр гипотез: H-NNN, goal_id O-NNN, statement, status, metric, due, linked_tasks, evidence_facts |
 | `kit/knowledge/REGISTRY-FACTS.md` | сгенерированное представление реестра фактов |
 | `kit/knowledge/REGISTRY-SOURCES.md` | сгенерированное представление реестра источников |
 | `kit/knowledge/INDEX.md` | маршрутизатор: какие карточки нужны какому шагу |
