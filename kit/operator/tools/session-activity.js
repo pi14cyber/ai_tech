@@ -240,7 +240,10 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
           lastCheck = now;
           const age = newestLogAge(sessionsLogDir(), now);
           const summary = activitySummary(state, { sessions: [], logAgeMs: age, quietMs });
-          if (summary.idle && state.idleSince === null) state.idleSince = now;
+          if (summary.idle && state.idleSince === null) {
+            // Тишина уже длится logAge мс: порог — это время с последней активности.
+            state.idleSince = now - (Number.isFinite(age) ? Math.min(age, quietMs) : quietMs);
+          }
           if (!summary.idle) state.idleSince = null;
           if (summary.idle && state.idleSince !== null && now - state.idleSince >= quietMs) {
             if (!tg) {
