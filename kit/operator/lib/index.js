@@ -61,7 +61,7 @@ import {
 import { ensureGigaamServer, synthesizeSpeech, transcribeAudio, stopGigaamServer } from './engines.js';
 
 export const name = 'voice-operator';
-export const inject = ['tools', 'agents', 'sessionController'];
+export const inject = ['tools', 'agents', 'sessionController', 'approval', 'userQuestions'];
 
 const OPERATOR_PROMPT_URL = new URL('../prompts/operator.md', import.meta.url);
 function loadOperatorPrompt() {
@@ -199,6 +199,38 @@ function clipText(value, max = 400) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   const limit = Math.max(1, Number(max) || 400);
   return clean.length > limit ? `${clean.slice(0, limit - 1).trimEnd()}…` : clean;
+}
+
+function sessionAnnouncementLabel(agent, info = {}) {
+  const id = String(agent?.id || info?.session_id || '').trim();
+  const short = id.replace(/^session-/, '').slice(0, 8) || '?';
+  const title = String(agent?.session?.header?.title || info?.title || '').trim();
+  return title ? `Сессия «${clipText(title, 90)}» (${short})` : `Сессия ${short}`;
+}
+
+function approvalAnnouncement(request, sessionLabel) {
+  const toolName = String(request?.toolName || 'инструмент');
+  const localized = request?.displayReason && typeof request.displayReason === 'object'
+    ? (request.displayReason.ru || request.displayReason.en || '')
+    : '';
+  const reason = clipText(localized || request?.reason || '', 360);
+  return `${sessionLabel} просит подтвердить действие «${clipText(toolName, 100)}»${reason ? `: ${reason}` : ''}. Разрешить?`;
+}
+
+function questionAnnouncement(request, sessionLabel) {
+  const questions = Array.isArray(request?.questions) ? request.questions : [];
+  const first = questions[0] || {};
+  const question = clipText(first.question || 'вопрос исполнителя', 420);
+  const detail = first.detail ? clipText(first.detail, 280) : '';
+  const options = Array.isArray(first.options)
+    ? first.options.map((item) => String(item?.label ?? item ?? '')).filter(Boolean).slice(0, 5)
+    : [];
+  const more = questions.length > 1 ? `; всего вопросов: ${questions.length}` : '';
+  const parts = [`${sessionLabel} просит ответить: ${question}`];
+  if (detail) parts.push(`Подробности: ${detail}`);
+  if (options.length) parts.push(`Варианты: ${options.join(', ')}${more}`);
+  else if (more) parts.push(more.slice(2));
+  return parts.join('. ') + '.';
 }
 
 function extractPartialJsonStringField(raw, field) {
@@ -408,6 +440,9 @@ class VoiceConductor {
     this.executorTurnAssistantText = '';
     this.pendingQueueRemoval = null;
     this.completing = false;
+    this.resultRetryTimer = null;
+    this.resultWaitStartedAt = 0;
+    this.resultWaitAttempts = 0;
     this.writeCounter = 0;
     this.eventSeq = 0;
     this.executorFeed = [];
@@ -421,6 +456,23 @@ class VoiceConductor {
     this.recoverState();
     this.state.scopeSessionId = this.state.scopeSessionId || null;
     this.touch();
+    // If an earlier turn ended before the executor flushed result.json, the
+    // old code froze the task as failed and never rechecked. On recovery,
+    // revalidate as soon as the late result exists.
+    try {
+      const issues = (this.state.validation?.issues || []).join(' ');
+      const latePath = this.state.paths?.resultJson;
+      if (this.state.validation?.ok === false && latePath && existsSync(latePath)
+          && ['failed', 'awaiting_review', 'interrupted', 'running'].includes(this.state.state)) {
+        this.state.state = 'awaiting_review';
+        this.state.lastError = '';
+        this.touch(true);
+        this.resultRetryTimer = setTimeout(() => {
+          this.resultRetryTimer = null;
+          void this.completeTask();
+        }, 200);
+      }
+    } catch { /* recovery is best-effort */ }
   }
 
   scopeLabel() {
@@ -4176,6 +4228,10 @@ class VoiceConductor {
   async completeTask() {
     if (this.completing) return;
     this.completing = true;
+    if (this.resultRetryTimer) {
+      clearTimeout(this.resultRetryTimer);
+      this.resultRetryTimer = null;
+    }
     trace('host', 'complete-task-start', { scope: this.scopeLabel(), state: this.state.state, paths: this.state.paths });
     try {
       const draft = this.state.draft;
@@ -4196,6 +4252,29 @@ class VoiceConductor {
       const rawResult = `${rawJson}\n${rawMd}`;
 
       if (!result || typeof result !== 'object' || Array.isArray(result)) {
+        // Windows/DSH can fire turn/end before the executor has flushed its
+        // result.json. Wait and recheck instead of freezing a healthy task as
+        // failed; keep the task active so UI/voice approvals can still answer.
+        const waitMs = Math.max(10000, Number(this.config.timings.resultWaitMs) || 180000);
+        if (!this.resultWaitStartedAt) this.resultWaitStartedAt = Date.now();
+        const waitedMs = Date.now() - this.resultWaitStartedAt;
+        if (waitedMs < waitMs) {
+          this.resultWaitAttempts = (this.resultWaitAttempts || 0) + 1;
+          this.state.state = 'awaiting_review';
+          this.state.validation = {
+            protocol: VALIDATION_PROTOCOL, ok: false, canClose: false,
+            issues: [`result.json ещё не создан; ожидаю завершения записи (попытка ${this.resultWaitAttempts})`],
+            criteria: [], checkedAt: nowIso(),
+          };
+          if (this.resultWaitAttempts === 1) this.addOperatorAction('result', 'Жду файл результата исполнителя…');
+          this.logEvent('result_wait', { attempt: this.resultWaitAttempts, waited_ms: waitedMs }, 'host');
+          this.touch(true);
+          this.resultRetryTimer = setTimeout(() => {
+            this.resultRetryTimer = null;
+            void this.completeTask();
+          }, 1000);
+          return;
+        }
         this.state.state = 'failed';
         this.state.validation = {
           protocol: VALIDATION_PROTOCOL, ok: false, canClose: false,
@@ -4211,6 +4290,8 @@ class VoiceConductor {
         this.persistNow();
         return;
       }
+      this.resultWaitStartedAt = 0;
+      this.resultWaitAttempts = 0;
 
       const validation = validateResult({
         brief: draft.brief,
@@ -4270,6 +4351,7 @@ class VoiceConductor {
         this.setError(control.verdict === 'needs_owner' ? (control.ask_owner || 'Исполнитель сообщил о неудаче') : 'Исполнитель сообщил о неудаче');
       } else if (controlOk && validation.ok) {
         this.state.state = 'done';
+        this.state.lastError = '';
       } else {
         this.state.state = 'awaiting_review';
         if (control.verdict === 'needs_owner' && control.ask_owner) {
@@ -4305,6 +4387,9 @@ class VoiceConductor {
       const id = randomUUID();
       const timeoutMs = Number(this.config.timings.approvalTimeoutMs) || 120000;
       const previousState = this.state.state;
+      const agentInfo = this.liveExecutorInfo(request.agent?.id || '');
+      const sessionLabel = sessionAnnouncementLabel(request.agent, agentInfo);
+      const announcement = approvalAnnouncement(request, sessionLabel);
       this.state.pendingApproval = {
         id,
         requestId: request.requestId || request.callId || id,
@@ -4313,12 +4398,14 @@ class VoiceConductor {
         reason: request.reason || '',
         displayReason: request.displayReason || null,
         agentSessionId: request.agent?.id || null,
+        sessionLabel,
+        announcement,
         time: nowIso(),
       };
       this.state.state = 'waiting';
-      this.addHighlight({ kind: 'approval', text: `Нужно подтверждение: ${request.toolName || 'tool'}${request.reason ? ` — ${request.reason}` : ''}`, severity: 'high' });
-      this.speakQueued(`Нужно подтверждение: ${request.toolName || 'инструмент'}. Разрешить?`, 'approval');
-      pushTranscript(this.state, { role: 'system', text: `Запрос подтверждения: ${request.toolName || 'tool'}${request.reason ? ` — ${request.reason}` : ''}`, time: nowIso(), kind: 'approval' }, this.config.timings.maxTranscript);
+      this.addHighlight({ kind: 'approval', text: announcement, severity: 'high' });
+      this.speakQueued(announcement, 'approval');
+      pushTranscript(this.state, { role: 'system', text: announcement, time: nowIso(), kind: 'approval' }, this.config.timings.maxTranscript);
       this.logEvent('approval_asked', { request_id: this.state.pendingApproval.requestId, tool: this.state.pendingApproval.toolName }, 'executor');
       this.touch(true);
       return new Promise((resolve) => {
@@ -4333,7 +4420,7 @@ class VoiceConductor {
             this.state.state = ['confirmed', 'dispatching', 'running', 'awaiting_review'].includes(previousState) ? previousState : 'running';
           }
           this.addOperatorAction('approval', `Ответ на подтверждение ${request.toolName || 'tool'}: ${outcome}`);
-          this.logEvent('approval_decided', { request_id: this.state.pendingApproval?.requestId || id, decision: outcome }, 'owner');
+          this.logEvent('approval_decided', { request_id: request.requestId || request.callId || id, decision: outcome }, 'owner');
           this.touch(true);
           resolve(outcome);
         };
@@ -4362,19 +4449,23 @@ class VoiceConductor {
       const questions = Array.isArray(request.questions) ? request.questions : [];
       const first = questions[0];
       const previousState = this.state.state;
+      const agentInfo = this.liveExecutorInfo(agent.id || '');
+      const sessionLabel = sessionAnnouncementLabel(agent, agentInfo);
+      const announcement = questionAnnouncement(request, sessionLabel);
       this.state.pendingQuestion = {
         id,
         requestId: request.requestId || request.wait?.callId || request.callId || id,
         questions,
         callId: request.wait?.callId || request.callId || null,
         agentSessionId: agent?.id || null,
+        sessionLabel,
+        announcement,
         time: nowIso(),
       };
       this.state.state = 'waiting';
-      const summary = first?.question || 'вопрос от исполнителя';
-      this.addHighlight({ kind: 'question', text: `Вопрос исполнителя: ${summary}`, severity: 'high' });
-      this.speakQueued(`Вопрос от исполнителя: ${summary}`, 'question');
-      pushTranscript(this.state, { role: 'system', text: `Вопрос исполнителя: ${summary}`, time: nowIso(), kind: 'question' }, this.config.timings.maxTranscript);
+      this.addHighlight({ kind: 'question', text: announcement, severity: 'high' });
+      this.speakQueued(announcement, 'question');
+      pushTranscript(this.state, { role: 'system', text: announcement, time: nowIso(), kind: 'question' }, this.config.timings.maxTranscript);
       this.logEvent('question_asked', { request_id: this.state.pendingQuestion.requestId }, 'executor');
       this.touch(true);
       return new Promise((resolve) => {
@@ -5643,6 +5734,93 @@ function extractSelection(brief) {
   };
 }
 
+/**
+ * Register the operator's approval/question listeners on the contexts that
+ * actually dispatch these scoped waterfalls. A plain ctx.on() on the plugin
+ * context is not reached by the question dispatcher: dsh-user-questions
+ * dispatches from its own service context, and an earlier answerer (the
+ * browser forwarder / Telegram bridge) can claim the request. WeakSet dedupe
+ * keeps one request from being handled twice when it reaches several of the
+ * registered contexts.
+ */
+function installRequestHooks(ctx, service) {
+  const seenApproval = new WeakSet();
+  const seenQuestion = new WeakSet();
+  const approvalHandler = (request, next) => {
+    try {
+      if (request && typeof request === 'object') {
+        if (seenApproval.has(request)) return next();
+        seenApproval.add(request);
+      }
+    } catch { /* WeakSet-compatible requests */ }
+    return service.onApprovalRequest(request, next);
+  };
+  const questionHandler = (request, next) => {
+    try {
+      if (request && typeof request === 'object') {
+        if (seenQuestion.has(request)) return next();
+        seenQuestion.add(request);
+      }
+    } catch { /* WeakSet-compatible requests */ }
+    return service.onQuestionRequest(request, next);
+  };
+  const disposers = [];
+  const installed = [];
+  const targetList = [];
+  const addTarget = (label, target) => {
+    if (!target || typeof target.on !== 'function') return false;
+    if (targetList.some((item) => item.target === target)) return false;
+    targetList.push({ label, target });
+    for (const [eventName, handler] of [
+      ['approval/request', approvalHandler],
+      ['user-questions/request', questionHandler],
+    ]) {
+      try {
+        const dispose = target.on(eventName, handler, { global: true, prepend: true });
+        if (typeof dispose === 'function') disposers.push(dispose);
+        installed.push(`${label}:${eventName}`);
+      } catch (error) {
+        trace('host', 'request-hook-register-error', { target: label, event: eventName, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    return true;
+  };
+  const discover = () => {
+    addTarget('plugin', ctx);
+    addTarget('service', service.ctx);
+    for (const serviceName of ['approval', 'userQuestions', 'agents', 'sessions', 'remote']) {
+      try {
+        const found = typeof ctx.get === 'function' ? ctx.get(serviceName) : undefined;
+        if (found && found.ctx) addTarget(`${serviceName}.ctx`, found.ctx);
+        try { if (found?.ctx?.root) addTarget(`${serviceName}.root`, found.ctx.root); } catch { /* scoped context has no root access */ }
+      } catch { /* optional service */ }
+    }
+    // Agent-scoped approval/question listeners may live on agent contexts.
+    try {
+      const agents = typeof ctx.get === 'function' ? ctx.get('agents') : undefined;
+      const list = agents && typeof agents.list === 'function' ? agents.list() : [];
+      for (const agent of list || []) {
+        if (agent?.ctx) addTarget(`agent:${String(agent.id || '').replace(/^session-/, '').slice(0, 8)}`, agent.ctx);
+      }
+    } catch { /* optional */ }
+  };
+  discover();
+  trace('host', 'request-hooks-installed', { installed });
+  // dsh-user-questions may be mounted after this plugin. Retry discovery
+  // without waiting for a session restart (same pattern as dsh-telegram).
+  const retry = setInterval(discover, 2000);
+  retry.unref?.();
+  disposers.push(() => clearInterval(retry));
+  let disposed = false;
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    for (const dispose of disposers) {
+      try { dispose(); } catch { /* already gone */ }
+    }
+  };
+}
+
 export async function apply(ctx, rawConfig) {
   const config = resolveConfig(rawConfig || {});
   await ctx.plugin(function mountVoiceOperatorService(scopedCtx) {
@@ -5676,8 +5854,7 @@ export async function apply(ctx, rawConfig) {
     });
     service.onSessionEvent(first, second);
   });
-  ctx.on('approval/request', (request, next) => service.onApprovalRequest(request, next), { prepend: true });
-  ctx.on('user-questions/request', (request, next) => service.onQuestionRequest(request, next), { prepend: true });
+  ctx.effect(() => installRequestHooks(ctx, service), 'voice-operator: approval/question hooks');
   if (typeof ctx.effect === 'function') {
     ctx.effect(() => {
       let disposed = false;
