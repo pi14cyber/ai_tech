@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Квоты",
+    "description": "Показывает по команде /quota остаток квоты подключённых провайдеров: окна OpenCode Go, балансы DeepSeek API и список остальных провайдеров.",
+    "detail": "docs/DETAIL.md"
+  }
+}

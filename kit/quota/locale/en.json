@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Quota",
+    "description": "Shows the remaining quota for configured providers on demand with the /quota command: OpenCode Go windows and DeepSeek API balances, plus a list of other providers.",
+    "detail": "docs/DETAIL.md"
+  }
+}
