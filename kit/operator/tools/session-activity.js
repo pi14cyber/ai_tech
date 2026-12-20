@@ -1,0 +1,303 @@
+#!/usr/bin/env node
+/**
+ * session-activity.js — «кто в DSH есть и чем занят» для оператора.
+ *
+ * Источники:
+ *   tg-bus плагина dsh-telegram  : GET /health, /sessions, /events?since=N (SSE)
+ *   внешний модуль tg-bridge     : GET /health (очереди запросов, activeSessionId)
+ *   журналы сессий DSH           : ~/.dsh/sessions/.../session.v4.jsonl.zstd (mtime)
+ *
+ * Команды:
+ *   node kit/operator/tools/session-activity.js --снимок [--json]
+ *   node kit/operator/tools/session-activity.js --следить [--порог-тишины=300] [--тг]
+ *
+ * --снимок     один отчёт: сколько сессий, кто работает, у кого очередь.
+ * --следить    постоянно читать поток событий шины и вести состояние активности.
+ *              Когда работающих сессий нет и журналы молчат >= порога, с --тг
+ *              отправляется одно сообщение в Телеграм (тот же чат, что у
+ *              dsh-telegram: notifyChatId из module-config.json).
+ * --json       печатать машинный JSON вместо таблицы.
+ * --тг         разрешить отправку уведомления «в DSH нет активной работы».
+ *
+ * Коды: 0 — снимок/цикл штатный; 3 — в снимке есть работающая или ждущая сессия;
+ *       1 — шина недоступна (снимок без шины печатает то, что знает по журналам).
+ * Состояние слежения — workspace/voice-operator/session-activity.json (вне git).
+ */
+
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const BUS_URL = (process.env.TG_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
+export const MODULE_URL = (process.env.TG_MODULE_URL || 'http://127.0.0.1:8083').replace(/\/+$/, '');
+export const RELAY_URL = (process.env.TG_RELAY_URL || 'http://127.0.0.1:8081').replace(/\/+$/, '');
+export const DSH_HOME = process.env.DSH_HOME || join(homedir(), '.dsh');
+export const STATE_FILE = process.env.OPERATOR_ACTIVITY_FILE
+  || fileURLToPath(new URL('../../../workspace/voice-operator/session-activity.json', import.meta.url));
+
+const BUSY_STATES = new Set(['running', 'waiting']);
+
+export function makeState() {
+  return { seq: 0, sessions: {}, idleSince: null, lastBusyAt: null, notifiedIdleAt: null, busInstance: null };
+}
+
+/** Применить одно событие шины (turn/start, turn/end, approval/pending, …). */
+export function applyEvent(state, frame, now = Date.now()) {
+  if (!frame || typeof frame !== 'object') return state;
+  const id = String(frame.sessionId || '').trim();
+  if (!id) return state;
+  const time = Number(frame.time) || now;
+  const s = state.sessions[id] || (state.sessions[id] = { id, state: 'unknown', turnStartedAt: null, lastEventAt: 0 });
+  if (Number(frame.seq) > (state.seq || 0)) state.seq = Number(frame.seq);
+  s.lastEventAt = Math.max(s.lastEventAt || 0, time);
+  s.lastEventType = String(frame.type || 'unknown');
+  if (frame.type === 'turn/start') {
+    s.state = 'running';
+    s.turnStartedAt = time;
+  } else if (frame.type === 'turn/end') {
+    s.state = 'idle';
+    s.turnStartedAt = null;
+    s.lastFinishedAt = time;
+  } else if (frame.type === 'approval/pending' || frame.type === 'question/pending') {
+    s.state = 'waiting';
+    s.waitingSince = time;
+  } else if (frame.type === 'approval/resolved' || frame.type === 'question/resolved') {
+    if (s.state === 'waiting') s.state = 'running';
+    s.waitingSince = null;
+  } else if (frame.type === 'session/title') {
+    if (frame.data && typeof frame.data.title === 'string') s.title = frame.data.title;
+  }
+  return state;
+}
+
+/** Сколько сессий сейчас в работе (running) и ждут решения (waiting). */
+export function busySessions(state) {
+  return Object.values(state.sessions || {}).filter((s) => BUSY_STATES.has(s.state));
+}
+
+/** Возраст самого свежего журнала сессии, мс (Infinity — журналов нет). */
+export function newestLogAge(sessionDir, now = Date.now()) {
+  let newest = 0;
+  try {
+    for (const ws of readdirSyncSafe(sessionDir)) {
+      for (const id of readdirSyncSafe(join(sessionDir, ws))) {
+        const m = statSyncSafe(join(sessionDir, ws, id, 'session.v4.jsonl.zstd'));
+        if (m && m.mtimeMs > newest) newest = m.mtimeMs;
+      }
+    }
+  } catch { /* нет каталога */ }
+  return newest ? Math.max(0, now - newest) : Infinity;
+}
+
+// Обёртки не мешают тестам: модуль можно импортировать без диска.
+const readdirSyncSafe = (dir) => { try { return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return []; } };
+const statSyncSafe = (f) => { try { return statSync(f, { throwIfNoEntry: false }); } catch { return null; } };
+
+export function sessionsLogDir() {
+  return join(DSH_HOME, 'sessions');
+}
+
+/** Итог для снимка: статус + кто активен. */
+export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000 } = {}) {
+  const busy = busySessions(state);
+  const idle = busy.length === 0 && logAgeMs >= quietMs;
+  const byId = new Map(sessions.map((s) => [String(s.id), s]));
+  const rows = sessions.map((raw) => {
+    const id = String(raw.id);
+    const st = state.sessions[id] || {};
+    return {
+      id,
+      shortId: id.replace(/^session-/, '').slice(0, 8),
+      title: raw.title || st.title || '',
+      cwd: raw.cwd || '',
+      updatedAt: Number(raw.updatedAt) || 0,
+      hasAgent: Boolean(raw.hasAgent),
+      queue: Number(queues[id.replace(/^session-/, '').slice(0, 8)] ?? 0),
+      state: st.state || 'unknown',
+      stateText: st.state === 'running' ? 'работает' : st.state === 'waiting' ? 'ждёт решения' : st.state === 'idle' ? 'завершила ход' : 'нет данных',
+      turnStartedAt: st.turnStartedAt || null,
+      lastEventAt: st.lastEventAt || null,
+      lastEventType: st.lastEventType || null,
+    };
+  });
+  rows.sort((a, b) => (b.state === 'running' ? 1 : 0) - (a.state === 'running' ? 1 : 0) || b.updatedAt - a.updatedAt);
+  return { busyCount: busy.length, idle, rows, busyIds: busy.map((s) => s.id), logAgeMs };
+}
+
+/** Короткий человекочитаемый отчёт для --снимок. */
+export function formatSnapshot(summary) {
+  const lines = [];
+  const active = summary.rows.filter((r) => r.state === 'running' || r.state === 'waiting');
+  const tail = summary.busyCount > 0
+    ? 'в DSH есть активность'
+    : summary.idle
+      ? 'в DSH нет активной работы'
+      : (Number.isFinite(summary.logAgeMs) ? `журналы сессий менялись ${Math.round(summary.logAgeMs / 1000)} с назад` : 'активность неизвестна');
+  lines.push(`сессий: ${summary.rows.length}; работают/ждут: ${summary.busyCount}; ${tail}`);
+  for (const r of (active.length ? active : summary.rows.slice(0, 5))) {
+    const age = r.updatedAt ? Math.max(0, Math.round((Date.now() - r.updatedAt) / 1000)) + ' с назад' : '—';
+    lines.push(`${r.shortId}  ${r.stateText.padEnd(14)}  очередь:${r.queue}  ${age}  ${r.title || r.cwd || ''}`);
+  }
+  return lines.join('\n');
+}
+
+/** Разобрать поток SSE на кадры data: {...}. */
+export function parseSseChunk(text) {
+  const frames = [];
+  for (const block of text.split(/\n\n/)) {
+    for (const line of block.split('\n')) {
+      if (!line.startsWith('data:')) continue;
+      try { frames.push(JSON.parse(line.slice(5).trim())); } catch { /* не наш кадр */ }
+    }
+  }
+  return frames;
+}
+
+async function jsonGet(url, timeoutMs = 4000) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${url}`);
+  return r.json();
+}
+
+export async function readBusSnapshot() {
+  const health = await jsonGet(`${BUS_URL}/health`);
+  const sessions = (await jsonGet(`${BUS_URL}/sessions`))?.sessions || [];
+  let moduleHealth = null;
+  try { moduleHealth = await jsonGet(`${MODULE_URL}/health`, 2500); } catch { /* модуль может быть выключен */ }
+  return { health, sessions, moduleHealth };
+}
+
+export function readState() {
+  try { return JSON.parse(readFileSync(STATE_FILE, 'utf8')); } catch { return makeState(); }
+}
+export function writeState(state) {
+  try { mkdirSync(dirname(STATE_FILE), { recursive: true }); writeFileSync(STATE_FILE, JSON.stringify(state, null, 1) + '\n', 'utf8'); } catch { /* не критично */ }
+}
+
+function readBotToken() {
+  try {
+    const text = readFileSync(join(DSH_HOME, '.credentials.yaml'), 'utf8');
+    const m = text.match(/^\s*TELEGRAM_BOT_TOKEN:\s*["']?([^\s"']+)["']?\s*$/m);
+    return m ? m[1] : '';
+  } catch { return ''; }
+}
+
+function readNotifyChatId() {
+  const bridge = process.env.TG_BRIDGE || join(homedir(), 'Documents', 'deepseek-harness', 'default-workspace', 'tg-bridge');
+  try { return JSON.parse(readFileSync(join(bridge, 'module-config.json'), 'utf8')).notifyChatId ?? null; } catch { return null; }
+}
+
+/** Уведомление в Телеграм через локальный Bot API relay (тот же путь, что у dsh-telegram). */
+export async function notifyTelegram(text) {
+  const token = readBotToken();
+  const chatId = readNotifyChatId();
+  if (!token || !chatId) return { ok: false, reason: 'нет TELEGRAM_BOT_TOKEN или notifyChatId' };
+  try {
+    const r = await fetch(`${RELAY_URL}/bot${token}/sendMessage`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) return { ok: false, reason: `HTTP ${r.status}` };
+    return { ok: true };
+  } catch (e) { return { ok: false, reason: String(e.message || e) }; }
+}
+
+/** Цикл слежения: SSE + тишина журналов → одно уведомление в Телеграм. */
+export async function watch({ quietMs = 300000, tg = false, log = console.log, signal } = {}) {
+  const state = makeState();
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let stop = false;
+  if (signal) signal.addEventListener('abort', () => { stop = true; }, { once: true });
+  for (let attempt = 0; !stop; attempt += 1) {
+    try {
+      if (attempt === 0) {
+        try {
+          const h = await jsonGet(`${BUS_URL}/health`, 3000);
+          state.seq = Number(h.seq) || 0;
+          state.busInstance = h.busInstance || null;
+        } catch { /* попробуем SSE как есть */ }
+      }
+      const r = await fetch(`${BUS_URL}/events?since=${state.seq || 0}`, { signal });
+      if (!r.ok || !r.body) throw new Error(`SSE HTTP ${r.status}`);
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let rest = '';
+      let lastCheck = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        rest += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = rest.indexOf('\n\n')) >= 0) {
+          const frames = parseSseChunk(rest.slice(0, idx + 2));
+          rest = rest.slice(idx + 2);
+          for (const f of frames) applyEvent(state, f);
+        }
+        const now = Date.now();
+        if (now - lastCheck > 2000) {
+          lastCheck = now;
+          const age = newestLogAge(sessionsLogDir(), now);
+          const summary = activitySummary(state, { sessions: [], logAgeMs: age, quietMs });
+          if (summary.idle && state.idleSince === null) state.idleSince = now;
+          if (!summary.idle) state.idleSince = null;
+          if (summary.idle && state.idleSince !== null && now - state.idleSince >= quietMs) {
+            if (!tg) {
+              if (!state.notifiedIdleAt || state.idleSince > state.notifiedIdleAt) { log('в DSH нет активной работы'); state.notifiedIdleAt = now; }
+            } else if (!state.notifiedIdleAt || state.idleSince > state.notifiedIdleAt) {
+              const res = await notifyTelegram('DSH: активной работы нет — все сессии завершили ход.');
+              log(`уведомление в Телеграм: ${res.ok ? 'отправлено' : 'не отправлено (' + res.reason + ')'}`);
+              if (res.ok) state.notifiedIdleAt = now;
+            }
+          }
+          writeState(state);
+        }
+      }
+    } catch (e) {
+      if (stop) break;
+      log(`шина недоступна (${e.message || e}); повтор через 3 с`);
+      await wait(3000);
+      try {
+        const h = await jsonGet(`${BUS_URL}/health`, 2500);
+        if (String(h.busInstance || '') !== String(state.busInstance || '')) {
+          state.busInstance = h.busInstance || null;
+          state.seq = Number(h.seq) || 0;
+          state.sessions = {};
+          state.idleSince = null;
+          state.notifiedIdleAt = null;
+        }
+      } catch { /* шина ещё недоступна */ }
+    }
+  }
+  return state;
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const json = args.includes('--json');
+  const tg = args.includes('--тг');
+  const quietArg = args.find((a) => a.startsWith('--порог-тишины='));
+  const quietMs = quietArg ? Math.max(5, Number(quietArg.split('=')[1]) || 300) * 1000 : 300000;
+
+  if (args.includes('--следить')) {
+    console.log(`слежение за сессиями DSH: шина ${BUS_URL}; тишина ${quietMs / 1000} с; телеграм: ${tg ? 'да' : 'нет'}`);
+    await watch({ quietMs, tg });
+    return 0;
+  }
+
+  let bus = null;
+  try { bus = await readBusSnapshot(); } catch (e) { console.log(`шина DSH недоступна: ${e.message || e}`); }
+  const state = readState();
+  const logAge = newestLogAge(sessionsLogDir());
+  const queues = bus?.moduleHealth?.queues || {};
+  const sessions = bus?.sessions || [];
+  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs });
+  if (json) console.log(JSON.stringify({ ...summary, state: { seq: state.seq, idleSince: state.idleSince } }, null, 2));
+  else console.log(formatSnapshot(summary));
+  return bus ? (summary.busyCount ? 3 : 0) : 1;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().then((code) => { process.exitCode = code; }).catch((e) => { console.error(e); process.exitCode = 2; });
+}
