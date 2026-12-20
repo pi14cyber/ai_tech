@@ -45,6 +45,25 @@ node kit/operator/tools/dsh-sessions.js --проверка-сессии[=<sessio
   поле `running` (патч tg-bus загружен); cwd — ai_tech; журнал сессии на месте.
   Код 0 — всё в порядке, 1 — есть проблемы.
 
+## Перезапуск DSH
+
+`tools/dsh-restart.ps1` — перезапуск DSH с сохранением геометрии окна:
+берёт `GetWindowPlacement` (нормальный прямоугольник и maximized), закрывает
+старый процесс, запускает новый, ставит `SetWindowPlacement` с сохранённым
+`rcNormalPosition` (а не только `MoveWindow`) и затем сам вызывает
+`dsh-sessions.js --проверка-сессии=<SessionId>`. Лог —
+`~/.dsh/voice-operator/dsh-restart.log`.
+
+Скрипт нужно запускать отдельным процессом, не дочерним к DSH, иначе он умрёт
+вместе с закрываемым DSH (как это уже было). Запуск через WMI:
+
+```powershell
+$sid = $env:DSH_SESSION_ID
+$script = 'D:\github\ai_tech\kit\operator\tools\dsh-restart.ps1'
+$cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$script`" -SessionId $sid"
+Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=$cmd}
+```
+
 ## Проверка
 
 ```sh
