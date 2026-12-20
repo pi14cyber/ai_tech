@@ -163,6 +163,32 @@ function запросПрокси(путь, метод = 'GET', тело = null,
   });
 }
 
+/**
+ * После успешной отработки в группе «Агенты» должна остаться одна пустая
+ * вкладка. Страницу инбокса расширение уже выносит из группы в /inbox/end;
+ * здесь закрываем все оставшиеся вкладки группы, а последнюю уводим в about:blank.
+ */
+async function очиститьГруппуАгентов(браузер, журнал) {
+  try {
+    await ждать(350);
+    const инфо = await запросПрокси('/group-targets', 'GET', null, 3000);
+    const ids = [...new Set(Array.isArray(инфо && инфо.targetIds) ? инфо.targetIds : [])];
+    if (!ids.length || !браузер || !браузер.cdp) return false;
+    const оставить = ids[0];
+    for (const id of ids.slice(1)) {
+      await браузер.cdp.отправить('Target.closeTarget', { targetId: id }, undefined, 3000).catch(() => {});
+    }
+    const { sessionId } = await браузер.cdp.отправить('Target.attachToTarget', { targetId: оставить, flatten: true }, undefined, 5000);
+    await браузер.cdp.отправить('Page.navigate', { url: 'about:blank' }, sessionId, 10000).catch(() => {});
+    await браузер.cdp.отправить('Target.detachFromTarget', { sessionId }, undefined, 2000).catch(() => {});
+    журнал(`группа Агенты: после отработки оставлена одна пустая страница (закрыто вкладок: ${ids.length - 1})`);
+    return true;
+  } catch (ошибка) {
+    журнал(`не удалось очистить группу Агенты до пустой страницы: ${ошибка.message}`);
+    return false;
+  }
+}
+
 class CDP {
   constructor(ws) {
     this.ws = ws;
@@ -1748,6 +1774,9 @@ function записатьАтомарно(файл, текст) {
     if (проксиИнбокс) {
       проксиИнбокс = false;
       try { await запросПрокси('/inbox/end', 'POST', { targetId: страница && страница.targetId }, 5000); } catch { /* */ }
+      if (код === 0) {
+        try { await очиститьГруппуАгентов(браузер, журнал); } catch { /* очистка не должна валить итог */ }
+      }
     }
     if (браузер) {
       if (браузер.свой && !арг.оставитьОкно && код !== 4) {
