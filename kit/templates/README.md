@@ -2,7 +2,7 @@
 
 Пустые формы, которые заполняются в `workspace/`. Агент **никогда не пишет в `kit/templates/`**: он копирует нужный шаблон в `workspace/` и заполняет копию.
 
-**Сколько их:** 37 шаблонов (без этого README). Число и таблицу сверяет машинно `kit/scripts/verify_consistency.py`.
+**Сколько их:** 38 шаблонов (без этого README). Число и таблицу сверяет машинно `kit/scripts/verify_consistency.py`.
 
 ## Что здесь лежит
 
@@ -42,6 +42,7 @@
 | `skill-candidate.md` | агент записывает кандидата, решение о включении — человек | `workspace/skills/candidates.md` |
 | `skill-eval.md` | агент или человек прогоняет навык; результат фиксируется формой | `workspace/eval/skill-<имя>-<дата>.md` |
 | `methodologist-proposal.md` | методолог заполняет только новый файл в инбоксе; решение — человек | `inbox/methodologist-<дата>-<тема>.md` |
+| `methodologist-report.md` | методолог — новый отчёт о прогрессе фреймворка и внешних запросах | `workspace/reports/methodologist-<дата>-progress.md` |
 
 ## Разметка полей по заполняющему
 

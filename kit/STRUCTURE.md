@@ -94,7 +94,7 @@ hard skills, soft skills, права и запреты, типичные оши�
 | Планирование | `planning.md` |
 | Тексты и стиль | `redpolicy.md` |
 | Проверка навыков | `skill-eval.md`, `skill-candidate.md` |
-| Предложения методолога | `methodologist-proposal.md` |
+| Предложения и отчёты методолога | `methodologist-proposal.md`, `methodologist-report.md` |
 | Знания | `knowledge-card.md` |
 | Описание | `kit/templates/README.md` |
 
