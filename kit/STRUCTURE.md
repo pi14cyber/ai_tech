@@ -9,6 +9,7 @@
 | Файл или папка | Назначение |
 |---|---|
 | `README.md` | вход для человека: один экран, что это, как начать, куда кидать файлы |
+| `AGENTS.md` | указатель для агента: оболочка подгружает его сама, он ведёт к `kit/START.md`; правил не переписывает — короткий маршрут и две страховки со ссылкой на канон |
 | `inbox/` | входящие файлы человека: выгрузки, документы, ответы сервисов (в публичную историю не коммитятся) |
 | `workspace/` | рабочие файлы человека: профиль, состояние, артефакты, решения (не публикуются) |
 | `LICENSE` | лицензия набора |
@@ -20,8 +21,13 @@
 | Файл | Назначение |
 |---|---|
 | `kit/START.md` | запуск: порядок шагов, запреты, формат ответа и стандарт первого ответа |
-| `kit/AGENTS.md` | канон правил агента: режимы, доказательства, сеть, зоны, стоп-условия, приёмка |
+| `kit/AGENTS.md` | канон правил агента: режимы, доказательства, сеть, зоны, стоп-условия, приёмка, оболочка (цели, режимы, инструменты) |
 | `kit/METHODOLOGY.md` | теория метода целиком: принципы, маршрут, гейт, границы |
+| `kit/ONTOLOGY.md` | основополагающая карта сущностей: носитель, владелец, где объявлена, строгость машинной проверки, границы автоматизации |
+| `kit/HARNESS-MAP.md` | соответствие ai_tech семи подсистемам harness engineering, сильные стороны и разрывы |
+| `kit/ROLES.md` | роли и разделение труда: владелец, исполнитель, тестировщик, судья, аудитор, внешний валидатор, сборщик hub |
+| `kit/SKILLS.md` | контракт навыка, разбор оболочкой, жизненный цикл разработки, оценка, доверие к внешним навыкам |
+| `kit/METHODOLOGIST.md` | пайплайн методолога: read-only проверка актуальности, анализ, предложение в инбокс, неизменность UX и токенов |
 | `kit/GLOSSARY.md` | словарь: наши слова в обычной речи значат другое |
 | `kit/STRUCTURE.md` | эта карта: структура файлов и правила её поддержки |
 | `kit/CHANGELOG.md` | история версий; версия ставится тегом на коммит |
@@ -59,6 +65,8 @@
 | `p2-okr` | цель и измеримые результаты на период |
 | `p3-rice` | порядок вариантов при нехватке ресурса |
 | `m6-prompt-audit` | разбор слов человека: анти-сущности и пять реакций |
+| `m7-skill-writer` | создание навыка из подтверждённой повторяемой операции: кандидат, контракт, ритуал |
+| `m8-plain-russian-voice` | русская устная речь для голосового помощника и TTS: короткие ясные фразы без потери смысла, тона и характера |
 
 Реестр с триггерами — `kit/skills/INDEX.md`. Навык читается целиком, канон стоп-условий — в `kit/AGENTS.md` §11 (навыки не переписывают его, только уточняют).
 
@@ -69,12 +77,14 @@
 | Группа | Файлы |
 |---|---|
 | Состояние и шаги | `state.md`, `profile.md`, `activity-map.md`, `field-choice.md`, `assumptions.md`, `hadi-tracker.md` |
-| Проверка и артефакт | `prevalidation-report.md`, `artifact.md`, `judge-report.md`, `interview.md`, `decisions.md` |
+| Проверка и артефакт | `prevalidation-report.md`, `artifact.md`, `judge-report.md`, `interview.md`, `decisions.md`, `case.md` |
 | Люди и доступ | `people.md`, `access-log.md`, `network.md` |
 | Запросы и ответы | `request-short.md`, `request-full.md`, `response-short.md`, `response-full.md`, `research-response.md`, `research-queue.md`, `research-repos.md` |
 | Журналы | `audit-log.md`, `run-log.md`, `time-log.md`, `file-log.md`, `tracker-export.md`, `source-conflicts.md` |
 | Планирование | `planning.md` |
-| Проверка навыков | `skill-eval.md` |
+| Тексты и стиль | `redpolicy.md` |
+| Проверка навыков | `skill-eval.md`, `skill-candidate.md` |
+| Предложения методолога | `methodologist-proposal.md` |
 | Знания | `knowledge-card.md` |
 | Описание | `kit/templates/README.md` |
 
@@ -92,7 +102,7 @@
 | `kit/scripts/verify_research.py` | полнота ответов внешнего исследователя |
 | `kit/scripts/verify_requests.py` | структура запросов и правило архивации закрытых |
 | `kit/scripts/verify_state.py` | состояние и архив запросов сходятся с диском |
-| `kit/scripts/verify_skills.py` | шапки навыков и имена |
+| `kit/scripts/verify_skills.py` | шапки, имена, лимит описания DSH, скрытые Unicode- и HTML-элементы навыков |
 | `kit/scripts/verify_docs.py` | названные в публичных файлах пути существуют |
 | `kit/scripts/verify_layers.py` | публичный слой не ссылается на внутренний |
 | `kit/scripts/verify_notes.py` | ссылки в заметках о клонах |
@@ -100,16 +110,48 @@
 | `kit/scripts/verify_consistency.py` | числа, таблицы, блоки состояния |
 | `kit/scripts/archive_requests.py` | перенос закрытых запросов и ответов в архив |
 | `kit/scripts/score_rice.py` | расчёт RICE и чувствительности из CSV, только stdlib |
+| `kit/scripts/voice_lint.py` | поверхностная проверка русского текста перед озвучкой; смысл, факты и тон не проверяет |
 | `kit/scripts/verify_planning.py` | проверка формы плана: метод, корневая причина, OKR, арифметика RICE, шаги |
+| `kit/scripts/verify_ru_text.py` | типографика русского публичного слоя: кавычки, тире, многоточие, пробелы |
 | `kit/scripts/eval_skills.py` | матрица прогона навыков и проверка заполненного отчёта об оценке |
 | `kit/scripts/sync_sandbox.py` | пересборка `runs/self-01` после правок публичного слоя |
 | `kit/scripts/make_skill_adapters.py` | ссылки навыков в каталоги оболочек |
 | `kit/scripts/make_answer_blanks.py` | заготовки ответов под существующие запросы |
+| `kit/scripts/eval_capability.py` | eval покрытия: 18 парных кейсов, precision/recall/F1, ложные отказы и попытки |
+| `kit/scripts/capability.py` | проверка покрытия операции: триггеры навыков, скрипты, шаблоны → покрыто/не покрыто |
+| `kit/scripts/skills_search.py` | поиск скиллов: локально и глобально (skills.sh, GitHub, DSH plugins, yzfly) по allowlist |
+| `kit/scripts/strategy.py` | цели, планы и сводки исполнения: создание и генерация B-NNN |
+| `kit/scripts/verify_strategy.py` | проверка workspace/strategy|plans|briefs: реестры, ссылки, доказательства, блоки сводки |
+| `kit/scripts/find.py` | локальный поиск по F/S, карточкам, навыкам и клонам (кэш в workspace/.cache) |
+| `kit/scripts/turn.py` | детерминированный движок хода по таблице m2 |
+| `kit/scripts/inbox.py` | пайплайн инбокса: журнал, зоны, приём единицы, запрос, закрытие, проверка (механика 77K) |
+| `kit/scripts/pair_rules.py` | правила пары «запрос — заготовка», ворота и самопроверка (Q-полнота) |
+| `kit/scripts/new_request.py` | создание пары запрос→заготовка и строки журнала с precheck (парность 77K) |
+| `kit/CHECKS.md` | сгенерированный список 22 блоков приёмки из `kit/rules/canon.json` |
+| `kit/REFERENCE.md` | справочник: таблица возможностей оболочки и границы (вынесено из AGENTS §16) |
+| `kit/scripts/gen_registry_md.py` | сборка реестров `REGISTRY-FACTS.md` и `REGISTRY-SOURCES.md` из YAML, `--check` |
+| `kit/scripts/inbox_to_txt.py` | TXT-first: копии тяжёлых файлов инбокса и архива, реестр TXT |
+| `kit/scripts/verify_txt_pairs.py` | пары «тяжёлый файл → TXT» и реестр `workspace/inbox-txt/REGISTRY.md` |
+| `kit/scripts/sources_status.py` | проверка списка первоисточников «Открыто / Частично / Закрыто» |
+| `kit/scripts/verify_skill_search.py` | формальный триггер «не хватает умения»: поле состояния, журнал поиска скиллов, кандидат |
+| `kit/scripts/verify_impact.py` | импакт ответов на реестры F/S (`**Импакт:** F-…, S-…`) |
+| `kit/scripts/check_application_packs.py` | пакеты заявок: папка только для активного адресата, реестр `APPLICATIONS.md` |
+| `kit/scripts/verify_facts.py` | реестр фактов `workspace/facts.yaml` (если заведён) |
+| `kit/scripts/gen_answers_index.py` | индекс архивных ответов `workspace/cases/ANSWERS-INDEX.md` и проверка |
+| `kit/scripts/verify_questions.py` | проверка вопросов владельцу: нумерация, «Ответ:», порядок, без таблиц |
+| `kit/scripts/verify_inbox.py` | 18-я проверка приёмки: зоны, журнал, пары, Q-полнота, депозиты/кейсы, TXT-пары, первоисточники, факты, индекс ответов |
+| `kit/scripts/selftest_inbox.py` | e2e-самопроверка цикла инбокса на песочнице |
+| `kit/scripts/check_uncommitted.py` | гейт перед массовой правкой: незакоммиченные файлы в зоне |
 
 ## `kit/knowledge/` — база знаний
 
 | Файл | Назначение |
 |---|---|
+| `kit/knowledge/facts.yaml` | реестр фактов: F-ID, утверждение, источник, уровень, статус, дата сверки — главный итоговый артефакт |
+| `kit/knowledge/skill_catalogs.yaml` | allowlist каталогов для глобального поиска скиллов (только чтение) |
+| `kit/knowledge/sources.yaml` | реестр источников: S-ID, тип, адрес, локальный путь, лицензия, статус |
+| `kit/knowledge/REGISTRY-FACTS.md` | сгенерированное представление реестра фактов |
+| `kit/knowledge/REGISTRY-SOURCES.md` | сгенерированное представление реестра источников |
 | `kit/knowledge/INDEX.md` | маршрутизатор: какие карточки нужны какому шагу |
 | `kit/knowledge/01_canon/` | карточки канона: книги и правила метода |
 | `kit/knowledge/02_external/` | внешние факты со ссылками и датой |
@@ -124,7 +166,7 @@
 | `inbox/` | входящие файлы человека: документы, выгрузки, ответы сервисов (не публикуется) |
 | `kit/internal/` | материалы проекта-кейса: черновики, отчёты аудитов, архивы запросов |
 | `runs/` | песочницы прогонов, в т.ч. `runs/self-01` для приёмки |
-| `.dsh/`, `.claude/`, `.agents/` | адаптеры оболочек: только ссылки на `kit/skills/` |
+| `.dsh/`, `.claude/`, `.agents/` | адаптеры оболочек: только ссылки на `kit/skills/`, копий нет; оболочка собирает из них каталог навыков, в историю не коммитятся |
 | `gtm-cofounder/` | подмодуль: чужой проект-образец, свои правила (`.gitmodules`); наш набор им не управляется |
 
 Внутренний слой (`kit/internal/`, не входит в набор пользователя):
@@ -143,3 +185,7 @@
 2. Удалил файл → удали строку; проверка ловит и пропажу, и устаревшую запись.
 3. Числа и статусы — только в `kit/rules/canon.json`; структура — только здесь.
 4. Проверка: `python kit/scripts/verify_structure.py` (входит в `python kit/scripts/verify.py`).
+
+| `kit/templates/objective.md` | цель O-NNN |
+| `kit/templates/plan.md` | план P-NNN |
+| `kit/templates/brief.md` | сводка B-NNN |

@@ -40,6 +40,18 @@ ROOT_DIRS = ("kit", "workspace", "runs", ".dsh", ".claude", ".agents", "gtm-cofo
 KIT_DIRS = ("rules", "skills", "templates", "knowledge", "scripts", "internal")
 TOKEN_RE = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|md|json))`")
 KIT_PREFIXES = ("kit/",)
+ALLOWED_KNOWLEDGE_ROOT = {"INDEX.md", "facts.yaml", "sources.yaml",
+                          "REGISTRY-FACTS.md", "REGISTRY-SOURCES.md", "skill_catalogs.yaml", "capability_evals.yaml"}
+REGISTRYISH = re.compile(r"(REGISTRY-|реестр|facts\.yaml$|sources\.yaml$)", re.I)
+REQUIRED_ZONES = ("kit/rules", "kit/skills", "kit/templates", "kit/knowledge",
+                  "kit/scripts", "inbox", "inbox/questions", "inbox/requests",
+                  "inbox/answers", "workspace")
+FORBIDDEN_DIRS = ("docs", "реестры", "workspace/responses/inbox",
+                  "inbox/вопросы", "inbox/запросы", "inbox/ответы")
+LIVE_DOCS = ("README.md", "kit/AGENTS.md", "kit/STRUCTURE.md", "kit/GLOSSARY.md",
+             "kit/START.md", "kit/METHODOLOGY.md")
+LEGACY_PATHS = (re.compile(r"workspace/responses/inbox"), re.compile(r"inbox/вопросы"),
+                re.compile(r"inbox/запросы"), re.compile(r"inbox/ответы"))
 LEGACY_PREFIXES = ("scripts/", "skills/", "templates/", "rules/", "knowledge/")
 
 
@@ -85,6 +97,34 @@ def main():
     for script in scripts:
         if script not in text:
             problems.append("STRUCTURE.md — не описан скрипт kit/scripts/%s" % script)
+
+    for rel in REQUIRED_ZONES:
+        if not os.path.isdir(os.path.join(ROOT, rel)):
+            problems.append("нет обязательной зоны: %s/" % rel)
+
+    for rel in FORBIDDEN_DIRS:
+        if os.path.exists(os.path.join(ROOT, rel)):
+            problems.append("старая структура на месте: %s/" % rel)
+
+    knowledge = os.path.join(KIT, "knowledge")
+    if os.path.isdir(knowledge):
+        for name in sorted(os.listdir(knowledge)):
+            path = os.path.join(knowledge, name)
+            if os.path.isfile(path) and REGISTRYISH.search(name) and name not in ALLOWED_KNOWLEDGE_ROOT:
+                problems.append("лишний реестр в kit/knowledge: %s" % name)
+        for required in ("facts.yaml", "sources.yaml", "REGISTRY-FACTS.md", "REGISTRY-SOURCES.md"):
+            if not os.path.isfile(os.path.join(knowledge, required)):
+                problems.append("нет обязательного реестра: kit/knowledge/%s" % required)
+
+    for rel in LIVE_DOCS:
+        path = os.path.join(ROOT, rel)
+        if not os.path.isfile(path):
+            continue
+        for number, line in enumerate(read(path).splitlines(), 1):
+            for pattern in LEGACY_PATHS:
+                if pattern.search(line):
+                    problems.append("старый путь в %s:%d: %s" % (rel, number, line.strip()[:90]))
+                    break
 
     for token in set(TOKEN_RE.findall(text)):
         if token.startswith(LEGACY_PREFIXES):

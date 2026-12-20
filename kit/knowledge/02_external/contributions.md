@@ -2,8 +2,8 @@
 id: ext-contributions
 type: registry
 evidence_level: [внешнее]
-source_url: "разборы внешних репозиториев и ответы внешних исследователей, 18.10–01.11.2026"
-date_verified: 2026-11-01
+source_url: "разборы внешних репозиториев и ответы внешних исследователей, 18.10–20.12.2026"
+date_verified: 2026-12-20
 used_in_skills: []
 freshness_ttl: forever
 ---
@@ -37,6 +37,11 @@ freshness_ttl: forever
 | `promptfoo/promptfoo`, `EleutherAI/lm-evaluation-harness` | случай = вход + ожидание + признак; результат файлом; базовая линия | `kit/templates/skill-eval.md`, `kit/scripts/eval_skills.py` |
 | `danielmiessler/fabric` | проверка фальсифицируемости, «подмена определения / сдвиг критерия», симметрия «за/против» | `kit/skills/m6-prompt-audit` |
 | `ata-akhunzhanov/hypolab`, `eltntawy/idea-discovery-playbook` | слой риска, «кто не клиент», заморозка критерия, порог провала | `kit/skills/01-field-filter`, `kit/skills/02-hadi-hypothesis` |
+| `talkstream/ru-text` (MIT) | типографика русского текста, канцелярит через глагол, оценка 0–10 по пяти измерениям, правило «чужие слова остаются чужими» | `kit/knowledge/03_practices/russian_text.md`, `kit/scripts/verify_ru_text.py` |
+| `smixs/humanizer-ru` (MIT) | маркеры машинного текста: негативный параллелизм, двоеточия-подводки, рубленые фрагменты; конфликт запрета длинного тире зафиксирован и не взят | `kit/knowledge/03_practices/russian_text.md`, `kit/scripts/verify_ru_text.py` |
+| `beaverbeard/chukovsky`, `beaverbeard/rozental`, `artgas1/infostyle-skill` (MIT) | порядок «смысл → структура → слова», precision > recall, «спорное — на решение автора», конкретика вместо оценки | `kit/knowledge/03_practices/russian_text.md` |
+| `N1arko/redaktura-skills` (CC BY 4.0, авторы — Людмила Сарычева, Никита Архипов, gladlax.ru) | форма редполитики проекта: шесть блоков от читателя до примеров голоса | `kit/templates/redpolicy.md`, `kit/knowledge/03_practices/russian_text.md` |
+| `danyuchn/asd-ste100-skill` (MIT) | принципы управляемой речи для агента: одна мысль на предложение, ясный деятель, простые времена, сохранение модальности и границ; русская адаптация и линтер написаны свои, официальный словарь ASD-STE100 не переносился | `kit/skills/m8-plain-russian-voice`, системный промпт голосового помощника |
 
 ## Чего здесь нет
 

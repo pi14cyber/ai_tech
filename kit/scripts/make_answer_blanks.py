@@ -140,7 +140,7 @@ def main():
         category_match = CATEGORY_RE.search(text)
         category = category_match.group(1) if category_match else "быстрая"
         mode = ("короткий объём, один канал" if category == "быстрая"
-                else "полный объём, два и более канала")
+                else "полный объём, один канал")
         content = BLANK_BODY.format(
             title=title_of(text),
             name=base,

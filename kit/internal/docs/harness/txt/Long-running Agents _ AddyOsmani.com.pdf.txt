@@ -1,0 +1,84 @@
+---
+source: inbox/Long-running Agents _ AddyOsmani.com.pdf
+converted: 2026-12-14
+mode: pdf: PyMuPDF
+---
+
+Home
+GitHub
+Press
+Biography
+Built
+LinkedIn
+Twitter
+Newsletter
+Blog
+Long-running Agents
+A P R I L 2 8 , 2 0 2 6
+A long-running AI agent can keep making progress over hours, days, or weeks. It can do this across
+many context windows and sandboxes, recover from failure, leave structured artifacts behind, and
+resume where it left off.
+For two years the dominant image of an “AI agent” has been a chat window with a clever loop in it.
+You type a goal, the agent calls some tools, you watch tokens stream by, you stop watching when the
+work runs out of patience or the context window fills up. That paradigm got us a long way, but it has a
+ceiling. The model forgets. It declares “task complete” when it isn’t. It re-introduces a bug it fixed nine
+turns ago. The whole thing is structured around a single sitting.
+Long-running AI agents
+Long-running agents are what comes next. The idea is easy to state: an agent that keeps making
+forward progress on a goal across many sessions and many sandboxes, possibly many days or
+weeks, while leaving the workspace clean enough that the next session can pick up where the last
+one left off. The engineering is harder. You have to solve for persistence, recovery, and verification in
+a way that doesn’t just paper over the cracks. You have to build a state layer that lives outside the
+model’s context window, and you have to design the handoff between sessions so the agent doesn’t
+lose its mind when it wakes up and finds itself in a different sandbox with a different context window.
+This post is my attempt to lay out what’s changed, who’s pushing on it, and how an engineer can use
+long-running agents today without writing the whole thing from scratch.
+What “long-running” actually means
+“Long-running” gets used to mean at least three different things in practice, and it helps to keep them
+separate.
+Long-horizon reasoning. The agent has to plan and execute over many dependent steps. This is
+mostly a model-quality story: coherence, planning, the ability to recover from a wrong turn ten steps
+ago. METR has been tracking this with their time horizon metric, which estimates how long a task a
+frontier model can complete with 50% reliability. The headline finding is that the metric has been
+doubling roughly every seven months since 2019, and their TH1.1 update earlier this year doubled
+the count of 8-hour-plus tasks in the eval set. If that curve holds, frontier agents complete tasks at the
+day scale by 2028 and the year scale by 2034.
+Long-running execution. The agent’s process runs for hours or days. Maybe it’s a coding job, maybe
+it’s a research sweep, maybe it’s a 24/7 monitoring service. The model might be invoked thousands of
+times across the run. This is mostly a harness story, and it’s the one this post is mostly about.
+Persistent agency. The agent has an identity that outlives any single task. It accumulates memory,
+learns user preferences, and is always available. This is the Memory Bank flavor of long-running.
+In practice the three blur together. A real production agent does long-horizon reasoning inside a long-
+running execution backed by persistent agency. But the engineering problems are different in each,
+and so are the products that solve them.
+Why this matters
+There are two reasons I believe this work matters a lot right now.
+The first is a phase change in what’s economically feasible to delegate. An agent that runs for ten
+minutes can answer a question, summarize a doc, fix a small bug. An agent that runs for ten hours
+can own an entire feature, finish a migration that was on the backlog for six quarters, or do the kind of
+overnight research sweep that used to require a junior analyst. One of Anthropic’s Claude Sonnet
+announcements put concrete numbers on this last fall: 30+ hours of autonomous coding in internal
+tests, including one run that produced an 11,000-line Slack-style app. That’s already past the
+threshold where the answer to “should I delegate this?” is no longer obvious.
+The second is that persistence changes what the agent is. A stateless agent answers your question
+and disappears. A long-running one accumulates context: which competitor moved which way last
+week, which test flaked twice on Tuesday, what you usually mean by “the dashboard.” Anthropic’s
+Project Vend was the most public early demonstration of this. They had a Claude instance run an
+actual office vending business for a month, managing inventory, setting prices, talking to suppliers. It
+failed in informative ways, and the second phase ran much better, but the point wasn’t profitability.
+14.12.2026, 22:08
+Long-running Agents | AddyOsmani.com
+https://addyosmani.com/blog/long-running-agents/
+1/2
+
+The point was watching what kinds of weird coherence problems show up when an agent has to
+maintain identity across weeks instead of turns.
+Those are the same problems every team building production agents now hits.
+The three walls every long-running agent hits
+Three walls show up in basically every write-up I’ve read this year.
+Finite context. Even a 1M-token window fills. And context rot, the steady degradation of model
+performance as the window gets full, kicks in well before the hard limit. A 24-hour run is not
+14.12.2026, 22:08
+Long-running Agents | AddyOsmani.com
+https://addyosmani.com/blog/long-running-agents/
+2/2

@@ -1,23 +1,95 @@
 {
-  "version": "0.13",
+  "version": "0.24",
   "about": "Единый канон набора: единственный источник чисел, статусов и словарей. Публичные файлы и проверки сверяются с ним; расхождение — код 1. Менять правила только здесь, затем приводить файлы.",
   "checks_expected": [
-    ["Заметки по источникам", "kit/scripts/verify_harness.py"],
-    ["База знаний", "kit/scripts/verify_knowledge.py"],
-    ["Внешнее исследование", "kit/scripts/verify_research.py"],
-    ["Структура запросов", "kit/scripts/verify_requests.py"],
-    ["Состояние запросов", "kit/scripts/verify_state.py"],
-    ["Навыки: шапка и имена", "kit/scripts/verify_skills.py"],
-    ["Документация и пути", "kit/scripts/verify_docs.py"],
-    ["Разделение слоёв", "kit/scripts/verify_layers.py"],
-    ["Ссылки в заметках", "kit/scripts/verify_notes.py"],
-    ["Адаптеры навыков", "kit/scripts/verify_adapters.py"],
-    ["Числа и формы", "kit/scripts/verify_consistency.py"],
-    ["Канон: числа и статусы", "kit/scripts/verify_canon.py"],
-    ["Артефакты workspace", "kit/scripts/check_workspace.py"],
-    ["Песочница", "kit/scripts/verify_sandbox.py"],
-    ["Структура описана", "kit/scripts/verify_structure.py"],
-    ["Форма плана", "kit/scripts/verify_planning.py"]
+    [
+      "Заметки по источникам",
+      "kit/scripts/verify_harness.py"
+    ],
+    [
+      "База знаний",
+      "kit/scripts/verify_knowledge.py"
+    ],
+    [
+      "Внешнее исследование",
+      "kit/scripts/verify_research.py"
+    ],
+    [
+      "Структура запросов",
+      "kit/scripts/verify_requests.py"
+    ],
+    [
+      "Состояние запросов",
+      "kit/scripts/verify_state.py"
+    ],
+    [
+      "Навыки: шапка и имена",
+      "kit/scripts/verify_skills.py"
+    ],
+    [
+      "Документация и пути",
+      "kit/scripts/verify_docs.py"
+    ],
+    [
+      "Разделение слоёв",
+      "kit/scripts/verify_layers.py"
+    ],
+    [
+      "Ссылки в заметках",
+      "kit/scripts/verify_notes.py"
+    ],
+    [
+      "Адаптеры навыков",
+      "kit/scripts/verify_adapters.py"
+    ],
+    [
+      "Числа и формы",
+      "kit/scripts/verify_consistency.py"
+    ],
+    [
+      "Канон: числа и статусы",
+      "kit/scripts/verify_canon.py"
+    ],
+    [
+      "Артефакты workspace",
+      "kit/scripts/check_workspace.py"
+    ],
+    [
+      "Песочница",
+      "kit/scripts/verify_sandbox.py"
+    ],
+    [
+      "Структура описана",
+      "kit/scripts/verify_structure.py"
+    ],
+    [
+      "Форма плана",
+      "kit/scripts/verify_planning.py"
+    ],
+    [
+      "Текст: типографика",
+      "kit/scripts/verify_ru_text.py"
+    ],
+    [
+      "Инбокс: зоны, журнал, пары, выезды",
+      "kit/scripts/verify_inbox.py"
+    ],
+    [
+      "Цикл: e2e инбокса",
+      "kit/scripts/selftest_inbox.py"
+    ],
+    [
+      "Правила пары: selftest",
+      "kit/scripts/pair_rules.py"
+    ],
+    [
+      "Вопросы владельцу",
+      "kit/scripts/verify_questions.py"
+    ],
+    [
+      "Стратегия: цели, планы, сводки",
+      "kit/scripts/verify_strategy.py"
+    ]
   ],
   "limits_patterns": {
     "questions_first_session": "пять вопросов|5 вопросов|5 в первой",
@@ -36,9 +108,9 @@
     "list_people_max": "пятьдесят|50"
   },
   "counts": {
-    "skills": 20,
-    "templates": 30,
-    "checks": 16,
+    "skills": 22,
+    "templates": 37,
+    "checks": 22,
     "stop_conditions": 6
   },
   "escalation": {
@@ -48,7 +120,27 @@
     "unknowns_without_source": 3,
     "unresolved_hours": 72
   },
-  "limits_required": ["questions_first_session", "questions_later", "questions_per_packet", "short_request_min", "short_request_max", "full_request_max", "answer_words_short", "answer_words_full", "timebox_hours", "reworks", "message_words", "touches_per_week", "silence_hours", "contacts_per_sprint", "measure_days", "cycle_weeks", "question_length", "list_people_min", "list_people_max"],
+  "limits_required": [
+    "questions_first_session",
+    "questions_later",
+    "questions_per_packet",
+    "short_request_min",
+    "short_request_max",
+    "full_request_max",
+    "answer_words_short",
+    "answer_words_full",
+    "timebox_hours",
+    "reworks",
+    "message_words",
+    "touches_per_week",
+    "silence_hours",
+    "contacts_per_sprint",
+    "measure_days",
+    "cycle_weeks",
+    "question_length",
+    "list_people_min",
+    "list_people_max"
+  ],
   "limits": {
     "questions_first_session": 5,
     "questions_later": 3,
@@ -71,16 +163,60 @@
     "list_people_max": 50
   },
   "statuses": {
-    "outcomes": ["прошло", "не прошло", "заблокировано", "не запускалось"],
-    "artifact": ["черновик", "показан человеку", "есть обязательство"],
-    "check": ["настроено", "собрано", "проверено"],
-    "obligation": ["открыто", "ждёт", "просрочено", "нужна проверка"],
-    "finding": ["найдено", "предложено", "внедрено", "отклонено", "проверено"],
-    "judge": ["показывать", "не показывать"],
-    "evidence_classes": ["A", "B", "C", "D"],
-    "verdicts": ["BUILD", "BUILD AS EXPERIMENT", "RUN N"],
-    "assumption": ["UNTESTED", "WEAKENED", "SUPPORTED", "KILLED"],
-    "contour": ["внешний", "внутренний"]
+    "outcomes": [
+      "прошло",
+      "не прошло",
+      "заблокировано",
+      "не запускалось"
+    ],
+    "artifact": [
+      "черновик",
+      "показан человеку",
+      "есть обязательство"
+    ],
+    "check": [
+      "настроено",
+      "собрано",
+      "проверено"
+    ],
+    "obligation": [
+      "открыто",
+      "ждёт",
+      "просрочено",
+      "нужна проверка"
+    ],
+    "finding": [
+      "найдено",
+      "предложено",
+      "внедрено",
+      "отклонено",
+      "проверено"
+    ],
+    "judge": [
+      "показывать",
+      "не показывать"
+    ],
+    "evidence_classes": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "verdicts": [
+      "BUILD",
+      "BUILD AS EXPERIMENT",
+      "RUN N"
+    ],
+    "assumption": [
+      "UNTESTED",
+      "WEAKENED",
+      "SUPPORTED",
+      "KILLED"
+    ],
+    "contour": [
+      "внешний",
+      "внутренний"
+    ]
   },
   "limits_values": {
     "questions_first_session": "(?:первая сессия|первой сессии|в первой)[^\\n]{0,30}?(?P<num>NUM)[ \\t]+вопрос",
@@ -91,33 +227,120 @@
     "silence_hours": "(?P<num>NUM)[ \\t]+час\\w*"
   },
   "limits_where": {
-    "questions_first_session": ["kit/AGENTS.md", "kit/START.md", "kit/METHODOLOGY.md", "kit/skills/00-onboarding-interview/SKILL.md", "kit/templates/state.md"],
-    "questions_later": ["kit/AGENTS.md", "kit/START.md", "kit/METHODOLOGY.md", "kit/skills/00-onboarding-interview/SKILL.md", "kit/templates/state.md"],
-    "questions_per_packet": ["kit/AGENTS.md", "kit/skills/03-prevalidation/SKILL.md"],
-    "short_request_min": ["kit/AGENTS.md"],
-    "short_request_max": ["kit/AGENTS.md"],
-    "full_request_max": ["kit/AGENTS.md"],
-    "answer_words_full": ["kit/AGENTS.md"],
-    "answer_words_short": ["kit/skills/03-prevalidation/SKILL.md"],
-    "timebox_hours": ["kit/AGENTS.md", "kit/skills/04-mvp-artifact/SKILL.md", "kit/templates/artifact.md", "kit/GLOSSARY.md", "kit/METHODOLOGY.md"],
-    "reworks": ["kit/AGENTS.md", "kit/skills/04-mvp-artifact/SKILL.md", "kit/templates/artifact.md", "kit/GLOSSARY.md", "kit/METHODOLOGY.md"],
-    "message_words": ["kit/skills/04-mvp-artifact/SKILL.md"],
-    "touches_per_week": ["kit/skills/06-access/SKILL.md", "kit/templates/access-log.md"],
-    "silence_hours": ["kit/skills/06-access/SKILL.md", "kit/templates/access-log.md"],
-    "contacts_per_sprint": ["kit/skills/06-access/SKILL.md"],
-    "measure_days": ["kit/skills/00b-telemetry-setup/SKILL.md"],
-    "cycle_weeks": ["kit/skills/02-hadi-hypothesis/SKILL.md", "kit/templates/hadi-tracker.md"],
-    "question_length": ["kit/AGENTS.md"],
-    "list_people_min": ["kit/skills/06-access/SKILL.md"],
-    "list_people_max": ["kit/skills/06-access/SKILL.md"]
+    "questions_first_session": [
+      "kit/AGENTS.md",
+      "kit/START.md",
+      "kit/METHODOLOGY.md",
+      "kit/skills/00-onboarding-interview/SKILL.md",
+      "kit/templates/state.md"
+    ],
+    "questions_later": [
+      "kit/AGENTS.md",
+      "kit/START.md",
+      "kit/METHODOLOGY.md",
+      "kit/skills/00-onboarding-interview/SKILL.md",
+      "kit/templates/state.md"
+    ],
+    "questions_per_packet": [
+      "kit/AGENTS.md",
+      "kit/skills/03-prevalidation/SKILL.md"
+    ],
+    "short_request_min": [
+      "kit/AGENTS.md"
+    ],
+    "short_request_max": [
+      "kit/AGENTS.md"
+    ],
+    "full_request_max": [
+      "kit/AGENTS.md"
+    ],
+    "answer_words_full": [
+      "kit/AGENTS.md"
+    ],
+    "answer_words_short": [
+      "kit/skills/03-prevalidation/SKILL.md"
+    ],
+    "timebox_hours": [
+      "kit/AGENTS.md",
+      "kit/skills/04-mvp-artifact/SKILL.md",
+      "kit/templates/artifact.md",
+      "kit/GLOSSARY.md",
+      "kit/METHODOLOGY.md"
+    ],
+    "reworks": [
+      "kit/AGENTS.md",
+      "kit/skills/04-mvp-artifact/SKILL.md",
+      "kit/templates/artifact.md",
+      "kit/GLOSSARY.md",
+      "kit/METHODOLOGY.md"
+    ],
+    "message_words": [
+      "kit/skills/04-mvp-artifact/SKILL.md"
+    ],
+    "touches_per_week": [
+      "kit/skills/06-access/SKILL.md",
+      "kit/templates/access-log.md"
+    ],
+    "silence_hours": [
+      "kit/skills/06-access/SKILL.md",
+      "kit/templates/access-log.md"
+    ],
+    "contacts_per_sprint": [
+      "kit/skills/06-access/SKILL.md"
+    ],
+    "measure_days": [
+      "kit/skills/00b-telemetry-setup/SKILL.md"
+    ],
+    "cycle_weeks": [
+      "kit/skills/02-hadi-hypothesis/SKILL.md",
+      "kit/templates/hadi-tracker.md"
+    ],
+    "question_length": [
+      "kit/AGENTS.md"
+    ],
+    "list_people_min": [
+      "kit/skills/06-access/SKILL.md"
+    ],
+    "list_people_max": [
+      "kit/skills/06-access/SKILL.md"
+    ]
   },
   "banned": {
-    "outcome_synonyms": ["провалилось", "неудачно"],
-    "old_stop_counts": ["любое из четырёх", "любое из пяти", "из четырёх ниже"],
-    "false_stop_words": ["условий выхода четыре", "стоп-условий четыре", "четыре стоп-условия", "условий выхода пять", "пять стоп-условий"],
-    "prefilled_human": ["Кто решил: человек", "Показывать / не показывать", "вписывает человек: файлы"],
-    "false_sixteen": ["встреча с датой, интро", "назначенная встреча, интро", "время, репутация, деньги, встреча", "обязательства: время", "обязательство — время", "потраченное им время — 16"],
-    "exception_rules": ["кроме срочных", "за исключением", "кроме случаев", "если очень надо"]
+    "outcome_synonyms": [
+      "провалилось",
+      "неудачно"
+    ],
+    "old_stop_counts": [
+      "любое из четырёх",
+      "любое из пяти",
+      "из четырёх ниже"
+    ],
+    "false_stop_words": [
+      "условий выхода четыре",
+      "стоп-условий четыре",
+      "четыре стоп-условия",
+      "условий выхода пять",
+      "пять стоп-условий"
+    ],
+    "prefilled_human": [
+      "Кто решил: человек",
+      "Показывать / не показывать",
+      "вписывает человек: файлы"
+    ],
+    "false_sixteen": [
+      "встреча с датой, интро",
+      "назначенная встреча, интро",
+      "время, репутация, деньги, встреча",
+      "обязательства: время",
+      "обязательство — время",
+      "потраченное им время — 16"
+    ],
+    "exception_rules": [
+      "кроме срочных",
+      "за исключением",
+      "кроме случаев",
+      "если очень надо"
+    ]
   },
   "canon_rules": {
     "research": "Сеть — только через человека и реестр источников",
@@ -132,23 +355,184 @@
     "version": "Версия результата — одна строка в одном файле"
   },
   "required": {
-    "kit/skills/INDEX.md": ["state.md", "m2-work-router"],
-    "kit/templates/request-short.md": ["Пакет", "Внешний сервис", "Исполнитель запроса", "Задача запроса", "Без кода", "Заготовка ответа"],
-    "kit/templates/request-full.md": ["Пакет", "Внешний сервис", "Исполнитель запроса", "Задача запроса", "Без кода", "Заготовка ответа"],
-    "kit/templates/response-short.md": ["Источники", "Алгоритм словами", "Код не принимается", "Белые пятна", "Статус обработки"],
-    "kit/templates/response-full.md": ["Источники", "Алгоритм словами", "Код не принимается", "Расхождение каналов", "Статус обработки"],
-    "kit/templates/prevalidation-report.md": ["Исход ворот", "Пакет"],
-    "kit/templates/state.md": ["Исход ворот", "Решение судьи", "Версия результата", "Задано вопросов", "Режим", "Контур", "Номер сессии", "Готов к показу", "Решение человека", "Подписал человек", "Внешняя проверка", "Раундов без прогресса", "Запрос составлен"],
-    "kit/templates/decisions.md": ["Цитата решения", "Канал", "Когда"],
-    "kit/templates/interview.md": ["Собеседник", "Проверяемое допущение"],
-    "kit/templates/artifact.md": ["Версия", "Исход проверки", "Текст сообщения", "Кто собрал"],
-    "kit/templates/judge-report.md": ["Решение судьи", "Версия результата", "Кто проверял", "Итог проверок"],
-    "kit/templates/audit-log.md": ["Кто проверил"],
-    "kit/skills/05-validation-gate/SKILL.md": ["Режим метрик", "Решение человека"],
-    "kit/skills/m2-work-router/SKILL.md": ["Решение судьи", "не запускалось"],
-    "kit/skills/03-prevalidation/SKILL.md": ["Пакет", "не запускалось"],
-    "kit/skills/m3-judge/SKILL.md": ["не показывать"],
-    "kit/skills/09-audit/SKILL.md": ["A, B, C или D"],
-    "kit/skills/m4-external-check/SKILL.md": ["Внешняя проверка", "Запрос составлен"]
+    "kit/ONTOLOGY.md": [
+      "## 1. Две оси: что проверяется и что делает гейт",
+      "## 2. Артефакты и записи (Entity)",
+      "## 3. Роли и субъекты",
+      "## 4. Процессы и переходы (Activity)",
+      "## 7. Что не автоматизируется",
+      "## 8. Как менять онтологию"
+    ],
+    "kit/HARNESS-MAP.md": [
+      "## 1. На какой теории основана карта",
+      "## 2. Два слоя ответственности",
+      "## 3. Семь подсистем",
+      "## 5. Где мы сильнее и где отстаём"
+    ],
+    "kit/ROLES.md": [
+      "## 2. Каталог ролей",
+      "## 3. Минимальный контракт передачи роли",
+      "## 6. Что уже реализовано, а что пока декларация",
+      "## 7. Что нужно внедрить, чтобы роли были реальными"
+    ],
+    "kit/SKILLS.md": [
+      "## 2. Виды навыков и видимость",
+      "## 3. Контракт файла и разбор",
+      "## 4. Разработка навыка: от сигнала до выпуска",
+      "## 5. Доверие к внешним навыкам"
+    ],
+    "kit/METHODOLOGIST.md": [
+      "## 1. Границы роли",
+      "## 2. Пайплайн",
+      "## 3. Неприкосновенный пользовательский контракт",
+      "## 4. Что считается улучшением",
+      "## 5. Инструменты и сигналы актуальности"
+    ],
+    "AGENTS.md": [
+      "kit/START.md",
+      "kit/AGENTS.md",
+      "workspace/state.md",
+      "kit/internal/"
+    ],
+    "kit/AGENTS.md": [
+      "## 16. Оболочка",
+      "Возможности оболочки — усилители",
+      "Цель агента",
+      "отказ песочницы не обходится",
+      "Кандидаты в навыки"
+    ],
+    "kit/START.md": [
+      "Оболочка: что агент делает сам",
+      "режим планирования",
+      "карточкой файла"
+    ],
+    "README.md": [
+      "Что агент умеет, кроме разговора",
+      "режим планирования",
+      "/plan",
+      "/goal",
+      "/compact",
+      ".dsh/"
+    ],
+    "kit/GLOSSARY.md": [
+      "Цель агента",
+      "Каталог навыков",
+      "Адаптер навыка",
+      "Песочница и разрешения"
+    ],
+    "kit/skills/INDEX.md": [
+      "state.md",
+      "m2-work-router"
+    ],
+    "kit/templates/redpolicy.md": [
+      "Проект и читатель",
+      "Площадки и форматы",
+      "Регистр и тон",
+      "Словарь",
+      "Фактура",
+      "Проверка текста"
+    ],
+    "kit/templates/skill-candidate.md": [
+      "Сигнал",
+      "Повторяемость и покрытие",
+      "Решение о форме",
+      "Что дальше",
+      "Глобальный поиск скиллов"
+    ],
+    "kit/templates/request-short.md": [
+      "Пакет",
+      "Внешний сервис",
+      "Исполнитель запроса",
+      "Задача запроса",
+      "Без кода",
+      "Заготовка ответа"
+    ],
+    "kit/templates/request-full.md": [
+      "Пакет",
+      "Внешний сервис",
+      "Исполнитель запроса",
+      "Задача запроса",
+      "Без кода",
+      "Заготовка ответа"
+    ],
+    "kit/templates/response-short.md": [
+      "Источники",
+      "Алгоритм словами",
+      "Код не принимается",
+      "Белые пятна",
+      "Статус обработки"
+    ],
+    "kit/templates/response-full.md": [
+      "Источники",
+      "Алгоритм словами",
+      "Код не принимается",
+      "Расхождение с повторным проходом",
+      "Статус обработки"
+    ],
+    "kit/templates/prevalidation-report.md": [
+      "Исход ворот",
+      "Пакет"
+    ],
+    "kit/templates/state.md": [
+      "Исход ворот",
+      "Решение судьи",
+      "Версия результата",
+      "Задано вопросов",
+      "Режим",
+      "Контур",
+      "Номер сессии",
+      "Готов к показу",
+      "Решение человека",
+      "Подписал человек",
+      "Внешняя проверка",
+      "Раундов без прогресса",
+      "Запрос составлен"
+    ],
+    "kit/templates/decisions.md": [
+      "Цитата решения",
+      "Канал",
+      "Когда"
+    ],
+    "kit/templates/interview.md": [
+      "Собеседник",
+      "Проверяемое допущение"
+    ],
+    "kit/templates/artifact.md": [
+      "Версия",
+      "Исход проверки",
+      "Текст сообщения",
+      "Кто собрал"
+    ],
+    "kit/templates/judge-report.md": [
+      "Решение судьи",
+      "Версия результата",
+      "Кто проверял",
+      "Итог проверок"
+    ],
+    "kit/templates/audit-log.md": [
+      "Кто проверил"
+    ],
+    "kit/skills/05-validation-gate/SKILL.md": [
+      "Режим метрик",
+      "Решение человека"
+    ],
+    "kit/skills/m2-work-router/SKILL.md": [
+      "Решение судьи",
+      "не запускалось"
+    ],
+    "kit/skills/03-prevalidation/SKILL.md": [
+      "Пакет",
+      "не запускалось"
+    ],
+    "kit/skills/m3-judge/SKILL.md": [
+      "не показывать"
+    ],
+    "kit/skills/09-audit/SKILL.md": [
+      "A, B, C или D"
+    ],
+    "kit/skills/m4-external-check/SKILL.md": [
+      "Внешняя проверка",
+      "Запрос составлен"
+    ]
   }
 }

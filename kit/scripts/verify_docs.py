@@ -38,7 +38,7 @@ except Exception:
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 ROOT = os.path.dirname(KIT)
-TARGETS = ["kit/AGENTS.md", "kit/METHODOLOGY.md", "README.md", "kit/START.md",
+TARGETS = ["AGENTS.md", "kit/AGENTS.md", "kit/METHODOLOGY.md", "README.md", "kit/START.md",
            "kit/GLOSSARY.md", "kit/skills/INDEX.md", "kit/templates/README.md"]
 SKIP_PREFIXES = ("workspace/", "inbox/", "internal/", "kit/internal/", "http", "mailto:")
 TOKEN_RE = re.compile(r"`([^`\n]+)`")

@@ -9,7 +9,7 @@
 Раскладка v3.0: машинная часть набора живёт в `kit/`, в корне — только вход для
 человека (`README.md`, `LICENSE`) и зоны данных (`workspace/`, `inbox/`, `runs/`).
 Поэтому копирует скрипт `kit/` целиком (без `kit/internal/` — внутренняя кухня
-проекта в набор пользователя не входит) и корневые `README.md`, `LICENSE`.
+проекта в набор пользователя не входит) и корневые `README.md`, `AGENTS.md`, `LICENSE`.
 
 Служебное (`__pycache__`, `_selftest*`, `.pyc`) не копируется. Старая раскладка
 в песочнице (`AGENTS.md`, `skills/` и прочее в корне копии) удаляется: двух
@@ -36,8 +36,8 @@ RUN = os.path.join(ROOT, "runs", "self-01")
 KIT_DIRS = ("rules", "skills", "templates", "knowledge", "scripts")
 KIT_FILES = ("AGENTS.md", "START.md", "GLOSSARY.md", "METHODOLOGY.md",
              "CHANGELOG.md", "STRUCTURE.md")
-ROOT_FILES = ("README.md", "LICENSE")
-OLD_ROOT_ENTRIES = ("AGENTS.md", "START.md", "GLOSSARY.md", "METHODOLOGY.md",
+ROOT_FILES = ("README.md", "LICENSE", "AGENTS.md")
+OLD_ROOT_ENTRIES = ("START.md", "GLOSSARY.md", "METHODOLOGY.md",
                     "CHANGELOG.md", "STRUCTURE.md", "rules", "skills", "templates",
                     "knowledge", "scripts", ".dsh", ".claude", ".agents")
 SKIP = ("__pycache__", "_selftest", ".pyc")
@@ -81,7 +81,7 @@ def main():
         src = os.path.join(ROOT, name)
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(RUN, name))
-    print("ИТОГ: 0 — песочница синхронизирована: kit/ (без internal) + README.md, LICENSE")
+    print("ИТОГ: 0 — песочница синхронизирована: kit/ (без internal) + README.md, AGENTS.md, LICENSE")
     return 0
 
 

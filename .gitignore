@@ -23,6 +23,10 @@ kit/internal/draft/**/tmp-*/
 kit/internal/draft/_selftest*/
 kit/scripts/_selftest*/
 
+# Локальная база голосового оператора и служебные индексы, собранные вне workspace
+kit/voice-operator/
+kit/workspace/
+
 # Служебное
 .DS_Store
 *.log

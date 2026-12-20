@@ -1,0 +1,454 @@
+# Реестр фактов: главный итоговый артефакт базы знаний.
+# Один факт = одно проверяемое утверждение, сжатое до строки, со ссылкой на источник S-ID.
+# level: база | внешнее | рынок | допущение; status: подтверждён | частично | открыт | опровергнут
+# verified: дата, когда факт сверен с источником; tags: для поиска и сжатия контекста.
+
+facts:
+  - id: F-001
+    claim: "Агент = модель + харнесс; харнесс — рантайм вокруг модели (цикл, инструменты, контекст, безопасность, оркестрация, расширения)."
+    source: S-001
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [harness, определение]
+  - id: F-002
+    claim: "Исследование 11 продакшен-харнессов: 7 канонических подсистем, 13 наблюдений, 29 паттернов, 18 рекомендаций."
+    source: S-001
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [harness, наука]
+  - id: F-003
+    claim: "0 из 11 харнессов не импортируют универсальный агентный фреймворк (LangChain/LangGraph/AutoGen и др.)."
+    source: S-001
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [harness, архитектура]
+  - id: F-004
+    claim: "0 из 11 не используют векторные эмбеддинги для поиска кода; вместо этого ripgrep, tree-sitter, glob, обход Markdown-контекста."
+    source: S-001
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [harness, память]
+  - id: F-005
+    claim: "SKILL.md обгоняет MCP по внедрению: 9 из 11 против 8 из 11 систем."
+    source: S-001
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [скиллы, MCP]
+  - id: F-006
+    claim: "При более 15 инструментах нужен deferred loading: у Claude Code это экономит около 40% стартового промпта."
+    source: S-001
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [инструменты, контекст]
+  - id: F-007
+    claim: "Минимальный жизнеспособный харнесс — около 90 строк: линейный цикл, 4 инструмента, Markdown-контекст, компакция."
+    source: S-001
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [harness, минимализм]
+  - id: F-008
+    claim: "OpenAI: продукт с 0 строк ручного кода, около 1 млн строк за 5 месяцев, примерно 1/10 обычного времени, ~1500 PR, 3→7 инженеров."
+    source: S-002
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [openai, цифры]
+  - id: F-009
+    claim: "OpenAI: «Humans steer. Agents execute»; задача инженера — среды, намерения и контуры обратной связи."
+    source: S-002
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [openai, роль]
+  - id: F-010
+    claim: "Anthropic для долгих агентов: initializer-агент + coding-агент + структурированные артефакты между сессиями."
+    source: S-003
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-14
+    tags: [долгие-задачи, anthropic]
+  - id: F-011
+    claim: "Anthropic: генератор и оценщик разделены, критерии оценки вводятся до оценки; архитектура planner/generator/evaluator."
+    source: S-004
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-14
+    tags: [оценка, anthropic]
+  - id: F-012
+    claim: "Курс learn-harness-engineering: пять подсистем — instructions, state, verification, scope, session lifecycle."
+    source: S-012
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-14
+    tags: [обучение, подсистемы]
+  - id: F-013
+    claim: "У wquguru/harness-books нет файла лицензии: только чтение, формулировки не переносятся."
+    source: S-014
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [лицензия, ограничение]
+  - id: F-014
+    claim: "Picrew/awesome-agent-harness: 375 записей, 341 GitHub-репозиторий, 9 категорий (на 2026-10-08)."
+    source: S-015
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [каталог]
+  - id: F-015
+    claim: "anthropics/cwc-long-running-agents: контракты default-FAIL и оценивающий субагент со свежим контекстом."
+    source: S-016
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [антропик, оценка]
+  - id: F-016
+    claim: "DeepSeek Harness построен как everything-is-plugin на Cordis; в своём каталоге скиллов 23 эталонных навыка."
+    source: S-017
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [dsh, плагины, скиллы]
+  - id: F-017
+    claim: "agentskills: спецификация SKILL.md, scripts/ и references/, прогрессивное раскрытие контекста."
+    source: S-018
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [скиллы, спецификация]
+  - id: F-018
+    claim: "В github/awesome-copilot есть готовый SKILL.md harness-engineering (фиксация ошибок в правилах, регрессионные тесты, проверка дрейфа)."
+    source: S-019
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [скиллы, практики]
+  - id: F-019
+    claim: "Marmelab: смена харнесса при той же модели поднимает успешность с 68% до 88%."
+    source: S-020
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [цифры, не-проверено]
+  - id: F-020
+    claim: "Коллекция DAIR.AI по harness engineering содержит более 860 статей."
+    source: S-021
+    level: внешнее
+    status: открыт
+    verified: 2026-12-15
+    tags: [наука, не-проверено]
+  - id: F-021
+    claim: "Дисциплина «harness engineering» получила имя в начале 2026 года после отраслевых публикаций."
+    source: S-001
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [история, определение]
+  - id: F-022
+    claim: "Каждая новая сессия агента начинается без памяти; состояние нужно передавать файлами, а не памятью модели."
+    source: S-003
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-14
+    tags: [долгие-задачи, состояние]
+  - id: F-023
+    claim: "Context rot: большое окно не отменяет отбор контекста; качество падает при раздувании окна."
+    source: S-010
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [контекст, память]
+  - id: F-024
+    claim: "Hashimoto: шесть шагов внедрения ИИ, пятый — «инженерить харнесс»."
+    source: S-008
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-14
+    tags: [внедрение, практика]
+  - id: F-025
+    claim: "Книга «Паттерны проектирования GenAI»: 32 паттерна, новые №8 harness engineering и №19 RLM."
+    source: S-009
+    level: внешнее
+    status: частично
+    verified: 2026-12-14
+    tags: [паттерны, книга]
+  - id: F-026
+    claim: "Пять слоёв концепта ai_tech (состояние, процедуры, доказательства, контроль, адаптеры) ложатся на семь подсистем харнесса."
+    source: S-001
+    level: допущение
+    status: открыт
+    verified: 2026-12-15
+    tags: [ai_tech, концепт, интерпретация]
+  - id: F-027
+    claim: "Систематический обзор Agent Systems with Harness Engineering (Tang и др.) вышел на OpenReview и в Frontiers of Computer Science (DOI 10.1007/s11704-026-61123-6, in press)."
+    source: S-023
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [harness, наука, обзор]
+  - id: F-028
+    claim: "Стандарты Agent Skills (agentskills.io) и AGENTS.md (agents.md) задают формат описаний навыков и инструкций; Anthropic skills — эталонный репозиторий, при участии OpenAI создана Agentic AI Foundation (Linux Foundation)."
+    source: S-030
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [стандарты, скиллы]
+  - id: F-029
+    claim: "Anthropic Engineering описывает практики харнесса в Building agents with the Claude Agent SDK и Best practices for Claude Code (2025–2026)."
+    source: S-024
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [anthropic, практики]
+  - id: F-030
+    claim: "Marmelab (F. Zaninotto, 24.09.2026) — эмпирический аудит 246 организаций (расширенная выборка 391) о состоянии harness engineering."
+    source: S-020
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [цифры, обзор]
+  - id: F-031
+    claim: "Книга Ладыгина «Система, а не промпт» издана Ridero, платная (около 400 ₽ на Литрес), есть бесплатный фрагмент."
+    source: S-025
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [книга, доступ]
+  - id: F-032
+    claim: "Книга «Паттерны проектирования GenAI» (Лакшманан, Хапке): русское издание «Питер» (бумага/PDF+EPUB, платно), английский оригинал у O'Reilly/Amazon."
+    source: S-026
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [книга, доступ]
+  - id: F-033
+    claim: "The Art of Harness Engineering вышла 18.11.2026 на Leanpub ($29, PDF/EPUB без DRM); отдельный ISBN не опубликован."
+    source: S-027
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [книга, доступ]
+  - id: F-034
+    claim: "Обзор Agent Harness for LLM Agents на Preprints.org — 202604.0428 (актуальная версия v3), открытый PDF."
+    source: S-028
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [обзор, наука]
+  - id: F-035
+    claim: "Русскоязычный разбор harness-систем для самоулучшения — bnd.by/docs/ai/harness/ (Ю. Бондаренко)."
+    source: S-029
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [русский, мета-харнесс]
+  - id: F-036
+    claim: "Progressive disclosure: модель сначала видит компактный каталог (имя + описание) и явное «когда использовать / когда не использовать»; это стандарт Agent Skills и DSH."
+    source: S-030
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [capability, роутинг, скиллы]
+  - id: F-037
+    claim: "Semantic pre-LLM роутер (semantic-router, vLLM Semantic Router) использует эмбеддинги и порог уверенности с негативным классом None; без калибровки на негативных примерах ближайший класс побеждает всегда."
+    source: S-032
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [capability, роутинг, эмбеддинги]
+  - id: F-038
+    claim: "AgentAbstain выделяет 8 сценариев нехватки возможностей, различает pre-execution и runtime abstention и вводит paired accuracy (263 парных задачи в 42 песочницах)."
+    source: S-033
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [capability, отказ, метрики]
+  - id: F-039
+    claim: "Метрики роутинга: precision, recall, F1, Jaccard, exact match, nDCG@k; ошибки делят на retrieval gap и confusion gap; для воздержания применяют paired accuracy."
+    source: S-034
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [capability, метрики]
+  - id: F-040
+    claim: "На каталоге 584 инструмента (110 агентов) одношаговый LLM-роутинг теряет 16–23 п.п. качества; BM25 дешевле на нижней границе, а поиск по инструментам превосходит пакетный и иерархический LLM-роутинг."
+    source: S-034
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [capability, масштаб]
+  - id: F-041
+    claim: "Runtime-детекторы: хеширование вызовов и патчей (doom-loop), проверка изменения состояния, жёсткие лимиты шагов и стоимости; итеративное исправление с тестами обычно требует 3–4 итераций."
+    source: S-033
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [capability, детекторы, застревание]
+  - id: F-042
+    claim: "Реализации: aurelio-labs/semantic-router (MIT, эмбеддинг-роутер с None-классом), RealTapeL/SkillPilot (предварительный роутер до LLM), DSH registry (дедупликация, валидация, incomplete discovery)."
+    source: S-038
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [capability, реализации]
+  - id: F-043
+    claim: "Agentic Abstention описывает пошаговое воздержание в среде исполнения (arXiv 2606.28733)."
+    source: S-036
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [capability, отказ]
+  - id: F-044
+    claim: "dsh-goal хранит одну активную цель на сессию в ctx.goals; она переживает resume, fork и рестарт процесса, управляется /goal (create/edit/pause/resume/complete/block/clear), имеет лимит раундов и process-local activation; внутренние id и revision в UI не раскрываются."
+    source: S-039
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [harness, goal, dsh]
+  - id: F-045
+    claim: "OpenAI Cookbook: PLANS.md (ExecPlan) — живой документ плана для многочасовых задач; секции Purpose / Big Picture, Validation and Acceptance и др. подтверждены в HTML."
+    source: S-040
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [harness, план, codex]
+  - id: F-046
+    claim: "OKR-практики: JSON-схема okr_sets (borghei, okr_validator), недельные чек-ины с уверенностью Green/Yellow/Red и контр-метрика; joelparkerhenderson — примеры и шаблоны OKR."
+    source: S-041
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [цели, OKR, человек]
+  - id: F-047
+    claim: "Claude Code разделяет эфемерный внутрисессионный TodoWrite и дисковые задачи Task в каталоге ~/.claude/tasks/, переживающие сессию; сессии возобновляемы."
+    source: S-049
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [harness, задачи, claude]
+  - id: F-048
+    claim: "LangGraph хранит краткосрочную память потока через checkpointer по thread_id (снимки графа и pending writes); реестра глобальных целей человека у него нет."
+    source: S-050
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [harness, память, langgraph]
+  - id: F-049
+    claim: "OpenHands TaskToolSet сохраняет диалоги и задачи субагентов на диск с возобновлением по task_id; внутренний TaskTrackerTool на начало 2026 года не персистентен."
+    source: S-051
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [harness, задачи, openhands]
+  - id: F-050
+    claim: "Gemini CLI write_todos использует пять статусов (pending, in_progress, completed, cancelled, blocked) и не более одной задачи in_progress; OpenCode экспортирует и импортирует сессии, а todo-инструмент экспериментальный."
+    source: S-052
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [harness, todo, gemini]
+  - id: F-051
+    claim: "task-master, BMAD, GSD и Spec Kit — проектные фреймворки задач для кодинг-агентов (PRD → эпики/истории, фазы, ворота), а не реестры личных глобальных целей; Spec Kit хранит указатель активной фичи в служебном каталоге спецификации (файл feature.json)."
+    source: S-045
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [фреймворки, задачи, проект]
+  - id: F-052
+    claim: "beads — трекер задач и эпиков для агентов (иерархия epic → task → sub-task, рёбра блокировки, протокол «Land the Plane»); лицензия MIT подтверждена."
+    source: S-044
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [фреймворки, задачи, beads]
+  - id: F-053
+    claim: "Аудит 11 производственных харнессов (arXiv 2609.00006) фиксирует разделение машинночитаемого канона и Markdown; хранение канона только в свободном Markdown без схемы и revision ведёт к тихой перезаписи статусов."
+    source: S-056
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [harness, канон, JSON]
+  - id: F-054
+    claim: "Паттерн Creator-Verifier и детерминированные ворота нужны, потому что самооценка модели не доказывает готовность; по данным Marmelab (сентябрь 2026) лишь 11 из 246 изученных репозиториев имели собственные тесты харнесса."
+    source: S-020
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [проверка, ворота, цифры]
+  - id: F-055
+    claim: "GSD даёт каждому исполнителю волны свежее окно контекста (200k токенов) и автоматически генерирует fix-планы; Spec Kit и GSD имеют отдельные ворота верификации фаз."
+    source: S-047
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [harness, контекст, ворота]
+  - id: F-056
+    claim: "В каталоге schemastore.org (1655+ JSON Schema на 2026-12-15) нет универсальной схемы для OKR / Goal / Brief — наши JSON-схемы целей и сводок приходится задавать самим."
+    source: S-057
+    level: внешнее
+    status: частично
+    verified: 2026-12-15
+    tags: [цели, схемы, пробел]
+  - id: F-057
+    claim: "Публичные шаблоны: goals (плагин Claude Code/Codex, plain files, PACERS, доказательства и решения), openai-codex-exec-plan (PLAN.md + AGENTS.md), borghei OKR (JSON-схема, еженедельные чек-ины, контр-метрика), beads (эпики → задачи с блокировками)."
+    source: S-042
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-15
+    tags: [шаблоны, цели, реализации]
+  - id: F-058
+    claim: "ASD-STE100 Issue 9 (2025-01-15) — международный стандарт управляемого естественного языка для технической документации; состоит из части 1 с правилами письма и части 2 с управляемым словарём."
+    source: S-058
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [ste100, язык, стандарт]
+  - id: F-059
+    claim: "Часть 1 ASD-STE100 Issue 9 содержит 9 разделов и 53 правила; орфография и пунктуация в стандарте следуют американскому английскому."
+    source: S-058
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [ste100, правила, счёт]
+  - id: F-060
+    claim: "ASD-STE100 Issue 9 ограничивает процедурное предложение 20 словами, а описательное — 25."
+    source: S-058
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [ste100, длина, правила]
+  - id: F-061
+    claim: "Уведомление об авторских правах ASD-STE100 Issue 9 запрещает воспроизведение и публикацию полностью или частично без письменного разрешения ASD; стандарт не является свободной лицензией на словарь и текст."
+    source: S-058
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [ste100, лицензия, авторские-права]
+  - id: F-062
+    claim: "arXiv:2609.00006v1 (Barbaste, Darrigol, Vu, Wiltberger, июль 2026) — исследование исходного кода 11 систем (включая не-SWE контрастный шлюз OpenClaw) и мета-харнесса Omnigent; авторы прямо ограничивают выводы чтением кода, а не рантайм-измерениями."
+    source: S-001
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [harness, источник, ограничения]
+  - id: F-063
+    claim: "Anthropic описывает в работе о harness design для долгих приложений (24.03.2026) трёхагентную архитектуру planner + generator + evaluator с калибровкой оценщика; это отдельная работа от статьи об initializer- и coding-агентах."
+    source: S-004
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [harness, роли, оценщик]
+  - id: F-064
+    claim: "Бёкелер (02.04.2026) различает Maintainability harness, Architecture fitness harness и Behaviour harness, feedforward guides и feedback sensors, computational и inferential проверки и ссылается на закон необходимого разнообразия Эшби."
+    source: S-005
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-20
+    tags: [harness, проверки, теория]

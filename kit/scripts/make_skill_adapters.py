@@ -35,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 ROOT = os.path.dirname(KIT)
 SKILLS_DIR = os.path.join(KIT, "skills")
+GATEWAYS = {"00-onboarding-interview", "00b-telemetry-setup", "m2-work-router", "m5-planning-router", "m6-prompt-audit", "m7-skill-writer", "m8-plain-russian-voice"}
 NAME_RE = re.compile(r"^---\s*\n(?:.*\n)*?name:\s*([a-z0-9-]+)\s*\n", re.MULTILINE)
 
 # каталог -> как называется источник (для отчёта)
@@ -47,7 +48,7 @@ TARGETS = (
 
 def skills():
     out = []
-    for name in sorted(os.listdir(SKILLS_DIR)):
+    for name in sorted(GATEWAYS):
         folder = os.path.join(SKILLS_DIR, name)
         if not os.path.isdir(folder):
             continue

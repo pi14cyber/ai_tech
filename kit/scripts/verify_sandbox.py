@@ -8,8 +8,9 @@
 
 Что проверяет: наличие песочницы `runs/self-01`, совпадение по содержимому
 публичных файлов и папок: `kit/` (без `kit/internal/` — он не входит в набор
-пользователя) и корневые `README.md`, `LICENSE`. Служебные и сгенерированные
-файлы (`__pycache__`, самотесты, `*.pyc`, ссылки оболочек) не сравниваются.
+пользователя) и корневые `README.md`, `AGENTS.md`, `LICENSE`. Служебные и
+сгенерированные файлы (`__pycache__`, самотесты, `*.pyc`, ссылки оболочек)
+не сравниваются.
 
 Чего не проверяет: данных `workspace/` человека — их в песочнице может не быть;
 истории git; клонов.
@@ -31,7 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 ROOT = os.path.dirname(KIT)
 RUN = os.path.join(ROOT, "runs", "self-01")
-PUBLIC_ROOT_FILES = ("README.md", "LICENSE")
+PUBLIC_ROOT_FILES = ("README.md", "AGENTS.md", "LICENSE")
 PUBLIC_KIT_FILES = ("AGENTS.md", "START.md", "GLOSSARY.md", "METHODOLOGY.md",
                     "CHANGELOG.md", "STRUCTURE.md")
 PUBLIC_KIT_DIRS = ("rules", "skills", "templates", "scripts", "knowledge")

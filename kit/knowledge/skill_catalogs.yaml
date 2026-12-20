@@ -1,0 +1,41 @@
+# Каталоги для глобального поиска скиллов (allowlist, только чтение).
+# Правило: read-only GET без логинов и токенов; найденное — [внешнее]; установка
+# только вручную или клоном по repo_registry.md. Проверка — verify_structure (whitelist).
+
+catalogs:
+  - id: C-001
+    name: skills.sh
+    kind: api
+    url: "https://skills.sh/api/search?q="
+    page: "https://skills.sh/"
+    method: "npx skills find <query>; веб-лидерборд"
+    license: unknown
+    status: разрешён
+  - id: C-002
+    name: GitHub repository search
+    kind: api
+    url: "https://api.github.com/search/repositories?q="
+    method: "поиск репозиториев; без токена rate-limit ~10 запросов/мин"
+    license: unknown
+    status: разрешён
+  - id: C-003
+    name: DSH plugin catalog
+    kind: index
+    url: "https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json"
+    method: "индекс плагинов DSH (format 1, ~8k записей)"
+    license: CC0-1.0
+    status: разрешён
+  - id: C-004
+    name: yzfly/awesome-dsh-skills
+    kind: local-catalog
+    url: "kit/internal/research/yzfly-awesome-dsh-skills/data/skills.json"
+    method: "1362 репозитория скиллов, описание и звёзды; клон"
+    license: unknown
+    status: разрешён
+  - id: C-005
+    name: awesome-copilot / awesome-harness-engineering
+    kind: local-clones
+    url: "kit/internal/research/"
+    method: "локальные клоны: SKILL.md и README каталогов"
+    license: unknown
+    status: разрешён

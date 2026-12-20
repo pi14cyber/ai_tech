@@ -25,6 +25,14 @@
 | `02_external/source_addresses.md` | внешнее, `[внешнее]` | адреса 19 arXiv-препринтов и 23 документов; кандидаты ссылок, агентом не открывались | 03-prevalidation, m4-external-check |
 | `02_external/repo_registry.md` | реестр, `[внешнее]` | репозитории, которые агент может клонировать сам: лицензия, что даёт, что взяли, правила клонирования | m1-repo-search, m4-external-check, 03-prevalidation |
 | `02_external/contributions.md` | реестр, `[внешнее]` | что взято из внешних источников и где это лежит в наборе | m3-judge, m4-external-check |
+| `02_external/agent_harness_practices_2026.md` | внешнее, `[внешнее]` | практики агентных харнессов: сущности, раскладка файлов, ворота, независимый судья, слепые запросы (ссылки не открывались) | m2-work-router, m3-judge, m4-external-check |
+| `02_external/agent_inbox_models_i18n_2026.md` | внешнее, `[внешнее]` | инбокс и защита сырья, видимость навыков, слабые модели, локализация, переносимость, развитие (ссылки не открывались) | m4-external-check, m1-repo-search, 08-documents |
+| `02_external/harness_engineering_primary_sources_2026.md` | внешнее, `[внешнее]` | сводка 10 локальных оригиналов по harness engineering: формула Agent = Model + Harness, долгие агенты, генератор/оценщик, контекст-инжиниринг | m4-external-check, m2-work-router |
+| `02_external/harness_engineering_repos_2026.md` | внешнее, `[внешнее]` | разбор трёх клонов: курс learn-harness-engineering, awesome-каталог, две книги по Claude Code и Codex | m2-work-router, m4-external-check |
+| `02_external/harness_engineering_papers_2026.md` | внешнее, `[внешнее]` | arXiv 2609.00006: анатомия 11 харнессов (7 подсистем, 29 паттернов); OpenAI harness engineering: 0 ручного кода, 1 млн строк | m2-work-router, m4-external-check |
+| `02_external/capability_gap_practices_2026.md` | внешнее, `[внешнее]` | как определяют нехватку навыка: progressive disclosure, семантический роутер, abstention, метрики, детекторы застревания | m1-repo-search, m2-work-router |
+| `02_external/goal_plan_frameworks_2026.md` | внешнее, `[внешнее]` | три слоя: цель агента в харнессе (runtime), глобальные цели человека (OKR), проектные планы задач; практики доказательств и схем | m5-planning-router, m2-work-router |
+| `03_practices/russian_text.md` | практика, `[внешнее]` | типографика, канцелярит, признаки машинного текста, оценка, редполитика | 04-mvp-artifact, 07-conversation, 08-documents, m6-prompt-audit |
 
 ## План пополнения
 

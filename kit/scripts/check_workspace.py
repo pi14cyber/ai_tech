@@ -12,7 +12,7 @@
     «N — пояснение» (формы пишут именно фразу). Строка «Показ состоялся» —
     событие показа, а не подпись.
  2. Отчёты ворот `workspace/research/prevalidation-*.md` — исход ровно из четырёх,
-    не меньше двух строк `Q` с адресом и датой, для «дип» — два файла ответов,
+    не меньше двух строк `Q` с адресом и датой,
     при исходе «прошло» остальные требования выполнены. Указанный в состоянии
     путь к отчёту обязан существовать на диске.
  3. Отчёты судьи `workspace/judge-report-*.md` — заполнено решение (показывать или
@@ -408,11 +408,6 @@ def main():
                             problems.append("%s — строка Q без текста вопроса: один номер не считается фактом" % name)
                 if len({re.search(r"Q\d+\.\d+", line).group(0) for line in fact_lines}) < 2:
                     problems.append("%s — два факта должны быть разными вопросами" % name)
-                hashes = []
-                for response in responses:
-                    hashes.append(hashlib.sha256(read(response).encode("utf-8", "replace")).hexdigest())
-                if len(set(hashes)) < len(hashes):
-                    problems.append("%s — файлы ответов не уникальны: копия ответа не считается вторым каналом" % name)
                 for response in responses:
                     body = read(response)
                     if len(body) < 200:
@@ -429,8 +424,6 @@ def main():
                         if len(body) < 100 or not re.search(r"Q\d+\.\d+", body):
                             problems.append("%s — файл ответа %s пустой или без ответов Q: ворота не пройдены"
                                             % (name, os.path.basename(response)))
-                if "дип" in content and len(responses) < 2:
-                    problems.append("%s — полный запрос, а файлов ответов %d (нужно два)" % (name, len(responses)))
         if report_outcomes and state_gate == "прошло" and any(o != "прошло" for _n, o in report_outcomes):
             problems.append("state.md — исход ворот «прошло», а в отчёте ворот есть «%s»: сборка запрещена"
                             % ", ".join(sorted({o for _n, o in report_outcomes if o != "прошло"})))
@@ -440,10 +433,6 @@ def main():
             problems.append("%s — поле пакета должно быть «Пакет: N из M» с числами" % name)
         if outcome is not None and outcome_of(outcome) is not None:
             report_outcomes.append((name, outcome_of(outcome)))
-        category_line = re.search(r"Категория запуска:[^\n]*", content)
-        if category_line and "/" not in category_line.group(0) and "дип" in category_line.group(0):
-            if len(responses) < 2:
-                problems.append("%s — категория «дип», а файлов ответов %d (нужно два)" % (name, len(responses)))
 
     for report in sorted(glob.glob(os.path.join(WS, "judge-report-*.md"))):
         checked += 1

@@ -143,13 +143,6 @@ def check_layer(label, req_dir, resp_dir, strict, problems, waiting, obsolete, b
         if "быстрая" in req_text and len(req_ids) > 5 and not in_archive:
             problems.append("%s%s: категория «быстрая», а вопросов %d — короткий предел пять"
                             % (prefix, name, len(req_ids)))
-        if "дип" in req_text and len(resp_paths) < 2:
-            if in_archive:
-                waiting.append("%s%s: «дип» с одним файлом ответа — старый формат, второй канал не подтверждён"
-                               % (prefix, name))
-            else:
-                problems.append("%s%s: категория «дип», а файлов ответов %d — нужно два независимых канала"
-                                % (prefix, name, len(resp_paths)))
         resp_path = resp_paths[0]
 
         resp_text = read(resp_path)

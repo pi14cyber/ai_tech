@@ -46,7 +46,14 @@ CHECKS = (
     ("Песочница", "kit/scripts/verify_sandbox.py"),
     ("Структура описана", "kit/scripts/verify_structure.py"),
     ("Форма плана", "kit/scripts/verify_planning.py"),
+    ("Текст: типографика", "kit/scripts/verify_ru_text.py"),
+    ("Инбокс: зоны, журнал, пары, выезды", "kit/scripts/verify_inbox.py"),
+    ("Цикл: e2e инбокса", "kit/scripts/selftest_inbox.py"),
+    ("Правила пары: selftest", "kit/scripts/pair_rules.py"),
+    ("Вопросы владельцу", "kit/scripts/verify_questions.py"),
+    ("Стратегия: цели, планы, сводки", "kit/scripts/verify_strategy.py"),
 )
+ARGS = {"kit/scripts/pair_rules.py": ["--selftest"]}
 
 
 def load(name, filename):
@@ -70,7 +77,7 @@ def main():
         print("=" * 60)
         try:
             module = load(os.path.basename(filename)[:-3], filename)
-            code = module.main()
+            code = module.main(ARGS[filename]) if filename in ARGS else module.main()
         except Exception as error:  # сломанный проверяльщик — это код 2, не 0
             print("ПРОВЕРЯЛЬЩИК УПАЛ: %s" % error)
             crashed.add(index)

@@ -441,6 +441,7 @@ def main():
                         "версию канона не с чем сверить" % version)
 
     public = {
+        "AGENTS.md": read("AGENTS.md"),
         "kit/AGENTS.md": agents,
         "kit/START.md": read("kit/START.md"),
         "kit/METHODOLOGY.md": read("kit/METHODOLOGY.md"),

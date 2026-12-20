@@ -1,0 +1,528 @@
+# Реестр источников: главный входной артефакт базы знаний.
+# Каждый источник получает S-ID; факты ссылаются на S-ID, а не на путь напрямую.
+# status: напарсено (лежит локально) | разобрано (прочитан) | проверено (сверен с оригиналом)
+# license: MIT | Apache-2.0 | CC-BY | commercial | unknown | нет-файла
+
+sources:
+  - id: S-001
+    kind: paper
+    title: "Harness Engineering: Anatomy, Architecture, and Evolution of Coding Agents"
+    url: "https://arxiv.org/abs/2609.00006"
+    local: "kit/internal/docs/harness/originals/arXiv-2609.00006-harness-engineering-anatomy.pdf"
+    author: "Barbaste, Darrigol, Vu, Wiltberger"
+    date: 2026-07-15
+    license: unknown
+    status: проверено
+  - id: S-002
+    kind: article
+    title: "Harness engineering: leveraging Codex in an agent-first world"
+    url: "https://openai.com/index/harness-engineering/"
+    local: "kit/internal/docs/harness/originals/OpenAI-harness-engineering-2026.md"
+    author: "Ryan Lopopolo (OpenAI)"
+    date: 2026-12-15
+    license: unknown
+    status: разобрано
+  - id: S-003
+    kind: article
+    title: "Effective harnesses for long-running agents"
+    url: "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    local: "kit/internal/docs/harness/originals/Effective harnesses for long-running agents _ Anthropic.pdf"
+    author: "Anthropic"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-004
+    kind: article
+    title: "Harness design for long-running application development"
+    url: "https://www.anthropic.com/research/harness-design-long-running-apps"
+    local: "kit/internal/docs/harness/originals/Harness design for long-running apps _ Anthropic.pdf"
+    author: "Anthropic"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-005
+    kind: article
+    title: "Harness engineering for coding agent users"
+    url: "https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html"
+    local: "kit/internal/docs/harness/originals/Harness engineering for coding agent users.pdf"
+    author: "Birgitta Böckeler (Thoughtworks/Martin Fowler)"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-006
+    kind: article
+    title: "The Anatomy of an Agent Harness"
+    url: "https://blog.langchain.com/the-anatomy-of-an-agent-harness/"
+    local: "kit/internal/docs/harness/originals/The Anatomy of an Agent Harness.pdf"
+    author: "LangChain"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-007
+    kind: article
+    title: "Long-running Agents"
+    url: "https://addyosmani.com/blog/long-running-agents/"
+    local: "kit/internal/docs/harness/originals/Long-running Agents _ AddyOsmani.com.pdf"
+    author: "Addy Osmani"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-008
+    kind: article
+    title: "My AI Adoption Journey"
+    url: "https://mitchellh.com/writing/my-ai-adoption-journey"
+    local: "kit/internal/docs/harness/originals/My AI Adoption Journey – Mitchell Hashimoto.pdf"
+    author: "Mitchell Hashimoto"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-009
+    kind: article
+    title: "Паттерны проектирования GenAI: harness-инжиниринг и RLM"
+    url: "https://habr.com/ru/companies/piter/articles/"
+    local: "kit/internal/docs/harness/originals/Паттерны проектирования GenAI. Harness-инжиниринг и RLM – новые паттерны для агентного ИИ _ Хабр.pdf"
+    author: "Хабр / ПИТЕР"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-010
+    kind: article
+    title: "Что такое Context engineering"
+    url: "https://habr.com/ru/articles/"
+    local: "kit/internal/docs/harness/originals/Что такое Context engineering.pdf"
+    author: "Хабр"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-011
+    kind: article
+    title: "LLM, RAG, MCP и AI-агенты простыми словами"
+    url: "https://habr.com/ru/companies/innotech/articles/"
+    local: "kit/internal/docs/harness/originals/LLM, RAG, MCP и AI-агенты простыми словами _ Инжиниринг Данных.pdf"
+    author: "Инжиниринг данных"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-012
+    kind: repo
+    title: "walkinglabs/learn-harness-engineering"
+    url: "https://github.com/walkinglabs/learn-harness-engineering"
+    local: "kit/internal/research/walkinglabs-learn-harness-engineering"
+    author: "walkinglabs"
+    date: 2026-11-24
+    license: MIT
+    status: разобрано
+  - id: S-013
+    kind: repo
+    title: "walkinglabs/awesome-harness-engineering"
+    url: "https://github.com/walkinglabs/awesome-harness-engineering"
+    local: "kit/internal/research/walkinglabs-awesome-harness-engineering"
+    author: "walkinglabs"
+    date: 2026-11-09
+    license: unknown
+    status: разобрано
+  - id: S-014
+    kind: repo
+    title: "wquguru/harness-books"
+    url: "https://github.com/wquguru/harness-books"
+    local: "kit/internal/research/wquguru-harness-books"
+    author: "wquguru"
+    date: 2026-04-19
+    license: нет-файла
+    status: разобрано
+  - id: S-015
+    kind: repo
+    title: "Picrew/awesome-agent-harness"
+    url: "https://github.com/Picrew/awesome-agent-harness"
+    local: "kit/internal/research/picrew-awesome-agent-harness"
+    author: "Picrew"
+    date: 2026-11-05
+    license: нет-файла
+    status: напарсено
+  - id: S-016
+    kind: repo
+    title: "anthropics/cwc-long-running-agents"
+    url: "https://github.com/anthropics/cwc-long-running-agents"
+    local: "kit/internal/research/anthropics-cwc-long-running-agents"
+    author: "Anthropic"
+    date: 2026-05-12
+    license: Apache-2.0
+    status: разобрано
+  - id: S-017
+    kind: repo
+    title: "deepseek-ai/deepseek-harness"
+    url: "https://github.com/deepseek-ai/deepseek-harness"
+    local: "kit/internal/research/deepseek-ai-deepseek-harness"
+    author: "DeepSeek"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-018
+    kind: repo
+    title: "agentskills/agentskills — спецификация SKILL.md"
+    url: "https://github.com/agentskills/agentskills"
+    local: "kit/internal/research/agentskills-agentskills"
+    author: "agentskills"
+    date: 2026-11-04
+    license: unknown
+    status: напарсено
+  - id: S-019
+    kind: repo
+    title: "github/awesome-copilot — skill harness-engineering"
+    url: "https://github.com/github/awesome-copilot"
+    local: "kit/internal/research/github-awesome-copilot/skills/harness-engineering"
+    author: "GitHub"
+    date: 2026-12-14
+    license: MIT
+    status: напарсено
+  - id: S-020
+    kind: article
+    title: "The State Of AI Harness Engineering 2026"
+    url: "https://marmelab.com/blog/2026/09/24/the-state-of-ai-harness-engineering-2026.html"
+    local: ""
+    author: "François Zaninotto (Marmelab)"
+    date: 2026-09-24
+    license: unknown
+    status: напарсено
+  - id: S-021
+    kind: dataset
+    title: "DAIR.AI Harness Engineering Paper Collection"
+    url: "https://academy.dair.ai/papers/collections/harness-engineering"
+    local: ""
+    author: "DAIR.AI"
+    date: 2026-12-15
+    license: unknown
+    status: напарсено
+  - id: S-022
+    kind: repo
+    title: "anthropics/skills — эталонные навыки и skill-creator"
+    url: "https://github.com/anthropics/skills"
+    local: "kit/internal/research/anthropics-skills"
+    author: "Anthropic"
+    date: 2026-12-14
+    license: unknown
+    status: разобрано
+  - id: S-023
+    kind: paper
+    title: "Agent Systems with Harness Engineering: A Systematic Survey"
+    url: "https://arxiv.org/abs/2608.23953"
+    local: ""
+    author: "X. Tang и др."
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-024
+    kind: article
+    title: "Anthropic Engineering: Building agents with the Claude Agent SDK / Best practices for Claude Code"
+    url: "https://claude.com/resources/articles/building-agents-with-the-claude-agent-sdk"
+    local: ""
+    author: "Anthropic Engineering"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-025
+    kind: book
+    title: "Система, а не промпт. LLM-инжиниринг для разработчиков (Ладыгин)"
+    url: "https://ridero.ru/books/sistema_a_ne_prompt/"
+    local: ""
+    author: "Андрей Ладыгин"
+    date: 2026-12-15
+    license: commercial
+    status: найдено
+  - id: S-026
+    kind: book
+    title: "Паттерны проектирования GenAI (Лакшманан, Хапке), русское издание"
+    url: "https://www.piter.com/product/patterny-proektirovaniya-genai-resheniya-rasprostranennyh-problem-pri-sozdanii-agentov-i-prilozheniy-genai"
+    local: ""
+    author: "В. Лакшманан, Х. Хапке"
+    date: 2026-12-15
+    license: commercial
+    status: найдено
+  - id: S-027
+    kind: book
+    title: "The Art of Harness Engineering (Leanpub)"
+    url: "https://leanpub.com/theartofharnessengineering"
+    local: ""
+    author: "Steve Publications"
+    date: 2026-12-15
+    license: commercial
+    status: найдено
+  - id: S-028
+    kind: paper
+    title: "Agent Harness for Large Language Model Agents: A Survey (Preprints.org 202604.0428 v3)"
+    url: "https://www.preprints.org/manuscript/202604.0428/v3"
+    local: ""
+    author: "не указаны в ответе"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-029
+    kind: article
+    title: "Инжиниринг harness-систем для самоулучшения (bnd.by)"
+    url: "https://bnd.by/docs/ai/harness/"
+    local: ""
+    author: "Юрий Бондаренко"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-030
+    kind: specification
+    title: "Agent Skills (agentskills.io) и AGENTS.md (agents.md)"
+    url: "https://agentskills.io/specification"
+    local: ""
+    author: "сообщества agentskills.io / agents.md"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-031
+    kind: article
+    title: "DSH skill registry docs (deepseek-harness packages/skill)"
+    url: "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill/README.md"
+    local: ""
+    author: "DeepSeek AI"
+    date: 2026-12-15
+    license: MIT
+    status: найдено
+  - id: S-032
+    kind: repo
+    title: "aurelio-labs/semantic-router"
+    url: "https://github.com/aurelio-labs/semantic-router"
+    local: ""
+    author: "Aurelio Labs"
+    date: 2026-12-15
+    license: MIT
+    status: найдено
+  - id: S-033
+    kind: paper
+    title: "AgentAbstain (arXiv 2607.10059)"
+    url: "https://arxiv.org/abs/2607.10059"
+    local: ""
+    author: "AgentAbstain"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-034
+    kind: paper
+    title: "Scaling Enterprise Agent Routing (arXiv 2606.17519)"
+    url: "https://arxiv.org/abs/2606.17519"
+    local: ""
+    author: "не указаны в ответе"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-035
+    kind: paper
+    title: "Multi-Agent Routing as Set-Valued Prediction (arXiv 2606.28925)"
+    url: "https://arxiv.org/abs/2606.28925"
+    local: ""
+    author: "не указаны в ответе"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-036
+    kind: paper
+    title: "Agentic Abstention (arXiv 2606.28733)"
+    url: "https://arxiv.org/abs/2606.28733"
+    local: ""
+    author: "не указаны в ответе"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-037
+    kind: paper
+    title: "Tool-to-Agent Retrieval (arXiv 2511.01854)"
+    url: "https://arxiv.org/abs/2511.01854"
+    local: ""
+    author: "не указаны в ответе"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-038
+    kind: repo
+    title: "RealTapeL/SkillPilot"
+    url: "https://github.com/RealTapeL/SkillPilot"
+    local: ""
+    author: "RealTapeL"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-039
+    kind: article
+    title: "DeepSeek Harness: dsh-goal — контракт цели в сессии"
+    url: "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/goal/goal/README.md"
+    local: "kit/internal/research/deepseek-ai-deepseek-harness/packages/goal/goal/README.md"
+    author: "DeepSeek AI"
+    date: 2026-12-15
+    license: MIT
+    status: разобрано
+  - id: S-040
+    kind: article
+    title: "OpenAI Cookbook: Using PLANS.md for multi-hour problem solving (Codex ExecPlans)"
+    url: "https://developers.openai.com/cookbook/articles/codex_exec_plans"
+    local: "kit/internal/docs/frameworks/openai-codex-exec-plans.html"
+    author: "OpenAI"
+    date: 2026-12-15
+    license: unknown
+    status: разобрано
+  - id: S-041
+    kind: repo
+    title: "borghei/Claude-Skills: brainstorm-okrs и okr-workflow-and-examples"
+    url: "https://github.com/borghei/Claude-Skills/blob/main/project-management/execution/brainstorm-okrs/SKILL.md"
+    local: "kit/internal/research/borghei-Claude-Skills/project-management/execution/brainstorm-okrs/SKILL.md"
+    author: "borghei"
+    date: 2026-12-15
+    license: unknown
+    status: разобрано
+  - id: S-042
+    kind: repo
+    title: "ShivamGupta42/goals"
+    url: "https://github.com/ShivamGupta42/goals"
+    local: "kit/internal/research/ShivamGupta42-goals/README.md"
+    author: "Shivam Gupta"
+    date: 2026-12-15
+    license: unknown
+    status: разобрано
+  - id: S-043
+    kind: repo
+    title: "joelparkerhenderson/objectives-and-key-results"
+    url: "https://github.com/joelparkerhenderson/objectives-and-key-results"
+    local: "kit/internal/research/joelparkerhenderson-objectives-and-key-results/README.md"
+    author: "Joel Parker Henderson"
+    date: 2026-12-15
+    license: unknown
+    status: разобрано
+  - id: S-044
+    kind: repo
+    title: "gastownhall/beads"
+    url: "https://github.com/gastownhall/beads"
+    local: "kit/internal/research/gastownhall-beads/README.md"
+    author: "gastownhall"
+    date: 2026-12-15
+    license: MIT
+    status: разобрано
+  - id: S-045
+    kind: repo
+    title: "eyaltoledano/claude-task-master"
+    url: "https://github.com/eyaltoledano/claude-task-master"
+    local: "kit/internal/research/eyaltoledano-claude-task-master/README.md"
+    author: "Eyal Toledano"
+    date: 2026-12-15
+    license: MIT
+    status: разобрано
+  - id: S-046
+    kind: repo
+    title: "bmad-code-org/bmad-method"
+    url: "https://github.com/bmad-code-org/bmad-method"
+    local: "kit/internal/research/bmad-code-org-BMAD-METHOD/README.md"
+    author: "BMAD"
+    date: 2026-12-15
+    license: unknown
+    status: напарсено
+  - id: S-047
+    kind: repo
+    title: "open-gsd/gsd-core"
+    url: "https://github.com/open-gsd/gsd-core"
+    local: "kit/internal/research/open-gsd-gsd-core/README.md"
+    author: "open-gsd"
+    date: 2026-12-15
+    license: unknown
+    status: напарсено
+  - id: S-048
+    kind: repo
+    title: "github/spec-kit"
+    url: "https://github.com/github/spec-kit"
+    local: "kit/internal/research/github-spec-kit/README.md"
+    author: "GitHub"
+    date: 2026-12-15
+    license: MIT
+    status: разобрано
+  - id: S-049
+    kind: article
+    title: "Claude Code Docs: Manage sessions / Track todos"
+    url: "https://code.claude.com/docs/en/sessions"
+    local: "kit/internal/docs/frameworks/claude-code-sessions.html"
+    author: "Anthropic"
+    date: 2026-12-15
+    license: unknown
+    status: напарсено
+  - id: S-050
+    kind: article
+    title: "LangChain Docs: Persistence и Checkpointers (LangGraph)"
+    url: "https://docs.langchain.com/oss/python/langgraph/persistence"
+    local: ""
+    author: "LangChain"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-051
+    kind: article
+    title: "OpenHands Docs: Task Tool Set"
+    url: "https://docs.openhands.dev/sdk/guides/task-tool-set"
+    local: ""
+    author: "OpenHands"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-052
+    kind: article
+    title: "Gemini CLI Docs: Checkpointing и Todo tool"
+    url: "https://geminicli.com/docs/cli/checkpointing/"
+    local: "kit/internal/docs/frameworks/gemini-cli-checkpointing.html"
+    author: "Google"
+    date: 2026-12-15
+    license: unknown
+    status: напарсено
+  - id: S-053
+    kind: article
+    title: "OpenCode Docs: CLI commands / sessions"
+    url: "https://opencode.ai/docs/cli/commands/"
+    local: "kit/internal/docs/frameworks/opencode-cli-commands.html"
+    author: "OpenCode"
+    date: 2026-12-15
+    license: unknown
+    status: напарсено
+  - id: S-054
+    kind: repo
+    title: "ninjaa/openai-codex-exec-plan"
+    url: "https://github.com/ninjaa/openai-codex-exec-plan"
+    local: "kit/internal/research/ninjaa-openai-codex-exec-plan/.agents/template/PLAN.md"
+    author: "ninjaa"
+    date: 2026-12-15
+    license: MIT
+    status: напарсено
+  - id: S-055
+    kind: article
+    title: "FlorianBruniaux/claude-code-ultimate-guide: agent-harness.md"
+    url: "https://github.com/FlorianBruniaux/claude-code-ultimate-guide/blob/main/guide/core/agent-harness.md"
+    local: ""
+    author: "Florian Bruniaux"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-056
+    kind: paper
+    title: "Harness Engineering: Anatomy, Architecture, and Evolution of Coding Agents (arXiv 2609.00006)"
+    url: "https://arxiv.org/abs/2609.00006"
+    local: "kit/internal/docs/harness/originals/arXiv-2609.00006-harness-engineering-anatomy.pdf"
+    author: "не указаны в ответе"
+    date: 2026-12-15
+    license: unknown
+    status: разобрано
+  - id: S-057
+    kind: specification
+    title: "schemastore.org — каталог JSON Schema"
+    url: "https://www.schemastore.org/"
+    local: ""
+    author: "SchemaStore"
+    date: 2026-12-15
+    license: unknown
+    status: найдено
+  - id: S-058
+    kind: specification
+    title: "ASD-STE100 Simplified Technical English, Issue 9 (January 2025)"
+    url: "https://www.asd-ste100.org/"
+    local: "workspace/inbox-archive/ASD-STE100_ISSUE9/ASD-STE100_ISSUE9.pdf"
+    author: "Aerospace, Security and Defence Industries Association of Europe (ASD)"
+    date: 2025-01-15
+    license: commercial
+    status: разобрано

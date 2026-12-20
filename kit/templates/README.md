@@ -2,7 +2,7 @@
 
 Пустые формы, которые заполняются в `workspace/`. Агент **никогда не пишет в `kit/templates/`**: он копирует нужный шаблон в `workspace/` и заполняет копию.
 
-**Сколько их:** 30 шаблонов (без этого README). Число и таблицу сверяет машинно `kit/scripts/verify_consistency.py`.
+**Сколько их:** 37 шаблонов (без этого README). Число и таблицу сверяет машинно `kit/scripts/verify_consistency.py`.
 
 ## Что здесь лежит
 
@@ -22,6 +22,7 @@
 | `run-log.md` | человек заполняет по ходу прогона | `workspace/run-log.md` |
 | `audit-log.md` | агент пишет находки, статусы внедрения — по факту | `workspace/audit-log.md` |
 | `judge-report.md` | отдельный проход судьи | `workspace/judge-report-<дата>.md` |
+| `case.md` | агент при разборе единицы инбокса; депозит и действия-следствия | `workspace/cases/<месяц>/<единица>.md` |
 | `decisions.md` | агент готовит основание, решение вписывает человек | `workspace/memory/decisions.md` |
 | `research-queue.md` | агент пишет задания, внешний исследователь приносит факты | `workspace/research-queue.md` |
 | `research-repos.md` | агент по итогам поиска решений | `workspace/research/repos.md` |
@@ -30,14 +31,17 @@
 | `request-full.md` | агент перед полной предвалидацией | `workspace/requests/` |
 | `research-response.md` | не копируется: форма устарела | актуальные формы — `response-short.md` и `response-full.md` |
 | `response-short.md` | внешний исследователь по короткому запросу, затем агент разбирает | `workspace/responses/` |
-| `response-full.md` | внешний исследователь по полному запросу (два канала), затем агент сводит | `workspace/responses/` |
+| `response-full.md` | внешний исследователь по полному запросу (один канал по умолчанию), затем агент разбирает | `workspace/responses/` |
 | `source-conflicts.md` | агент, когда источники спорят | `workspace/source-conflicts.md` |
 | `time-log.md` | человек отвечает, агент записывает | `workspace/time-log.md` |
 | `file-log.md` | агент по метаданным, человек разрешает | `workspace/file-log.md` |
 | `tracker-export.md` | человек выгружает, агент сводит | `workspace/tracker-export.md` |
 | `knowledge-card.md` | агент при добавлении карточки знания | `kit/knowledge/` |
-| `planning.md` | агент по выбранному методу, решения и пересмотр — человек | `workspace/planning.md` |
+| `planning.md` | агент по выбранному методу, решения и пересмотр — человек | `workspace/strategy/method.md` |
+| `redpolicy.md` | агент по ответам человека и примерам текстов | `workspace/redpolicy.md` |
+| `skill-candidate.md` | агент записывает кандидата, решение о включении — человек | `workspace/skills/candidates.md` |
 | `skill-eval.md` | агент или человек прогоняет навык; результат фиксируется формой | `workspace/eval/skill-<имя>-<дата>.md` |
+| `methodologist-proposal.md` | методолог заполняет только новый файл в инбоксе; решение — человек | `inbox/methodologist-<дата>-<тема>.md` |
 
 ## Разметка полей по заполняющему
 
@@ -66,3 +70,6 @@
 - у проекта: та же пара в его внутренней папке запросов и ответов (пути — `kit/AGENTS.md`, раздел 4).
 
 Полный порядок (триггер → отправка → разбор → архив) — один канон: `kit/skills/m4-external-check`, раздел «Полный пайплайн запроса».
+| `objective.md` | цель O-NNN: критерий, контур, горизонт, пересмотр |
+| `plan.md` | план P-NNN: шаги, сроки, доказательства |
+| `brief.md` | сводка B-NNN: прогресс, риски, решение человека |
