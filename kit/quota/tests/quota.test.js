@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   parseOpenCodeUsage,
   parseDeepSeekBalance,
@@ -46,4 +49,14 @@ test('report has detail and does not print API key values', () => {
   assert.match(text, /DeepSeek API/)
   assert.match(text, /openrouter/)
   assert.doesNotMatch(text, /sk-[A-Za-z0-9]/)
+})
+
+test('client shows quota as a separate conversation.view tab next to trajectory, not in the composer dock', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url))
+  const source = fs.readFileSync(path.join(here, '..', 'client.js'), 'utf8')
+  assert.match(source, /ctx\.slots\.inject\('conversation\.view'/)
+  assert.match(source, /name:\s*'conversation\.view'/)
+  assert.match(source, /order:\s*20/)
+  assert.match(source, /label:\s*\(\)\s*=>\s*translate\('title'\)/)
+  assert.doesNotMatch(source, /conversation\.composer\.dock/)
 })
