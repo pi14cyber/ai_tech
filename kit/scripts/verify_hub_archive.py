@@ -181,7 +181,11 @@ def check_archive(root: Path) -> tuple[list[str], dict]:
                     else:
                         stats["txt_ok"] += 1
                         if text.get("chars") is not None:
-                            actual_chars = len(tfile.read_text(encoding="utf-8", errors="replace"))
+                            # Читаем байты как есть: read_text() нормализует CRLF→LF и
+                            # занижает длину относительно JS-строки, из которой считался chars.
+                            # JS .length считает UTF-16 code units — повторяем это.
+                            raw_text = tfile.read_bytes().decode("utf-8", errors="replace")
+                            actual_chars = len(raw_text.encode("utf-16-le", errors="surrogatepass")) // 2
                             if int(text["chars"]) != actual_chars:
                                 problems.append("%s — text.chars=%s, а в TXT %d символов"
                                                 % (tfile, text["chars"], actual_chars))
