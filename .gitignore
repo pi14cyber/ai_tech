@@ -3,6 +3,9 @@ workspace/*
 !workspace/README.md
 !workspace/LOCAL-ONLY.template
 
+# Приватные материалы узла: не отслеживаются корневым git
+confidential/
+
 # Входящие файлы человека: личные данные, в публичную историю не попадают
 inbox/*
 !inbox/README.md
