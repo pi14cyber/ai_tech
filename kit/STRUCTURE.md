@@ -162,6 +162,8 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/scripts/verify_hub_archive.py` | строгая проверка архива первоисточников hub (docId=sha256 PDF, хэши PDF/TXT, манифест↔index↔проекция, сироты) и снимка реестров watcher |
 | `kit/scripts/verify_hypotheses.py` | H-реестр `hub/knowledge/hypotheses/hypotheses.yaml`: H-NNN ↔ O-NNN, статусы, сроки, evidence_facts F-ID |
 | `kit/scripts/role_assignments.py` | проверка записей назначения ролей в `workspace/role-assignments`: автор/оценщик, модель, контекст, замороженные критерии, хеши, права, I1–I3; `--self-test` |
+| `kit/scripts/verify_secrets.py` | L-12: блокирует секреты в staged-изменениях для pre-commit; `--self-test` |
+| `kit/extensions/git-hooks/pre-commit` | активный git-хук: `git config core.hooksPath kit/hooks`; вызывает `verify_secrets.py --staged` |
 | `kit/scripts/practice_review.py` | короткий обзор релевантных практик перед задачей по `03_practices/registry.json`; `--task --record` пишет след в metrics |
 | `kit/scripts/verify_governance.py` | проверка реестров законов, стандартов и практик: поля, ID, ссылки на механизмы и факты; `--strict-laws` показывает незрелость |
 | `kit/scripts/find.py` | локальный поиск по F/S, карточкам, навыкам, клонам, законам, стандартам, принципам и практикам (кэш в workspace/.cache) |

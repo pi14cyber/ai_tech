@@ -1,0 +1,29 @@
+# Governance guard
+
+Host-only DSH bundle `@local/ai-tech-governance-guard`. It registers one
+`ctx.tools.guard` that denies a tool call before execution when:
+
+- a path-valued argument points to `.ssh`, `.aws`, `.gnupg`, `.kube`,
+  credential files (`id_rsa`, `.npmrc`, `.env` и т. п.) or a private-key file;
+- any argument contains a high-confidence token/key pattern or private-key
+  header;
+- a shell call mentions one of these credential paths.
+
+It also registers `tools/pre-execute` for L-03: before a mutating tool
+(`write`, `edit`, `apply_patch`, shell) runs, it snapshots git-visible dirty
+files and explicit write/edit/apply_patch targets—including ignored files such
+as `workspace/` reports—under `workspace/checkpoints/governance-guard/<stamp>/files/`
+with SHA-256 manifest; if the snapshot fails, the mutation is denied. Shell
+calls only capture git-visible dirty files. External processes and arbitrary
+ignored files changed by shell are not covered.
+
+This is the machine-executed part of L-04 for tool calls. It does **not**
+inspect file contents, classify permissions, track data flows between calls,
+or cover every exfiltration channel. It never prints the matched secret.
+Denials and snapshot events are appended without secret values to
+`workspace/metrics/governance-guard.jsonl` for later measurement.
+
+Install in the active DSH profile with Plugins → Add plugin or
+`plugin_manager install_bundle` targeting this absolute directory. Check
+after installation with a tool call to a synthetic sensitive path; the denial
+must mention L-04.

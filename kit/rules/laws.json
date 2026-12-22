@@ -34,17 +34,22 @@
       "id": "L-03",
       "title": "Сохранность важнее скорости",
       "scope": "all",
-      "status": "declared",
-      "enforcement": [],
-      "gap": "Правило задано текстом; нет обязательного runtime-гейта на удаление/перемещение/откат и проверки сохранности перед действием."
+      "status": "partial",
+      "enforcement": [
+        {"kind": "runtime", "mechanism": "kit/extensions/governance-guard/index.js", "what": "tools/pre-execute перед мутирующим вызовом копирует git-видимые изменённые и неотслеживаемые файлы в workspace/checkpoints/governance-guard с SHA-256 и при ошибке снимка запрещает вызов"}
+      ],
+      "gap": "Автоснимок покрывает мутирующие вызовы DSH в этом репозитории, git-видимые файлы и явные цели write/edit/apply_patch (включая ignored workspace). Shell-команды снимают только git-видимые файлы; внешние процессы и произвольные ignored-файлы не покрыты, явное решение владельца о необратимых действиях не заменяется."
     },
     {
       "id": "L-04",
       "title": "Приватность и секреты неприкосновенны",
       "scope": "all",
-      "status": "declared",
-      "enforcement": [],
-      "gap": "В репозитории нет гарантированного secret-scan или запрета отправки личных данных на уровне инструмента; остаётся инструкцией."
+      "status": "partial",
+      "enforcement": [
+        {"kind": "runtime", "mechanism": "kit/extensions/governance-guard/index.js", "what": "ctx.tools.guard блокирует до выполнения доступ инструментов к файлам учётных данных, секретные токены в аргументах и shell-ссылки на такие файлы"},
+        {"kind": "gate", "mechanism": "kit/extensions/git-hooks/pre-commit", "what": "L-12 не пропускает в коммит типовые секреты и файлы секретов"}
+      ],
+      "gap": "Защищены только вызовы инструментов и коммит: guard не читает содержимое файлов, не проверяет семантику личных данных, не отслеживает поток данных между вызовами и не закрывает все каналы утечки."
     },
     {
       "id": "L-05",
@@ -80,9 +85,10 @@
       "status": "partial",
       "enforcement": [
         {"kind": "gate", "mechanism": "kit/scripts/verify.py", "what": "запускает проверки приёмки"},
-        {"kind": "gate", "mechanism": "kit/scripts/verify_roles.py", "what": "проверяет контракты и назначения ролей"}
+        {"kind": "gate", "mechanism": "kit/scripts/verify_roles.py", "what": "проверяет контракты и назначения ролей"},
+        {"kind": "gate", "mechanism": "kit/extensions/git-hooks/pre-commit", "what": "перед коммитом запускает всю verify.py; красная приёмка блокирует коммит"}
       ],
-      "gap": "Запуск verify.py остаётся обязанностью агента; хук, не пропускающий ответ без проверки, не установлен."
+      "gap": "Коммит теперь блокируется красной приёмкой, но ответ в чате не проходит автоматический хук: запуск verify.py до слов «готово» остаётся обязанностью агента."
     },
     {
       "id": "L-09",
@@ -111,6 +117,17 @@
       "enforcement": [
         {"kind": "gate", "mechanism": "kit/scripts/inbox_owner.py", "what": "закрытие пары владельцем требует принятого статуса и успешной validate_review"},
         {"kind": "gate", "mechanism": "kit/scripts/inbox.py", "what": "close_pair отказывает без принятого разбора ответа даже при обходе верхней команды"}
+      ],
+      "gap": ""
+    },
+    {
+      "id": "L-12",
+      "title": "Секрет не попадает в коммит",
+      "scope": "git_commits",
+      "status": "enforced",
+      "enforcement": [
+        {"kind": "gate", "mechanism": "kit/extensions/git-hooks/pre-commit", "what": "git pre-commit запускает проверку staged-изменений"},
+        {"kind": "gate", "mechanism": "kit/scripts/verify_secrets.py", "what": "блокирует ключи, токены, файлы секретов и явные присваивания; self-test"}
       ],
       "gap": ""
     }

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "AI Tech governance guard",
+    "description": "Blocks credential/secret access (L-04) and snapshots dirty files before mutating tools (L-03)."
+  }
+}

@@ -1,0 +1,4 @@
+- insert:
+    - id: ai-tech-governance-guard
+      name: '@local/ai-tech-governance-guard'
+      config: {}
