@@ -1,6 +1,6 @@
 # Запрос 34. Telegram: квоты, история и темп (часть 1 из 2)
 
-**Статус:** ответ получен 15.12.2026, разбор — `hub/docs/исследования/req_34_telegram_limits.answer.md`, итог перенесён в `hub/docs/актуализация-telegram.md`. Внутренняя схема — `hub/docs/актуализация-telegram.md`.
+**Статус:** ответ получен 15.12.2026, разбор — `hub/knowledge/organization/docs/исследования/req_34_telegram_limits.answer.md`, итог перенесён в `hub/knowledge/organization/docs/актуализация-telegram.md`. Внутренняя схема — `hub/knowledge/organization/docs/актуализация-telegram.md`.
 **Почему частями:** прошлый вариант на 12 вопросов не обрабатывался целиком. Здесь только квоты, история и расписание; превью, ограничения и риски — в запросе 35 (`req_35_telegram_preview_risks.md`).
 
 ## Что уже проверено

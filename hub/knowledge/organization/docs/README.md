@@ -1,9 +1,9 @@
 # Документация hub: что взято из watcher и почему
 
 Снимок 20.12.2026, источник — `F:\GitHub\watcher`. Пути в перенесённых текстах
-переписаны под ai_tech: `kit/src` → `hub/src`, `kit/tools` → `hub/tools`,
+переписаны под ai_tech: `kit/src` → `kit/hub/src`, `kit/tools` → `kit/hub/tools`,
 `kit/state` → `workspace/hub/state`, `kit/knowledge` → `hub/knowledge/registries/watcher-snapshot`,
-`kit/docs` → `hub/docs`, `kit/tests` → `hub/tests`. Ссылки на стендовые скрипты
+`kit/docs` → `hub/knowledge/organization/docs`, `kit/tests` → `kit/hub/tests`. Ссылки на стендовые скрипты
 watcher (`стенд-голос.py`, `проверка-связок.py`, `голос-чат.py`, `обзор-hf.js`
 и т.п.) оставлены именами без пути: эти скрипты в ai_tech не переносились.
 

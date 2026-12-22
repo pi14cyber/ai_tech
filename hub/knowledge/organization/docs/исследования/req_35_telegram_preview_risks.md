@@ -1,6 +1,6 @@
 # Запрос 35. Telegram: превью, ограничения и риски (часть 2 из 2)
 
-**Статус:** ответ получен 15.12.2026, разбор — `hub/docs/исследования/req_35_telegram_preview_risks.answer.md`, итог перенесён в `hub/docs/актуализация-telegram.md`. Внутренняя схема — `hub/docs/актуализация-telegram.md`.
+**Статус:** ответ получен 15.12.2026, разбор — `hub/knowledge/organization/docs/исследования/req_35_telegram_preview_risks.answer.md`, итог перенесён в `hub/knowledge/organization/docs/актуализация-telegram.md`. Внутренняя схема — `hub/knowledge/organization/docs/актуализация-telegram.md`.
 **Почему частями:** прошлый вариант на 12 вопросов не обрабатывался целиком. Здесь превью, ограничения аккаунта и риски; квоты и темп — в запросе 34 (`req_34_telegram_limits.md`).
 
 ## Что уже проверено

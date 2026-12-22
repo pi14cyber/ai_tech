@@ -2,7 +2,7 @@
 
 **Реализация (MVP):** `dsh-voice-operator/` в корне репозитория; ручная установка и сценарий проверки — `dsh-voice-operator/README.md`.
 
-18.12.2026. Основано на исследовании локальной копии DSH 0.3.0-rc.2 (`hub/docs/результаты/исследование-dsh-кнопки-2026-12-18.md`) и документации/исходниках `@deepseek-ai/dsh` (включая `dsh-agent`, `dsh-agent-preset`, `dsh-tools`, `dsh-user-approval`, `dsh-user-questions`, `dsh-session-projection`, `dsh-client-ui-*`, `dsh-talk`).
+18.12.2026. Основано на исследовании локальной копии DSH 0.3.0-rc.2 (`hub/knowledge/organization/docs/результаты/исследование-dsh-кнопки-2026-12-18.md`) и документации/исходниках `@deepseek-ai/dsh` (включая `dsh-agent`, `dsh-agent-preset`, `dsh-tools`, `dsh-user-approval`, `dsh-user-questions`, `dsh-session-projection`, `dsh-client-ui-*`, `dsh-talk`).
 
 ## 1. Цель и границы
 
@@ -241,7 +241,7 @@ progressHighlights[], lastSpokenAt, pendingApproval, pendingQuestion
 - Точный способ доставки обновлений состояния `voiceOperator` в клиент (Remote-стрим/снапшоты vs projection `wire.view`) и поведение при перезагрузке страницы/переподключении.
 - Проверка установки локального бандла через `plugin_manager install_bundle` и HMR для пары host/client; проверка отображения в Plugin Manager (`meta.title/description/detail/icon`).
 - Скрытие/пометка служебной сессии оператора в списке пользовательских сессий (чтобы не засорять UI); desktop-профиль (Electron) и CUA/telegram отдельно: включение, права, отсутствие доступа оператора.
-- Внешняя валидация req_59 подтвердила ключевые поправки (детерминированное подтверждение без `confirm_brief` у LLM, `Promise.race`/`prepend`, отказ от CUA в MVP, GPU-изоляция, фильтр вех); детали — `hub/docs/результаты/проверка-req_59-2026-12-18.md`.
+- Внешняя валидация req_59 подтвердила ключевые поправки (детерминированное подтверждение без `confirm_brief` у LLM, `Promise.race`/`prepend`, отказ от CUA в MVP, GPU-изоляция, фильтр вех); детали — `hub/knowledge/organization/docs/результаты/проверка-req_59-2026-12-18.md`.
 
 ## 9. Источники по архитектуре
 
