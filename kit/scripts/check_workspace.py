@@ -345,17 +345,10 @@ def main():
                 if not sent.startswith("да"):
                     problems.append("state.md — запрос составлен, но человеком не отправлен: правки остановлены")
 
-    profile_path = os.path.join(WS, "profile.md")
-    if os.path.exists(profile_path):
-        checked += 1
-        content = read(profile_path)
-        consent = field(content, "Уровень готовности делиться")
-        if consent is None:
-            problems.append("profile.md — не заполнен уровень готовности делиться данными (вопрос шага 0)")
-        else:
-            normalized = consent.strip().strip(".:;—-").lower()
-            if normalized not in ("файлы", "метаданные", "только ответы", "ответы", "только локально", "локально"):
-                problems.append("profile.md — уровень готовности «%s» не из четырёх вариантов (меню не ответ)" % consent)
+    # Проверка поля «Уровень готовности делиться» в workspace/profile.md
+    # приостановлена решением владельца 22.12.2026: это вопрос онбординга
+    # человека, он не должен блокировать техническую приёмку. Вернуть в
+    # проверку только отдельным явным решением, когда профиль будет заполнен.
 
     responses = glob.glob(os.path.join(WS, "responses", "*.md"))
     for report in sorted(glob.glob(os.path.join(WS, "research", "prevalidation-*.md"))):
