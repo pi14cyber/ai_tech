@@ -1,0 +1,54 @@
+schema_version: 1
+node_id: root
+kind: platform
+template_version: 1
+upstream:
+  name: self
+  id: root
+  version: 1
+  commit: null
+  hash: null
+  role: platform_source_of_common_procedures
+overrides: []
+modules:
+  - id: core-rules
+    path: rules
+    source: root
+    version: 1
+  - id: core-roles
+    path: roles
+    source: root
+    version: 1
+  - id: core-skills
+    path: skills
+    source: root
+    version: 1
+  - id: core-templates
+    path: templates
+    source: root
+    version: 1
+  - id: hub-engine
+    path: hub
+    source: root
+    version: 1
+    status: migrating
+  - id: inbox-pipeline
+    path: inbox
+    source: root
+    version: 1
+    status: migrating
+  - id: operator
+    path: operator
+    source: root
+    version: 1
+  - id: checks
+    path: checks
+    source: root
+    version: 1
+    status: migrating
+  - id: scripts
+    path: scripts
+    source: root
+    version: 1
+    status: migrating
+notes: "L0 — источник общих процедур; L1/L2 фиксируют версию/хэш/коммит upstream и локальные overrides."

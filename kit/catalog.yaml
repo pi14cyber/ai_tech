@@ -1,0 +1,49 @@
+schema_version: 1
+node_id: root
+template_version: 1
+status: migrating
+description: "Каталог инструментов, скриптов и модулей корневого kit. Заполняется по мере перехода к целевой структуре; статусы: core, extension, experimental, deprecated."
+tools:
+  - id: verify
+    path: kit/scripts/verify.py
+    purpose: "Единый вход действующих проверок"
+    version: 0.26
+    status: core
+    owner_role: evaluator
+    expected_frequency: per-change
+    criticality: gate
+  - id: check-workspace
+    path: kit/scripts/check_workspace.py
+    purpose: "Проверка артефактов workspace (онбординговая готовность делиться временно не блокирует)"
+    version: 1
+    status: core
+    owner_role: evaluator
+    expected_frequency: per-change
+    criticality: gate
+  - id: inbox-research
+    path: kit/inbox/tools/inbox-research.js
+    legacy_path: hub/tools/отработать-инбокс.js
+    purpose: "Отработка запроса инбокса через внешний ИИ-поиск (два и более настраиваемых этапа)"
+    version: 1
+    status: migrating
+    owner_role: external-validator
+    expected_frequency: per-request
+    criticality: operational
+  - id: inbox-notify
+    path: kit/inbox/tools/inbox-notify.js
+    legacy_path: hub/tools/inbox-notify.js
+    purpose: "Уведомление сессий-владельцев о готовых и неотработанных ответах, контроль возраста и дубль"
+    version: 1
+    status: migrating
+    owner_role: operator
+    expected_frequency: continuous
+    criticality: operational
+  - id: voice-operator
+    path: kit/operator
+    purpose: "Голосовой и текстовый оператор DSH"
+    version: 0.1.0
+    status: extension
+    owner_role: operator
+    expected_frequency: continuous
+    criticality: optional
+notes: "Полный каталог будет дополнен при разборе kit/scripts и kit/extensions."
