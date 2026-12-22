@@ -36,7 +36,7 @@
 | `time-log.md` | человек отвечает, агент записывает | `workspace/time-log.md` |
 | `file-log.md` | агент по метаданным, человек разрешает | `workspace/file-log.md` |
 | `tracker-export.md` | человек выгружает, агент сводит | `workspace/tracker-export.md` |
-| `knowledge-card.md` | агент при добавлении карточки знания | `kit/knowledge/` |
+| `knowledge-card.md` | агент при добавлении карточки знания | `hub/knowledge/` |
 | `planning.md` | агент по выбранному методу, решения и пересмотр — человек | `workspace/strategy/method.md` |
 | `redpolicy.md` | агент по ответам человека и примерам текстов | `workspace/redpolicy.md` |
 | `skill-candidate.md` | агент записывает кандидата, решение о включении — человек | `workspace/skills/candidates.md` |

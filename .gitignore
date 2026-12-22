@@ -1,7 +1,5 @@
 # Данные конкретного человека не попадают в публичную историю
-workspace/*
-!workspace/README.md
-!workspace/LOCAL-ONLY.template
+workspace/
 
 # Приватные материалы узла: не отслеживаются корневым git
 confidential/
@@ -32,7 +30,6 @@ kit/scripts/_selftest*/
 
 # Локальная база голосового оператора и служебные индексы, собранные вне workspace
 kit/voice-operator/
-kit/workspace/
 
 # Runtime-данные локального роутера (логи и измеренная калибровка)
 kit/operator/tools/local-router/logs/

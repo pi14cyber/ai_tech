@@ -68,7 +68,7 @@
 
 **2.5. Справочник компилируется и открывается только на чтение.**
 `internal/research/LearningCircuit-local-deep-research/src/local_deep_research/journal_quality/db.py:1-21`: пять gzip-снапшотов (OpenAlex, DOAJ, Stop Predatory Journals, JabRef, Institutions) собираются в один SQLite; рантайм открывает его `mode=ro` и `immutable=1`, файл получает `chmod 0o444`, кросс-модульное открытие без `mode=ro` запрещено pre-commit-хуком. Единственный писатель — `build_db()`.
-**Взять.** Для `knowledge/INDEX.md`: индекс должен генерироваться из паспортов карточек одной командой, как уже сделано для состояния (`templates/request-full.md:10`), а руками правится только карточка. Тогда расхождение «файл есть, строки в индексе нет» невозможно по построению, а не ловится после (`knowledge/INDEX.md:41-46`).
+**Взять.** Для `hub/knowledge/INDEX.md`: индекс должен генерироваться из паспортов карточек одной командой, как уже сделано для состояния (`templates/request-full.md:10`), а руками правится только карточка. Тогда расхождение «файл есть, строки в индексе нет» невозможно по построению, а не ловится после (`hub/knowledge/INDEX.md:41-46`).
 **Отклонить.** SQLCipher с паролем на пользователя (`internal/research/LearningCircuit-local-deep-research/src/local_deep_research/database/encrypted_db.py:894-904`): у нас нет БД и нет чужих персональных данных в репозитории, приватность решается файлом `workspace/LOCAL-ONLY` (`AGENTS.md:183`).
 
 **2.6. Заявленный в коде бенчмарк — не доказательство.**
@@ -119,8 +119,8 @@
 
 **4.5. Аварийный поиск без модели.**
 `internal/research/AgriciDaniel-claude-obsidian/scripts/bm25-index.py:1-6` — чистый stdlib, Okapi BM25 с k1=1.5 и b=0.75, один JSON-индекс, полная пересборка (`:41`); `internal/research/AgriciDaniel-claude-obsidian/scripts/retrieve.py:13-22` — если реранкер не может посчитать эмбеддинги, остаётся порядок BM25, а не пустая выдача.
-**Взять.** Режим «модель недоступна» должен давать ответ по индексу и тексту, а не «попробуйте позже». У нас `knowledge/INDEX.md` уже маршрутизатор (`knowledge/INDEX.md:3`), но правила «читать индекс и карточки без ИИ» не записано.
-**Отклонить.** Свою реализацию BM25: база на десятки карточек, grep по `knowledge/` дешевле и объяснимее.
+**Взять.** Режим «модель недоступна» должен давать ответ по индексу и тексту, а не «попробуйте позже». У нас `hub/knowledge/INDEX.md` уже маршрутизатор (`hub/knowledge/INDEX.md:3`), но правила «читать индекс и карточки без ИИ» не записано.
+**Отклонить.** Свою реализацию BM25: база на десятки карточек, grep по `hub/knowledge/` дешевле и объяснимее.
 
 **4.6. Память проекта с бюджетом.**
 `internal/research/AgriciDaniel-claude-obsidian/templates/vault/wiki/hot.md:12-27` — четыре раздела: последнее обновление, ключевые недавние факты, недавние изменения, активные нити; `internal/research/AgriciDaniel-claude-obsidian/skills/save/SKILL.md:75` ограничивает hot-файл 500 словами; `internal/research/AgriciDaniel-claude-obsidian/skills/wiki/SKILL.md:78` запрещает писать туда транскрипт.
@@ -166,7 +166,7 @@
 
 **6.3. Граф знаний и гибридный поиск — продукт, а не метод.**
 `internal/research/raold-second-brain/README.md:29-46` перечисляет мультимодальный поиск, граф связей, консолидацию и дедупликацию как фичи; схемы, БД и API занимают весь `app/`.
-**Отклонить.** Перенос инфраструктуры: сервера у нас нет, роль графа выполняют маршрутизатор `knowledge/INDEX.md:18-23` и поле `used_in_skills` в паспорте (`templates/knowledge-card.md:7`).
+**Отклонить.** Перенос инфраструктуры: сервера у нас нет, роль графа выполняют маршрутизатор `hub/knowledge/INDEX.md:18-23` и поле `used_in_skills` в паспорте (`templates/knowledge-card.md:7`).
 
 ---
 

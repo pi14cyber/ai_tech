@@ -21,7 +21,7 @@
 | 15 | Канон: числа и статусы | `kit/scripts/verify_canon.py` |
 | 16 | Артефакты workspace | `kit/scripts/check_workspace.py` |
 | 17 | Песочница | `kit/scripts/verify_sandbox.py` |
-| 18 | Структура описана | `kit/scripts/verify_structure.py` |
+| 18 | Структура узла по контракту | `kit/checks/structure/verify_node_structure.py` |
 | 19 | Форма плана | `kit/scripts/verify_planning.py` |
 | 20 | Текст: типографика | `kit/scripts/verify_ru_text.py` |
 | 21 | Инбокс: зоны, журнал, пары, выезды | `kit/scripts/verify_inbox.py` |

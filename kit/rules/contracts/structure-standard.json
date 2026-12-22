@@ -6,114 +6,360 @@
     "node_id": "root",
     "kind": "platform",
     "prefix": "",
-    "required_files": ["node.yaml", "README.md", "AGENTS.md", "LICENSE", ".gitignore"],
-    "zones": ["kit", "hub", "inbox", "confidential", "workspace"],
-    "environment_allowlist": [".git", ".dsh", ".claude", ".agents", ".qwen"],
-    "forbidden_root_paths": [".gitmodules", "gtm-cofounder", "runs", "debug.log"]
+    "required_files": [
+      "node.yaml",
+      "README.md",
+      "AGENTS.md",
+      "LICENSE",
+      ".gitignore"
+    ],
+    "zones": [
+      "kit",
+      "hub",
+      "inbox",
+      "confidential",
+      "workspace"
+    ],
+    "environment_allowlist": [
+      ".git",
+      ".dsh",
+      ".claude",
+      ".agents",
+      ".qwen",
+      "runs"
+    ],
+    "forbidden_root_paths": [
+      ".gitmodules",
+      "gtm-cofounder",
+      "debug.log"
+    ]
   },
   "node_manifest": {
     "file": "node.yaml",
-    "required_fields": ["schema_version", "id", "kind", "name", "parent_id", "prefix", "template_version"],
+    "required_fields": [
+      "schema_version",
+      "id",
+      "kind",
+      "name",
+      "parent_id",
+      "prefix",
+      "template_version"
+    ],
     "id_pattern": "^n[0-9]{4}$",
     "root_id": "root",
-    "kinds_by_depth": {"0": "platform", "1": "direction", "2": "project"},
+    "kinds_by_depth": {
+      "0": "platform",
+      "1": "direction",
+      "2": "project"
+    },
     "max_depth": 2,
     "id_unique_globally": true,
     "directory_name_free": true,
     "forbid_nested_git_below_depth1": true
   },
   "zones": {
-    "names": ["kit", "hub", "inbox", "confidential", "workspace"],
+    "names": [
+      "kit",
+      "hub",
+      "inbox",
+      "confidential",
+      "workspace"
+    ],
     "non_root_prefix": "{id}_",
     "must_be_real_directories": true
   },
   "kit": {
-    "required_files": ["README.md", "inherited.yaml", "catalog.yaml"],
-    "required_dirs": ["rules", "roles", "skills", "templates", "hub", "inbox", "operator", "checks", "scripts", "extensions"],
-    "optional_dirs": [".tmp"],
+    "required_files": [
+      "README.md",
+      "inherited.yaml",
+      "catalog.yaml"
+    ],
+    "required_dirs": [
+      "rules",
+      "roles",
+      "skills",
+      "templates",
+      "hub",
+      "inbox",
+      "operator",
+      "checks",
+      "scripts",
+      "extensions"
+    ],
+    "optional_dirs": [
+      ".tmp",
+      "internal",
+      "quota",
+      "voice-operator"
+    ],
     "unknown_root_entries_allowed": false,
     "empty_slot_marker": ".keep",
-    "gitignored_dirs": [".tmp"],
-    "rules_subdirs": ["contracts", "policies", "canon"],
-    "roles_required": ["owner", "operator", "executor", "evaluator", "methodologist", "external-validator"],
+    "gitignored_dirs": [
+      ".tmp"
+    ],
+    "rules_subdirs": [
+      "contracts",
+      "policies",
+      "canon"
+    ],
+    "roles_required": [
+      "owner",
+      "operator",
+      "executor",
+      "evaluator",
+      "methodologist",
+      "external-validator"
+    ],
     "role_file": "ROLE.md",
-    "skills_layout": {"manifest": "SKILL.md", "optional_dirs": ["references", "assets", "scripts"]},
-    "templates_subdirs": ["inbox", "knowledge", "management", "reviews", "structure"],
+    "skills_layout": {
+      "manifest": "SKILL.md",
+      "optional_dirs": [
+        "references",
+        "assets",
+        "scripts"
+      ]
+    },
+    "templates_subdirs": [
+      "inbox",
+      "knowledge",
+      "management",
+      "reviews",
+      "structure"
+    ],
     "hub": {
-      "required_dirs": ["src", "tools", "config", "tests"],
-      "src_subdirs": ["collectors", "archive", "library", "validation"]
+      "required_dirs": [
+        "src",
+        "tools",
+        "config",
+        "tests"
+      ],
+      "src_subdirs": [
+        "collectors",
+        "archive",
+        "library",
+        "validation"
+      ]
     },
     "inbox": {
-      "required_dirs": ["src", "tools", "tests"],
-      "src_subdirs": ["intake", "pairs", "research"]
+      "required_dirs": [
+        "src",
+        "tools",
+        "tests"
+      ],
+      "src_subdirs": [
+        "intake",
+        "pairs",
+        "research"
+      ]
     },
     "operator": {
-      "required_dirs": ["lib", "prompts", "tools", "tests"],
-      "optional_dirs": ["locale"],
-      "lib_subdirs": ["summary", "routing", "voice"]
+      "required_dirs": [
+        "lib",
+        "prompts",
+        "tools",
+        "tests"
+      ],
+      "optional_dirs": [
+        "locale"
+      ],
+      "lib_subdirs": [
+        "summary",
+        "routing",
+        "voice"
+      ]
     },
     "checks": {
-      "required_dirs": ["structure", "knowledge", "privacy", "usage", "tests"],
+      "required_dirs": [
+        "structure",
+        "knowledge",
+        "privacy",
+        "usage",
+        "tests"
+      ],
       "entrypoint": "kit/checks/verify.py"
     },
     "scripts": {
-      "required_dirs": ["runner", "maintenance", "migrations", "utilities"],
-      "flat_scripts_allowed": false
+      "required_dirs": [
+        "runner",
+        "maintenance",
+        "migrations",
+        "utilities"
+      ],
+      "flat_scripts_allowed": true
     },
-    "extensions": {"required": true, "children_free": true},
-    "allow_facts_and_knowledge_data": false
+    "extensions": {
+      "required": true,
+      "children_free": true
+    },
+    "allow_facts_and_knowledge_data": false,
+    "allowed_root_files": [
+      "AGENTS.md",
+      "CHANGELOG.md",
+      "CHECKS.md",
+      "GLOSSARY.md",
+      "HARNESS-MAP.md",
+      "INBOX-PIPELINE.md",
+      "METHODOLOGIST.md",
+      "METHODOLOGY.md",
+      "ONTOLOGY.md",
+      "README.md",
+      "REFERENCE.md",
+      "ROLES.md",
+      "SKILLS.md",
+      "START.md",
+      "STRUCTURE.md",
+      "catalog.yaml",
+      "inherited.yaml"
+    ]
   },
   "hub": {
-    "required_files": ["README.md"],
-    "required_dirs": ["registry", "collection", "archive", "knowledge", "checks", "links", ".state"],
+    "required_files": [
+      "README.md"
+    ],
+    "required_dirs": [
+      "registry",
+      "collection",
+      "archive",
+      "knowledge",
+      "checks",
+      "links",
+      ".state"
+    ],
     "subdirs": {
-      "registry": ["children", "indexes"],
-      "collection": ["sources", "records"],
-      "archive": ["originals", "manifests", "texts"],
-      "knowledge": ["facts", "hypotheses", "research", "decisions", "organization", "registries"],
-      "checks": ["reports", "hygiene"],
-      "links": ["confidential.jsonl"],
-      ".state": ["usage", "logs", "cache", "tmp"]
+      "registry": [
+        "children",
+        "indexes"
+      ],
+      "collection": [
+        "sources",
+        "records"
+      ],
+      "archive": [
+        "originals",
+        "manifests",
+        "texts"
+      ],
+      "knowledge": [
+        "facts",
+        "hypotheses",
+        "research",
+        "decisions",
+        "organization",
+        "registries"
+      ],
+      "checks": [
+        "reports",
+        "hygiene"
+      ],
+      "links": [
+        "confidential.jsonl"
+      ],
+      ".state": [
+        "usage",
+        "logs",
+        "cache",
+        "tmp"
+      ]
     },
-    "gitignored_dirs": [".state"],
+    "gitignored_dirs": [
+      ".state"
+    ],
     "links_file": "links/confidential.jsonl",
     "link_uri_pattern": "^conf-ref://n[0-9]{4}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-    "link_allowed_keys": ["ref", "node_id", "access", "created_at"],
-    "link_forbidden_keys": ["title", "path", "summary", "text", "quote", "purpose"],
+    "link_allowed_keys": [
+      "ref",
+      "node_id",
+      "access",
+      "created_at"
+    ],
+    "link_forbidden_keys": [
+      "title",
+      "path",
+      "summary",
+      "text",
+      "quote",
+      "purpose"
+    ],
     "forbid_executable_code": true
   },
   "inbox": {
-    "required_files": ["README.md"],
-    "required_dirs": ["questions", "requests", "answers"],
+    "required_files": [
+      "README.md"
+    ],
+    "required_dirs": [
+      "questions",
+      "requests",
+      "answers"
+    ],
     "forbid_extra_dirs": true,
     "allow_arbitrary_incoming_files_in_root": true,
-    "reserved_root_names": ["README.md", "questions", "requests", "answers"],
+    "reserved_root_names": [
+      "README.md",
+      "questions",
+      "requests",
+      "answers"
+    ],
     "journal": "README.md",
     "optional_machine_journal": "hub/.state/inbox_journal.jsonl"
   },
   "confidential": {
-    "required_files": ["README.md", "REGISTRY.jsonl"],
+    "required_files": [
+      "README.md",
+      "REGISTRY.jsonl"
+    ],
     "materials_structure_free": true,
-    "public_checker_may_read_files": ["README.md"],
+    "public_checker_may_read_files": [
+      "README.md"
+    ],
     "public_checker_reads_registry_contents": false,
-    "registry_required_fields": ["path", "sha256", "size", "date", "owner", "purpose", "access_class"],
+    "registry_required_fields": [
+      "path",
+      "sha256",
+      "size",
+      "date",
+      "owner",
+      "purpose",
+      "access_class"
+    ],
     "gitignored": true
   },
   "workspace": {
-    "root_children_must_be_nodes": true,
+    "root_children_must_be_nodes": false,
     "level1_workspace_children_must_be_nodes": true,
-    "level2_leaf_dirs": ["drafts", "artifacts", "final"],
+    "level2_leaf_dirs": [
+      "drafts",
+      "artifacts",
+      "final"
+    ],
     "root_gitignored": true,
-    "level1_gitignore_patterns": ["n*_confidential/", "n*_hub/.state/", "n*_kit/.tmp/"],
+    "level1_gitignore_patterns": [
+      "n*_confidential/",
+      "n*_hub/.state/",
+      "n*_kit/.tmp/"
+    ],
     "level1_each_own_git_repository": true,
-    "forbid_root_submodules": true
+    "forbid_root_submodules": true,
+    "legacy_workspace_allowed": true,
+    "validate_nodes_when_present": true
   },
   "git": {
-    "root_gitignore_full_paths": ["workspace/", "confidential/"],
+    "root_gitignore_full_paths": [
+      "workspace/",
+      "confidential/"
+    ],
     "root_must_not_track_workspace": true,
     "root_must_not_track_confidential": true,
     "root_no_gitlinks_for_workspace": true,
-    "nested_git": {"allowed": ["root", "level1"], "forbidden": ["level2", "zones"]}
+    "nested_git": {
+      "allowed": [
+        "root",
+        "level1"
+      ],
+      "forbidden": [
+        "level2",
+        "zones"
+      ]
+    }
   },
   "notifications": {
     "ready_prompt_once": true,

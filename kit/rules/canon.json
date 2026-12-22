@@ -71,8 +71,8 @@
       "kit/scripts/verify_sandbox.py"
     ],
     [
-      "Структура описана",
-      "kit/scripts/verify_structure.py"
+      "Структура узла по контракту",
+      "kit/checks/structure/verify_node_structure.py"
     ],
     [
       "Форма плана",

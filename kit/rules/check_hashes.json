@@ -2,7 +2,7 @@
   "about": "sha256 тела каждой машинной проверки. Меняешь проверку — осознанно запусти python kit/scripts/verify_canon.py --write-hashes и синхронизируй песочницу.",
   "algorithm": "sha256",
   "files": {
-    "kit/scripts/verify.py": "06eadfb91998a8eb2ea5b4d3ee59438f87448cf11f914c1636a0c3e70acb62e6",
+    "kit/scripts/verify.py": "fdf8fb71e6d4dd2488bc419958fabedb63b7a6300f86192e249c62b9d9d3dcb1",
     "kit/scripts/verify_harness.py": "37350a97deb419d0f7c766d4c398ddeacdaea1957c138aba9e50219be6cd0fab",
     "kit/scripts/verify_knowledge.py": "9db566f895b00e4843bc511a9ed4f47b399be0d75fbd7ae2e3ff0bb8eaf210cc",
     "kit/scripts/verify_research.py": "580840fcc804e3e16d84aa8e5c25c9a5b80450b778669b63289d72968f737afb",
@@ -20,7 +20,7 @@
     "kit/scripts/verify_canon.py": "5ee7be275e5116e78e3febecdf2f799b2cd879ad16aeecb132c93302caa3ed76",
     "kit/scripts/check_workspace.py": "718273b6b687ce5bfc81f455c9f2c2f29bbfca1f7cd389b3255fd146290e651d",
     "kit/scripts/verify_sandbox.py": "40481c3805bde539d198835ca5cf00e9c0af451a126b6ea09e812a2c3211e28d",
-    "kit/scripts/verify_structure.py": "18a2fba5ce17346aee2605d584a4396b46bfdd2952c1132c0d6ffbe26c23c46e",
+    "kit/checks/structure/verify_node_structure.py": "e0d0b742981d93cab4687ac2e15b0dae058f2ad4635b6a65c2121a82c9d764d0",
     "kit/scripts/verify_planning.py": "fa1a043dda8e4c1d06a3c23c8ed99bc48596d9e337594eb2611f4e3c06d48ca7",
     "kit/scripts/verify_ru_text.py": "995b0bc56d91c8454c1ebde7ebe04426cc66eaff35e5ba1e8f4784bf44b5465f",
     "kit/scripts/verify_inbox.py": "b2b1edc73d34d099491c0ec1d88d0038b97b20fa5f5085e3481e2d8c66abb6b1",
