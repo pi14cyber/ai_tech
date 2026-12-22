@@ -63,6 +63,7 @@ import { checkGigaamHealth, ensureGigaamServer, synthesizeSpeech, transcribeAudi
 import { contextUsage as buildContextUsage, describeToolActivity, findSessionOverlaps, formatQuotaReset, isWithinRecentHours, sessionFreshnessAt, sharedWritePaths, shortQuota, sortSessionsByFreshness, writtenPathsForCall } from './insights.js';
 import { applyCompactionEvent, compactionPresence, serializeCompactions } from './compaction.js';
 import { restartPresence } from './restart-progress.js';
+import { normalizeStatusHistory, recordDisplayStatuses, statusLogsForOverview } from './status-log.js';
 
 export const name = 'voice-operator';
 export const inject = ['tools', 'agents', 'sessionController', 'approval', 'userQuestions'];
@@ -4909,12 +4910,22 @@ export class VoiceOperatorService extends TypertRemoteService {
     // Нужны HUD/левой панели и как явный барьер для idle-рестарта.
     this.activeCompactions = new Map();
     this.sessionActivityFile = join(this.stateDir(), 'session-activity.json');
+    // Видимые переходы статусов сессий для диагностики HUD. В отличие от
+    // heartbeat-файла native-status.json хранит историю между рестартами.
+    this.statusHistoryFile = join(this.stateDir(), 'native-status-history.json');
+    try {
+      this.statusHistory = normalizeStatusHistory(readJson(this.statusHistoryFile, {}), Date.now());
+    } catch { this.statusHistory = normalizeStatusHistory({}, Date.now()); }
     try {
       const savedActivity = readJson(this.sessionActivityFile, {});
       for (const [sid, item] of Object.entries(savedActivity || {})) {
         if (!sid || !item || typeof item !== 'object') continue;
         const legacyLabel = (text) => {
           const value = String(text || '');
+          // Старые снимки activity успели записать в HUD только обёртку
+          // PowerShell here-string. Восстановить команду из неё нельзя —
+          // лучше не показывать бессмысленное «Команда: @'».
+          if (/^Команда:\s*@['"]?$/.test(value.trim())) return '';
           return /^[a-z0-9_.:-]+$/i.test(value) ? describeToolActivity(value, {}) : value;
         };
         this.sessionActivity.set(sid, {
@@ -4923,7 +4934,7 @@ export class VoiceOperatorService extends TypertRemoteService {
           version: 2,
           lastAction: legacyLabel(item.lastAction),
           lastTool: String(item.lastTool || ''),
-          recentActions: Array.isArray(item.recentActions) ? item.recentActions.slice(-5).map((entry) => ({ ...entry, text: legacyLabel(entry.text) })) : [],
+          recentActions: Array.isArray(item.recentActions) ? item.recentActions.slice(-5).map((entry) => ({ ...entry, text: legacyLabel(entry.text) })).filter((entry) => entry.text) : [],
           updatedAt: Number(item.updatedAt || 0),
           lastPromptAt: Number(item.lastPromptAt || 0),
           lastTurnEndAt: Number(item.lastTurnEndAt || 0),
@@ -5462,6 +5473,7 @@ export class VoiceOperatorService extends TypertRemoteService {
       modelLoaded: operatorModelLoaded,
       voiceReady,
       operatorPresence: { restart: restartInfo, inbox: inboxInfo, compaction: compactionPresence(this.activeCompactions) },
+      statusLogs: statusLogsForOverview(this.statusHistory, recentNow),
       openSessionRequest,
       contextUsage: operatorModelLoaded
         ? runtime.snapshot().contextUsage
@@ -5616,6 +5628,19 @@ export class VoiceOperatorService extends TypertRemoteService {
       const compactions = serializeCompactions(this.activeCompactions);
       writeFileSync(tmp, JSON.stringify({ at: now, statuses, typing, compactions, typingDebug, autofocusView, viewSessionId }) + '\n', 'utf8');
       renameSync(tmp, file);
+      // История пишется из того же снимка, что реально отрисовывает HUD:
+      // включая «Печать…», компактирование, инбокс и рестарт. Обычный
+      // heartbeat без смены подписи/тона ничего не добавляет.
+      if (wrapped && raw.displayStatuses && typeof raw.displayStatuses === 'object') {
+        if (!this.statusHistory) this.statusHistory = normalizeStatusHistory({}, now);
+        if (recordDisplayStatuses(this.statusHistory, raw.displayStatuses, now)) {
+          try {
+            const historyTmp = `${this.statusHistoryFile}.tmp-${process.pid}`;
+            writeFileSync(historyTmp, JSON.stringify(this.statusHistory) + '\n', 'utf8');
+            renameSync(historyTmp, this.statusHistoryFile);
+          } catch { /* diagnostics must not affect status bridge */ }
+        }
+      }
       if (autofocusView) {
         try {
           const serializedFocus = JSON.stringify(autofocusView);

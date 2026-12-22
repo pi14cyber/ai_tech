@@ -91,6 +91,19 @@ function activityArgumentText(args, keys) {
 }
 
 /**
+ * Первая содержательная строка shell-команды для HUD.
+ * PowerShell here-string начинается с отдельной строки `@'` или `@"`, а
+ * заканчивается `'@` / `"@`. Это обёртка транспорта, а не описание действия:
+ * показывать её как «Команда: @'» бессмысленно. Комментарии и пустые строки
+ * тоже пропускаем.
+ */
+function commandActivityLine(value) {
+  const lines = String(value || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const meaningful = lines.find((line) => !/^(?:@['"]|['"]@)$/.test(line) && !/^#/.test(line));
+  return meaningful ? meaningful.replace(/\s+/g, ' ').slice(0, 76) : '';
+}
+
+/**
  * Человекочитаемая строка текущей операции для строки сессии в HUD.
  * Использует только заголовок/путь/команду/шаблон, не содержимое файлов.
  */
@@ -127,8 +140,8 @@ export function describeToolActivity(name, rawArguments) {
     return withDetail('Поиск файлов', String(pattern).replace(/\s+/g, ' ').trim().slice(0, 72), fileSummary);
   }
   if (/pwsh|powershell|bash|(?:^|[._-])(?:shell|exec|exec_command|terminal|command)(?:$|[._-])/.test(leaf)) {
-    const command = activityArgumentText(args, ['command', 'cmd', 'script', 'input']).split(/\r?\n/).map((line) => line.trim()).filter(Boolean)[0] || '';
-    return withDetail('Команда', command.replace(/\s+/g, ' ').slice(0, 76));
+    const command = commandActivityLine(activityArgumentText(args, ['command', 'cmd', 'script', 'input']));
+    return withDetail('Команда', command);
   }
   if (/cua|computer|computer_use|screenshot|click|keyboard|mouse/.test(leaf)) {
     const title = activityArgumentText(args, ['title', 'description']);

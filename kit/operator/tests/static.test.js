@@ -484,3 +484,23 @@ test('executor completion is an event and keeps the latest owner instruction in 
   const deliver = index.slice(index.indexOf('async deliverExecutorResult('), index.indexOf('flushDeferredExecutorResults()'));
   assert.doesNotMatch(deliver, /appendDialogue\(\{ role: 'assistant'/);
 });
+
+test('журнал статусов собирается для отладки и в штатном HUD скрыт', () => {
+  const client = read('lib/client.js');
+  const index = read('lib/index.js');
+  assert.match(client, /DEBUG_STATUS_LOG_KEY = 'dsh-voice-operator\.debugStatusLog'/);
+  assert.match(client, /return localStorage\.getItem\(DEBUG_STATUS_LOG_KEY\) === '1'/);
+  assert.match(client, /const debugStatusLog = useDebugStatusLog\(\)/);
+  assert.match(client, /debugStatusLog \? h\('span', \{\s*className: 'dvo-islandStatusLog'/);
+  assert.match(client, /displayStatusesRef\.current = rowStatusViews/);
+  assert.match(client, /displayStatuses: displayStatusesRef\.current/);
+  assert.match(client, /const statusLogs = overview\.statusLogs/);
+  assert.match(client, /className: 'dvo-islandStatusLog'/);
+  assert.match(client, /dvo-islandLogLine dvo-log-/);
+  assert.match(client, /function formatStatusLogTime\(at\)/);
+  assert.match(client, /\.dvo-islandStatusLog \{ display:flex; flex-direction:column; align-items:flex-end/);
+  assert.match(index, /'native-status-history\.json'/);
+  assert.match(index, /normalizeStatusHistory\(readJson\(this\.statusHistoryFile/);
+  assert.match(index, /recordDisplayStatuses\(this\.statusHistory, raw\.displayStatuses, now\)/);
+  assert.match(index, /statusLogs: statusLogsForOverview\(this\.statusHistory, recentNow\)/);
+});

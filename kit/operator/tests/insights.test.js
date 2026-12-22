@@ -65,6 +65,19 @@ test('current operation text names the action and file/command instead of raw to
   assert.equal(describeToolActivity('mystery_tool', { title: 'Проверка' }), 'mystery tool: Проверка');
 });
 
+test('описание команды пропускает обёртку PowerShell here-string и служебные строки', () => {
+  assert.equal(
+    describeToolActivity('pwsh', { command: "@'\nGet-Process -Name node\n'@" }),
+    'Команда: Get-Process -Name node',
+  );
+  assert.equal(
+    describeToolActivity('pwsh', { command: '@"\n#注释\nnode kit/operator/tests/static.test.js\n"@' }),
+    'Команда: node kit/operator/tests/static.test.js',
+  );
+  assert.equal(describeToolActivity('pwsh', { command: "\r\n  @'\r\n\r\n# комментарий\r\nGet-Date\r\n'@\r\n" }), 'Команда: Get-Date');
+  assert.equal(describeToolActivity('pwsh', { command: "@'\n'@" }), 'Команда');
+});
+
 test('порядок HUD: только свежий промпт или завершение хода, не операции', () => {
   // open/current старая сессия, running-сессия и просто недавний служебный updatedAt
   const rows = [

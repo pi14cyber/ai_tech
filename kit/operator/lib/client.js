@@ -9,6 +9,26 @@ window.__ModuleLoader__.load({
     const TAB_ID = '@local/dsh-voice-operator/operator-tab';
     const TAB_KIND = 'voice-operator';
     const HUD_MODE_KEY = 'dsh-voice-operator.hudMode';
+    // Журнал статусов — диагностика, а не штатный элемент HUD. Включается
+    // только осознанно из консоли/отладки и по умолчанию скрыт.
+    const DEBUG_STATUS_LOG_KEY = 'dsh-voice-operator.debugStatusLog';
+    const debugStatusLogStore = {
+      value: (() => { try { return localStorage.getItem(DEBUG_STATUS_LOG_KEY) === '1'; } catch { return false; } })(),
+      listeners: new Set(),
+      set(next) {
+        const v = next === true;
+        if (v === this.value) return;
+        this.value = v;
+        try { if (v) localStorage.setItem(DEBUG_STATUS_LOG_KEY, '1'); else localStorage.removeItem(DEBUG_STATUS_LOG_KEY); } catch { /* optional */ }
+        for (const fn of this.listeners) { try { fn(v); } catch { /* ignore */ } }
+      },
+      subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); },
+    };
+    function useDebugStatusLog() {
+      const [enabled, setEnabled] = useState(debugStatusLogStore.value);
+      useEffect(() => debugStatusLogStore.subscribe(setEnabled), []);
+      return enabled;
+    }
     const hudMode = {
       value: (() => { try { const v = localStorage.getItem(HUD_MODE_KEY); return ['expanded', 'compact', 'hidden'].includes(v) ? v : 'expanded'; } catch { return 'expanded'; } })(),
       listeners: new Set(),
@@ -132,6 +152,12 @@ window.__ModuleLoader__.load({
     };
     const getOperatorPresence = () => operatorPresenceStore.value;
     const subscribeOperatorPresence = (listener) => operatorPresenceStore.subscribe(listener);
+    function formatStatusLogTime(at) {
+      const date = new Date(Number(at));
+      if (!Number.isFinite(date.getTime())) return '--:--:--';
+      const pad = (value) => String(value).padStart(2, '0');
+      return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    }
     function operatorPresenceFor(sessionId, presence = operatorPresenceStore.value) {
       if (!presence) return null;
       if (presence.compaction && Array.isArray(presence.compaction.sessionIds) && presence.compaction.sessionIds.includes(sessionId)) {
@@ -210,6 +236,7 @@ window.__ModuleLoader__.load({
       hudBrand: 'Ганида',
       hudLive: 'активны',
       hudToday: 'Сессии за 12 часов',
+      hudStatusLog: 'Логи статусов',
       hudNoSessions: 'За последние 12 часов сессий нет',
       hudCollapse: 'Свернуть пульт',
       hudExpand: 'Развернуть пульт',
@@ -317,6 +344,7 @@ window.__ModuleLoader__.load({
       hudBrand: 'Ganida',
       hudLive: 'active',
       hudToday: 'Sessions · last 12 hours',
+      hudStatusLog: 'Status log',
       hudNoSessions: 'No sessions in the last 12 hours',
       hudCollapse: 'Collapse console',
       hudExpand: 'Expand console',
@@ -780,6 +808,20 @@ window.__ModuleLoader__.load({
         .dvo-islandAction { flex:1 1 60px; width:auto; min-width:0; font-size:10px; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .dvo-islandTrailing { display:contents; }
         .dvo-islandState { min-width:0; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; text-align:right; }
+        .dvo-islandStatusLog { display:flex; flex-direction:column; align-items:flex-end; gap:1px; min-width:0; max-width:390px; overflow:hidden; }
+        .dvo-islandLogLine { display:flex; align-items:baseline; justify-content:flex-end; gap:6px; max-width:100%; color:var(--dsw-alias-label-secondary); font-size:9.4px; line-height:1.25; white-space:nowrap; font-variant-numeric:tabular-nums; }
+        .dvo-islandLogLine:not(.latest) { opacity:.52; }
+        .dvo-islandLogTime { flex:none; color:var(--dsw-alias-label-tertiary); font-size:8.8px; }
+        .dvo-islandLogLabel { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+        .dvo-islandLogLine.latest { font-weight:600; }
+        .dvo-islandLogLine.latest.dvo-log-running { color:var(--dsw-alias-state-business-primary,#60a5fa); }
+        .dvo-islandLogLine.latest.dvo-log-waiting { color:var(--dsw-alias-state-warn-primary,#f59e0b); }
+        .dvo-islandLogLine.latest.dvo-log-done { color:var(--dsw-alias-state-success-primary,#22c55e); }
+        .dvo-islandLogLine.latest.dvo-log-failed { color:var(--dsw-alias-state-error-primary,#ef4444); }
+        .dvo-islandLogLine.latest.dvo-log-compacting { color:#f0abfc; }
+        .dvo-islandLogLine.latest.dvo-log-typing { color:#c4b5fd; }
+        .dvo-islandLogLine.latest.dvo-log-inbox { color:#67e8f9; }
+        .dvo-islandLogLine.latest.dvo-log-restart { color:#fcd34d; }
         .dvo-islandExpandGlyph { width:18px; min-width:18px; display:grid; place-items:center; color:var(--dsw-alias-label-secondary); line-height:1; }
         .dvo-islandJumpGlyph { width:16px; min-width:16px; display:grid; place-items:center; color:var(--dsw-alias-label-secondary); line-height:1; font-size:13px; transition:transform .15s ease,color .15s ease; }
         .dvo-islandRow:hover .dvo-islandJumpGlyph { color:var(--dsw-alias-label-primary); transform:translate(1px,-1px); }
@@ -791,6 +833,8 @@ window.__ModuleLoader__.load({
           .dvo-islandPill { gap:7px; padding-left:10px; }
           .dvo-islandPillBody { column-gap:9px; }
           .dvo-islandKpi .dvo-islandMetric { display:inline !important; }
+          .dvo-islandLogLine:not(.latest) { display:none; }
+          .dvo-islandStatusLog { max-width:240px; }
         }
         @container (max-width:430px) {
           .dvo-islandTitle { display:none; }
@@ -798,6 +842,9 @@ window.__ModuleLoader__.load({
           .dvo-islandPill { min-height:34px; padding-top:5px; padding-bottom:5px; }
           .dvo-islandState { max-width:112px; font-size:10px; }
           .dvo-islandPillBody { gap:2px 8px; }
+          .dvo-islandStatusLog { max-width:112px; }
+          .dvo-islandLogTime { display:none; }
+          .dvo-islandLogLabel { max-width:110px; }
         }
         /* Glass HUD: translucent surface + blur; explicit text colors keep it readable. */
         .dvo-island { color:var(--dsw-alias-label-primary) !important; }
@@ -2446,8 +2493,10 @@ window.__ModuleLoader__.load({
       const operatorPresence = overview && overview.operatorPresence ? overview.operatorPresence : null;
       useEffect(() => { operatorPresenceStore.set(operatorPresence); }, [operatorPresence]);
       const mode = useHudMode();
+      const debugStatusLog = useDebugStatusLog();
       const voice = useVoiceEngine();
       const typing = useOwnerTyping();
+      const displayStatusesRef = useRef({});
       // Штатный реактивный снимок InputShell DSH из моста ComposerDock:
       // { draft, draftRev, phase, ... }; DOM-опросов и input-событий нет.
       const nativeInput = useNativeInputSnapshot();
@@ -2495,6 +2544,7 @@ window.__ModuleLoader__.load({
             Promise.resolve(api.reportNativeStatus(JSON.stringify({
               statuses: payload,
               typing: { sessionId: ownerTyping.sessionId, at: ownerTyping.at },
+              displayStatuses: displayStatusesRef.current,
               autofocusView: latestAutofocusView,
               viewSessionId: ownerSessionId(),
             }))).catch(() => {});
@@ -2522,6 +2572,7 @@ window.__ModuleLoader__.load({
           rowStatusViews[item.sessionId] = `${tone || 'idle'}\t${label || 'Нет активной работы'}`;
         }
       }
+      displayStatusesRef.current = rowStatusViews;
       const rowStatusSignature = JSON.stringify(rowStatusViews);
       useEffect(() => { rowStatusStore.set(rowStatusViews); }, [rowStatusSignature]);
       const focusRequestId = overview && overview.openSessionRequest ? String(overview.openSessionRequest.id || '') : '';
@@ -2654,6 +2705,7 @@ window.__ModuleLoader__.load({
       if (!overview || mode === 'hidden') return null;
       const sessions = Array.isArray(overview.sessions) ? overview.sessions : [];
       const active = sessions.filter((item) => item.active).length;
+      const statusLogs = overview.statusLogs && typeof overview.statusLogs === 'object' ? overview.statusLogs : {};
       const nativeOf = (item) => {
         try {
           if (nativeStatuses instanceof Map) return nativeStatuses.get(item.sessionId) || null;
@@ -2752,6 +2804,10 @@ window.__ModuleLoader__.load({
             const actionNorm = String(shownAction || '').trim().toLocaleLowerCase('ru');
             const statusNorm = String(shownStatus || '').trim().toLocaleLowerCase('ru');
             const visibleAction = actionNorm && actionNorm !== statusNorm ? shownAction : '';
+            const logEntries = Array.isArray(statusLogs[item.sessionId]) ? statusLogs[item.sessionId].slice(-4) : [];
+            const logTitle = logEntries.length
+              ? logEntries.map((entry) => `${formatStatusLogTime(entry.at)} ${entry.label}`).join('\n')
+              : shownStatus;
             return h('button', {
               key: item.sessionId, type: 'button', className: 'dvo-islandRow' + (isOpenNow ? ' current' : ''),
               title: `Перейти в сессию «${plainTitle(item.title)}»`,
@@ -2763,7 +2819,22 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'dvo-islandTitleLine' },
                   h('span', { className: 'dvo-islandName' }, plainTitle(item.title))),
                 visibleAction ? h('span', { className: 'dvo-islandAction' }, visibleAction) : null),
-              h('span', { className: 'dvo-islandState' }, shownStatus),
+              debugStatusLog ? h('span', {
+                className: 'dvo-islandStatusLog', role: 'log', 'aria-label': `${t('hudStatusLog')}: ${plainTitle(item.title)}`,
+                title: logTitle || '',
+              },
+              logEntries.length
+                ? logEntries.map((entry, index) => {
+                  const tone = String(entry.tone || 'idle').replace(/[^a-z_-]/gi, '') || 'idle';
+                  const timeText = formatStatusLogTime(entry.at);
+                  return h('span', {
+                    key: `${entry.at}-${index}`, className: `dvo-islandLogLine dvo-log-${tone}${index === logEntries.length - 1 ? ' latest' : ''}`,
+                    title: `${timeText} ${entry.label}`,
+                  },
+                    h('time', { className: 'dvo-islandLogTime', dateTime: new Date(Number(entry.at)).toISOString() }, timeText),
+                    h('span', { className: 'dvo-islandLogLabel' }, entry.label));
+                })
+                : h('span', { className: 'dvo-islandState' }, shownStatus)) : h('span', { className: 'dvo-islandState', title: logTitle || '' }, shownStatus),
               h('span', { className: 'dvo-islandJumpGlyph', 'aria-hidden': true }, '↗'));
           }) : h('div', { className: 'dvo-islandEmpty' }, t('hudNoSessions'))) : null);
     }
