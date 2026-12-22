@@ -7,7 +7,7 @@
 
 ## Где лежат данные
 
-`hub/config/paths.js` задаёт корни по умолчанию:
+`kit/hub/config/paths.js` задаёт корни по умолчанию:
 
 | Путь | Что |
 |---|---|
@@ -43,7 +43,7 @@
 | `config/paths.js` | корни данных hub внутри ai_tech |
 | `scripts/извлечь-pdf.py` | PDF → TXT (PyMuPDF, запасной pdftotext) |
 | `forms/` | `ФОРМА.md`, `пример-заявки.json`, README — форма заявки на источник |
-| `tests/` | 8 офлайн-тестов (`node hub/tests/run-tests.js` или `npm test` в `hub/`) |
+| `tests/` | 8 офлайн-тестов (`node kit/hub/tests/run-tests.js` или `npm test` в `hub/`) |
 
 ## Проверка
 
@@ -58,12 +58,12 @@ node hub/watcher.js --check
 ## Запуск
 
 ```text
-node hub/tools/отработать-инбокс.js --корень=D:\github\ai_tech --сухо
-node hub/tools/отработать-инбокс.js --корень=D:\github\ai_tech --id=<id> --папка=D:\github\ai_tech\workspace\research\<id>
+node kit/hub/tools/отработать-инбокс.js --корень=D:\github\ai_tech --сухо
+node kit/hub/tools/отработать-инбокс.js --корень=D:\github\ai_tech --id=<id> --папка=D:\github\ai_tech\workspace\research\<id>
 node hub/watcher.js --check
 node hub/watcher.js --once --dry
-node hub/tools/проверить-заявки.js
-node hub/tools/аудит.js
+node kit/hub/tools/проверить-заявки.js
+node kit/hub/tools/аудит.js
 ```
 
 Отработка инбокса требует Chrome с отладочным CDP. Инструмент не закрывает пару
@@ -80,7 +80,7 @@ node hub/tools/аудит.js
 передаёт `--не-сохранять-первоисточники`, поэтому массовой выкачки после ответа
 нет. Заказчик заполняет `разбор-ответа.json` (`review_claims.py init`), ставит
 ссылкам решения `selected` / `reserve` / `rejected` и выкачивает выбранные:
-`node hub/tools/первоисточник.js --из=workspace/research/<id>/разбор-ответа.json
+`node kit/hub/tools/первоисточник.js --из=workspace/research/<id>/разбор-ответа.json
 --проект=ai_tech --источник=<id> --отчёт=…`. Для JSON-разбора инструмент берёт
 только `links` с `decision: "selected"`; `reserve`, `rejected` и пустое решение
 не скачиваются. Для веб-страниц заголовок берётся из живого DOM:
@@ -133,7 +133,7 @@ node hub/tools/аудит.js
   ключи Telegram, `tg-bridge`) остаются на своих местах вне репозитория.
 - Перенесены: `hub/docs/` (контракты, кейсы, результаты — см. `hub/docs/README.md`),
   `hub/knowledge/watcher-snapshot/` (facts/sources), `.qwen/skills/site-parsing/`
-  (печать страниц, пути исправлены) и околохабовые практики в `hub/tools/`
+  (печать страниц, пути исправлены) и околохабовые практики в `kit/hub/tools/`
   (`сводка.js`, `сводка-check.js`, `парк.js`, `активность.js`, `задание.js`) с тестами.
 - Не перенесены: сырые исследования watcher (92 файла), журналы проверок `проверка-*`,
   планы, сырьё и выгрузки. `verify_hypotheses.py` остался в watcher: он привязан к

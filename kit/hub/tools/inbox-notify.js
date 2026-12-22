@@ -4,9 +4,9 @@
 /**
  * Уведомления по готовым ответам инбокса.
  *
- *   node hub/tools/inbox-notify.js [--корень=<путь>] [--id=<req_...>]
- *   node hub/tools/inbox-notify.js --следить [--интервал-сек=15]
- *   node hub/tools/inbox-notify.js --разослать-готовые [--сухо]
+ *   node kit/hub/tools/inbox-notify.js [--корень=<путь>] [--id=<req_...>]
+ *   node kit/hub/tools/inbox-notify.js --следить [--интервал-сек=15]
+ *   node kit/hub/tools/inbox-notify.js --разослать-готовые [--сухо]
  *
  * Один проход проверяет готовые ответы, чьи запросы ещё лежат в inbox:
  *  - при первом обнаружении/после сбоя доставки отправляет промпт владельцу
@@ -36,8 +36,8 @@ function справка() {
   return [
     'Уведомления инбокса о готовых, но не отработанных ответах.',
     '',
-    '  node hub/tools/inbox-notify.js [--корень=<путь>] [--id=<req_...>]',
-    '  node hub/tools/inbox-notify.js --следить [--интервал-сек=15]',
+    '  node kit/hub/tools/inbox-notify.js [--корень=<путь>] [--id=<req_...>]',
+    '  node kit/hub/tools/inbox-notify.js --следить [--интервал-сек=15]',
     '',
     'Ключи:',
     '  --корень=<путь>          корень проекта (по умолчанию репозиторий)',

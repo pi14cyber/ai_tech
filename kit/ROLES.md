@@ -194,4 +194,4 @@
 - Профили ролей — `kit/roles/`.
 - Судья — `m3-judge`; аудит — `09-audit`; внешняя проверка — `m4-external-check`;
   пайплайн методолога — `kit/METHODOLOGIST.md`; отработка инбокса —
-  `hub/tools/отработать-инбокс.js`.
+  `kit/hub/tools/отработать-инбокс.js`.

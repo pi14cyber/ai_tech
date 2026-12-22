@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Запуск всех офлайн-тестов hub: node hub/tests/run-tests.js (или npm test в hub/).
+ * Запуск всех офлайн-тестов hub: node kit/hub/tests/run-tests.js (или npm test в hub/).
  * Каждый тест — отдельный процесс; он сам создаёт временный корень и не трогает
  * workspace/hub. Сеть не нужна.
  */
