@@ -2,7 +2,7 @@
 
 Снимок 20.12.2026, источник — `F:\GitHub\watcher`. Пути в перенесённых текстах
 переписаны под ai_tech: `kit/src` → `hub/src`, `kit/tools` → `hub/tools`,
-`kit/state` → `workspace/hub/state`, `kit/knowledge` → `hub/knowledge/watcher-snapshot`,
+`kit/state` → `workspace/hub/state`, `kit/knowledge` → `hub/knowledge/registries/watcher-snapshot`,
 `kit/docs` → `hub/docs`, `kit/tests` → `hub/tests`. Ссылки на стендовые скрипты
 watcher (`стенд-голос.py`, `проверка-связок.py`, `голос-чат.py`, `обзор-hf.js`
 и т.п.) оставлены именами без пути: эти скрипты в ai_tech не переносились.
@@ -44,7 +44,7 @@ watcher (`стенд-голос.py`, `проверка-связок.py`, `гол
 
 ## Знания
 
-`hub/knowledge/watcher-snapshot/` — `facts.yaml` (177 фактов) и `sources.yaml`
+`hub/knowledge/registries/watcher-snapshot/` — `facts.yaml` (177 фактов) и `sources.yaml`
 (84 источника) на снимок. Это отдельный снимок: F-/S-ID watcher не совпадают
 с нашими из `kit/knowledge/`, сливать их нельзя.
 

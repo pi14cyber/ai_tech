@@ -132,7 +132,7 @@ node kit/hub/tools/аудит.js
 - `workspace/hub/` и `workspace/research/` в git не попадают; секреты (сессия,
   ключи Telegram, `tg-bridge`) остаются на своих местах вне репозитория.
 - Перенесены: `hub/docs/` (контракты, кейсы, результаты — см. `hub/docs/README.md`),
-  `hub/knowledge/watcher-snapshot/` (facts/sources), `.qwen/skills/site-parsing/`
+  `hub/knowledge/registries/watcher-snapshot/` (facts/sources), `.qwen/skills/site-parsing/`
   (печать страниц, пути исправлены) и околохабовые практики в `kit/hub/tools/`
   (`сводка.js`, `сводка-check.js`, `парк.js`, `активность.js`, `задание.js`) с тестами.
 - Не перенесены: сырые исследования watcher (92 файла), журналы проверок `проверка-*`,
