@@ -452,7 +452,7 @@ def main():
     public.update({("kit/templates/%s" % f): read("kit/templates/%s" % f) for f in templates})
     public["kit/templates/README.md"] = read("kit/templates/README.md")
     public["kit/skills/INDEX.md"] = read("kit/skills/INDEX.md")
-    for dirpath, _dirnames, filenames in os.walk(os.path.join(KIT, "knowledge")):
+    for dirpath, _dirnames, filenames in os.walk(os.path.join(ROOT, "hub", "knowledge")):
         for filename in filenames:
             if filename.endswith(".md"):
                 rel = os.path.relpath(os.path.join(dirpath, filename), ROOT).replace("\\", "/")

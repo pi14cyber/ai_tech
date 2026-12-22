@@ -23,7 +23,9 @@ function fixture() {
     fs.writeFileSync(full, typeof data === 'string' ? data : JSON.stringify(data, null, 2));
   };
   mk('workspace', 'hub', 'state');
-  mk('kit', 'knowledge');
+  mk('hub', 'knowledge', 'facts');
+  mk('hub', 'knowledge', 'hypotheses');
+  mk('hub', 'collection', 'sources');
   mk('workspace', 'hub', 'проекты', 'A');
   mk('workspace', 'hub', 'проекты', 'B');
   mk('inbox', 'requests');
@@ -50,7 +52,7 @@ function fixture() {
   });
   wr('inbox/requests/req_test.md', '# запрос\n');
   wr('inbox/answers/README.md', '# ответы\n');
-  wr('kit/knowledge/facts.yaml', [
+  wr('hub/knowledge/facts/facts.yaml', [
     'facts:',
     '  - id: F-001',
     '    claim: "первый"',
@@ -60,7 +62,7 @@ function fixture() {
     '    status: открыт',
     '',
   ].join('\n'));
-  wr('kit/knowledge/hypotheses.yaml', 'hypotheses:\n');
+  wr('hub/knowledge/hypotheses/hypotheses.yaml', 'hypotheses:\n');
   return root;
 }
 

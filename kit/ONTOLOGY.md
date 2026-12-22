@@ -51,8 +51,8 @@
 
 | Сущность | Где живёт и кто владелец | Где объявлена | Проверка (вид/гейт) | Роль или навык |
 |---|---|---|---|---|
-| **Источник S-ID** | `kit/knowledge/sources.yaml`, владелец — агент после разбора | `AGENTS.md` §3–§4; этот файл | ссылка и локальный путь — `S/B` и `I/B` (`verify_facts.py`); подлинность и полнота источника — `E/R` | `m4-external-check`, `m1-repo-search` |
-| **Факт F-ID** | `kit/knowledge/facts.yaml`, владелец — агент после разбора | `AGENTS.md` §3; этот файл | поля, уникальность, ссылка F→S — `S/B` и `I/B` (`verify_facts.py`); истинность цитаты — `E/R` | `m4-external-check` |
+| **Источник S-ID** | `hub/collection/sources/sources.yaml`, владелец — агент после разбора | `AGENTS.md` §3–§4; этот файл | ссылка и локальный путь — `S/B` и `I/B` (`verify_facts.py`); подлинность и полнота источника — `E/R` | `m4-external-check`, `m1-repo-search` |
+| **Факт F-ID** | `hub/knowledge/facts/facts.yaml`, владелец — агент после разбора | `AGENTS.md` §3; этот файл | поля, уникальность, ссылка F→S — `S/B` и `I/B` (`verify_facts.py`); истинность цитаты — `E/R` | `m4-external-check` |
 | **Карточка знания** | `kit/knowledge/**/*.md`, владелец — агент | `hub/knowledge/INDEX.md` | паспорт, срок, наличие в индексе — `S/B` (`verify_knowledge.py`); смысл — `E/R` | `m4-external-check`, `08-documents` |
 | **Навык** | `kit/skills/<имя>/SKILL.md`, владелец — владелец набора | `kit/SKILLS.md`, `kit/skills/INDEX.md`, `m7-skill-writer` | шапка, имя, размер, границы — `S/B` (`verify_skills.py`); ссылки адаптеров — `S/B` (`verify_adapters.py`); поведение — `E/R` | загружается по триггеру; создаётся через `m7` |
 | **Кандидат в навык** | `workspace/skills/candidates.md`, владелец — человек | `m7-skill-writer`, `kit/SKILLS.md` | форма записи — `S/W`; включение — `D/—` | `m7-skill-writer` |

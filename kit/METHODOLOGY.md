@@ -576,7 +576,7 @@
 
 - Инбокс: зоны `questions/requests/answers`, журнал, пары запрос→заготовка, Q-полнота, TXT-пары,
   реестры F/S, импакт, индекс ответов — 21 блок приёмки; детали — `kit/INBOX-PIPELINE.md`.
-- Знание сжато в реестры `kit/knowledge/facts.yaml` (F-ID) и `sources.yaml` (S-ID); карточки —
+- Знание сжато в реестры `hub/knowledge/facts/facts.yaml` (F-ID) и `sources.yaml` (S-ID); карточки —
   представления, поиск — `kit/scripts/find.py`.
 - Ход: `m2-work-router` — спецификация таблицы, `kit/scripts/turn.py` — исполняемый движок;
   `m7-skill-writer` и ветки инбокса добавлены в таблицу навыков (раздел 6.5).

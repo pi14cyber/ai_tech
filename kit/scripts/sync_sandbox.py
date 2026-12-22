@@ -33,7 +33,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 ROOT = os.path.dirname(KIT)
 RUN = os.path.join(ROOT, "runs", "self-01")
-KIT_DIRS = ("rules", "skills", "templates", "knowledge", "scripts")
+KIT_DIRS = ("rules", "skills", "templates", "scripts")
+HUB_DIRS = ("knowledge", "collection")
 KIT_FILES = ("AGENTS.md", "START.md", "GLOSSARY.md", "METHODOLOGY.md",
              "CHANGELOG.md", "STRUCTURE.md")
 ROOT_FILES = ("README.md", "LICENSE", "AGENTS.md")
@@ -81,6 +82,14 @@ def main():
         src = os.path.join(ROOT, name)
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(RUN, name))
+    hub_copy = os.path.join(RUN, "hub")
+    if os.path.isdir(hub_copy):
+        shutil.rmtree(hub_copy)
+    for directory in HUB_DIRS:
+        src = os.path.join(ROOT, "hub", directory)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(hub_copy, directory),
+                            ignore=shutil.ignore_patterns(*SKIP))
     print("ИТОГ: 0 — песочница синхронизирована: kit/ (без internal) + README.md, AGENTS.md, LICENSE")
     return 0
 

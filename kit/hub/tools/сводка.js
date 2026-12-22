@@ -20,7 +20,7 @@ const opt = (name, def) => {
 
 const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..', '..')));
 const STATE = path.join(ROOT, 'workspace', 'hub', 'state');
-const KNOW = path.join(ROOT, 'kit', 'knowledge');
+const KNOW = path.join(ROOT, 'hub', 'knowledge');
 const JSON_OUT = path.join(STATE, 'digest_latest.json');
 const MD_OUT = path.join(STATE, 'digest_latest.md');
 const LOCK = path.join(STATE, 'hub.lock');
@@ -185,7 +185,7 @@ function collectInbox() {
 }
 
 function collectFacts() {
-  const text = readText(path.join(KNOW, 'facts.yaml'));
+  const text = readText(path.join(KNOW, 'facts', 'facts.yaml'));
   const counts = { всего: 0, 'подтверждён': 0, 'частично': 0, 'открыт': 0, 'опровергнут': 0 };
   let current = null;
   for (const line of text.split(/\r?\n/)) {
@@ -249,7 +249,7 @@ function collectGoals() {
 }
 
 function collectHypotheses() {
-  const text = readText(path.join(KNOW, 'hypotheses.yaml'));
+  const text = readText(path.join(KNOW, 'hypotheses', 'hypotheses.yaml'));
   const today = localIso().slice(0, 10);
   let на_проверке = 0;
   const просрочено = [];

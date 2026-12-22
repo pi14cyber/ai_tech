@@ -4,7 +4,7 @@
 
 Правило: каждый новый содержательный ответ обязан объявить вклад в реестры:
 `**Импакт:** F-xxx, S-xxx` или `**Импакт:** нет — причина`. Ссылки F-xxx
-сверяются с `kit/knowledge/facts.yaml`, S-xxx — с `kit/knowledge/sources.yaml`.
+сверяются с `hub/knowledge/facts/facts.yaml`, S-xxx — с `hub/collection/sources/sources.yaml`.
 
 Ответы до CUTOFF не проверяются, чтобы не переписывать историю. Заготовки и
 ответы «в очереди» пропускаются. Коды: 0 — сходится; 1 — расхождение; 2 — сбой.
@@ -18,8 +18,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent
-FACTS = ROOT / "kit" / "knowledge" / "facts.yaml"
-SOURCES = ROOT / "kit" / "knowledge" / "sources.yaml"
+FACTS = ROOT / "hub" / "knowledge" / "facts" / "facts.yaml"
+SOURCES = ROOT / "hub" / "collection" / "sources" / "sources.yaml"
 if str(HERE.parent) not in sys.path:
     sys.path.insert(0, str(HERE.parent))
 import review_claims

@@ -35,7 +35,8 @@ RUN = os.path.join(ROOT, "runs", "self-01")
 PUBLIC_ROOT_FILES = ("README.md", "AGENTS.md", "LICENSE")
 PUBLIC_KIT_FILES = ("AGENTS.md", "START.md", "GLOSSARY.md", "METHODOLOGY.md",
                     "CHANGELOG.md", "STRUCTURE.md")
-PUBLIC_KIT_DIRS = ("rules", "skills", "templates", "scripts", "knowledge")
+PUBLIC_KIT_DIRS = ("rules", "skills", "templates", "scripts")
+PUBLIC_HUB_DIRS = ("knowledge", "collection")
 SKIP_PARTS = ("__pycache__", "_selftest", ".pyc")
 
 
@@ -61,6 +62,15 @@ def walk_public(base):
             for filename in filenames:
                 full = os.path.join(dirpath, filename)
                 rel = os.path.relpath(full, base).replace("\\", "/")
+                if not skip(rel):
+                    seen.add(rel)
+    for directory in PUBLIC_HUB_DIRS:
+        top = os.path.join(base, "hub", directory)
+        if not os.path.isdir(top):
+            continue
+        for dirpath, _dirnames, filenames in os.walk(top):
+            for filename in filenames:
+                rel = os.path.relpath(os.path.join(dirpath, filename), base).replace("\\", "/")
                 if not skip(rel):
                     seen.add(rel)
     return seen

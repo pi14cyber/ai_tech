@@ -160,7 +160,7 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/scripts/strategy.py` | цели, планы и сводки исполнения: создание и генерация B-NNN |
 | `kit/scripts/verify_strategy.py` | проверка workspace/strategy|plans|briefs: реестры, ссылки, доказательства, блоки сводки |
 | `kit/scripts/verify_hub_archive.py` | строгая проверка архива первоисточников hub (docId=sha256 PDF, хэши PDF/TXT, манифест↔index↔проекция, сироты) и снимка реестров watcher |
-| `kit/scripts/verify_hypotheses.py` | H-реестр `kit/knowledge/hypotheses.yaml`: H-NNN ↔ O-NNN, статусы, сроки, evidence_facts F-ID |
+| `kit/scripts/verify_hypotheses.py` | H-реестр `hub/knowledge/hypotheses/hypotheses.yaml`: H-NNN ↔ O-NNN, статусы, сроки, evidence_facts F-ID |
 | `kit/scripts/role_assignments.py` | проверка записей назначения ролей в `workspace/role-assignments`: автор/оценщик, модель, контекст, замороженные критерии, хеши, права, I1–I3; `--self-test` |
 | `kit/scripts/practice_review.py` | короткий обзор релевантных практик перед задачей по `03_practices/registry.json`; `--task --record` пишет след в metrics |
 | `kit/scripts/verify_governance.py` | проверка реестров законов, стандартов и практик: поля, ID, ссылки на механизмы и факты; `--strict-laws` показывает незрелость |
@@ -194,13 +194,13 @@ DeepSeek API, перечисляет остальные активные мар�
 
 | Файл | Назначение |
 |---|---|
-| `kit/knowledge/facts.yaml` | реестр фактов: F-ID, утверждение, источник, уровень, статус, дата сверки — главный итоговый артефакт |
-| `kit/knowledge/skill_catalogs.yaml` | allowlist каталогов для глобального поиска скиллов (только чтение) |
-| `kit/knowledge/sources.yaml` | реестр источников: S-ID, тип, адрес, локальный путь, лицензия, статус |
+| `hub/knowledge/facts/facts.yaml` | реестр фактов: F-ID, утверждение, источник, уровень, статус, дата сверки — главный итоговый артефакт |
+| `hub/knowledge/registries/skill_catalogs.yaml` | allowlist каталогов для глобального поиска скиллов (только чтение) |
+| `hub/collection/sources/sources.yaml` | реестр источников: S-ID, тип, адрес, локальный путь, лицензия, статус |
 | `hub/knowledge/organization/practices/registry.json` | реестр P-NNN: триггеры, применимость, противопоказания, статус candidate/trial/adopted/deprecated, F-ID и источники |
-| `kit/knowledge/hypotheses.yaml` | H-реестр гипотез: H-NNN, goal_id O-NNN, statement, status, metric, due, linked_tasks, evidence_facts |
-| `kit/knowledge/REGISTRY-FACTS.md` | сгенерированное представление реестра фактов |
-| `kit/knowledge/REGISTRY-SOURCES.md` | сгенерированное представление реестра источников |
+| `hub/knowledge/hypotheses/hypotheses.yaml` | H-реестр гипотез: H-NNN, goal_id O-NNN, statement, status, metric, due, linked_tasks, evidence_facts |
+| `hub/knowledge/facts/REGISTRY-FACTS.md` | сгенерированное представление реестра фактов |
+| `hub/collection/sources/REGISTRY-SOURCES.md` | сгенерированное представление реестра источников |
 | `hub/knowledge/INDEX.md` | маршрутизатор: какие карточки нужны какому шагу |
 | `hub/knowledge/organization/canon/` | карточки канона: книги и правила метода |
 | `hub/knowledge/research/external/` | внешние факты со ссылками и датой |

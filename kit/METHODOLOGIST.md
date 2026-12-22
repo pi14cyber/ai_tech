@@ -345,7 +345,7 @@
 проверяет тихий снимок, отсутствие ложного запуска от контекста и кэша
 профиля и срабатывание на синтетической высокой доле ошибок.
 
-**Гипотезы — H-реестр фреймворка.** `kit/knowledge/hypotheses.yaml`:
+**Гипотезы — H-реестр фреймворка.** `hub/knowledge/hypotheses/hypotheses.yaml`:
 H-NNN со ссылкой на цель O-NNN, статусом `proposed|testing|confirmed|refuted`,
 метрикой, сроком и `evidence_facts` (F-ID). Реестр проверяется машинно:
 `python kit/scripts/verify_hypotheses.py` (26-й блок `verify.py`).
@@ -471,7 +471,7 @@ trajectory-тексты.
 цель O-NNN, 2–4 метриками (результат, цена, качество, нагрузка,
 guardrail), базой, сроком проверки и статусом
 `proposed → testing → confirmed/refuted`. Гипотеза хранится в
-`kit/knowledge/hypotheses.yaml`, проверяется `verify_hypotheses.py`.
+`hub/knowledge/hypotheses/hypotheses.yaml`, проверяется `verify_hypotheses.py`.
 В одном цикле — одна гипотеза и одно минимальное обратимое изменение;
 если меняются два независимых поведения, это два цикла.
 

@@ -977,3 +977,10 @@ facts:
     status: "подтверждён"
     verified: 2026-12-22
     tags: [OpenCode, repo, MIT, coding agent]
+  - id: F-140
+    claim: "Страница официального репозитория OpenHands/OpenHands на 22.12.2026 описывает проект как «OpenHands: AI-Driven Development» и указывает MIT license; в активности виден релиз 1.58.0, на снимке 96.1k звёзд и 12.9k форков. Это не подтверждает указанную в ответе ветку v1.5+–v1.6+; лицензия каталога enterprise/ по странице не установлена."
+    source: "S-132"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-22
+    tags: [OpenHands, repo, MIT, версии]

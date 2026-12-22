@@ -55,8 +55,8 @@ def build(box: Path) -> None:
     write(box / "kit" / "scripts" / "inbox_owner.py",
           (HERE.parent / "inbox_owner.py").read_text(encoding="utf-8"))
     write(box / "kit" / "templates" / "case.md", CASE_TEMPLATE.read_text(encoding="utf-8"))
-    write(box / "kit" / "knowledge" / "facts.yaml", "facts:\n")
-    write(box / "kit" / "knowledge" / "sources.yaml", "sources:\n")
+    write(box / "hub" / "knowledge" / "facts" / "facts.yaml", "facts:\n")
+    write(box / "hub" / "collection" / "sources" / "sources.yaml", "sources:\n")
     for zone in ("questions", "requests", "answers"):
         write(box / "inbox" / zone / "README.md", "# зона %s\n" % zone)
     write(box / "inbox" / "README.md", JOURNAL)

@@ -207,7 +207,7 @@ commit/хэш, отсутствие секретов и сетевых обра�
 ### 8.2. Искать готовое в разрешённых каталогах
 
 `python kit/scripts/skills_search.py "<операция>" --all` читает
-allowlist `kit/knowledge/skill_catalogs.yaml`:
+allowlist `hub/knowledge/registries/skill_catalogs.yaml`:
 
 | Источник | Что даёт | Ограничение |
 |---|---|---|

@@ -4,7 +4,7 @@
 
 Гипотеза — проверяемое утверждение (H-NNN) со ссылкой на цель O-NNN, статусом,
 метрикой, сроком и ссылками на задачи/факты. Цели живут в `workspace/strategy/objectives.json`
-(модель ai_tech), факты — в `kit/knowledge/facts.yaml`.
+(модель ai_tech), факты — в `hub/knowledge/facts/facts.yaml`.
 
     python kit/scripts/verify_hypotheses.py [--корень <каталог>]
 
@@ -50,12 +50,12 @@ def entries(path: pathlib.Path) -> list[dict]:
 
 def check(root: pathlib.Path) -> list[str]:
     problems: list[str] = []
-    know = root / "kit" / "knowledge"
-    hyp_file = know / "hypotheses.yaml"
-    facts_file = know / "facts.yaml"
+    know = root / "hub" / "knowledge"
+    hyp_file = know / "hypotheses" / "hypotheses.yaml"
+    facts_file = know / "facts" / "facts.yaml"
     goals_file = root / "workspace" / "strategy" / "objectives.json"
     if not hyp_file.exists():
-        return ["нет kit/knowledge/hypotheses.yaml"]
+        return ["нет hub/knowledge/hypotheses/hypotheses.yaml"]
     goal_ids: set[str] = set()
     if goals_file.exists():
         try:

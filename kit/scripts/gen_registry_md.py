@@ -3,7 +3,7 @@
 """Сборка человекочитаемых реестров из facts.yaml и sources.yaml.
 
 Итоговый артефакт базы знаний — не россыпь карточек, а сжатые реестры:
-`kit/knowledge/REGISTRY-FACTS.md` и `kit/knowledge/REGISTRY-SOURCES.md`.
+`hub/knowledge/facts/REGISTRY-FACTS.md` и `hub/collection/sources/REGISTRY-SOURCES.md`.
 Реестры генерируются, а не пишутся руками; --check сверяет их с YAML.
 
     python kit/scripts/gen_registry_md.py --write
@@ -20,11 +20,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent
-KNOWLEDGE = ROOT / "kit" / "knowledge"
-FACTS = KNOWLEDGE / "facts.yaml"
-SOURCES = KNOWLEDGE / "sources.yaml"
-FACTS_MD = KNOWLEDGE / "REGISTRY-FACTS.md"
-SOURCES_MD = KNOWLEDGE / "REGISTRY-SOURCES.md"
+KNOWLEDGE = ROOT / "hub" / "knowledge"
+FACTS_DIR = KNOWLEDGE / "facts"
+SOURCES_DIR = ROOT / "hub" / "collection" / "sources"
+FACTS = FACTS_DIR / "facts.yaml"
+SOURCES = SOURCES_DIR / "sources.yaml"
+FACTS_MD = FACTS_DIR / "REGISTRY-FACTS.md"
+SOURCES_MD = SOURCES_DIR / "REGISTRY-SOURCES.md"
 CHECKS_MD = ROOT / "kit" / "CHECKS.md"
 CANON = ROOT / "kit" / "rules" / "canon.json"
 
@@ -63,7 +65,7 @@ def cell(value) -> str:
 def facts_md() -> str:
     facts = parse(FACTS, "facts")
     lines = ["# Реестр фактов (сгенерирован)", "",
-             "Источник данных: `kit/knowledge/facts.yaml`. Проверка: "
+             "Источник данных: `hub/knowledge/facts/facts.yaml`. Проверка: "
              "`python kit/scripts/gen_registry_md.py --check`.", "",
              "| ID | Факт | Источник | Уровень | Статус | Проверен |",
              "|---|---|---|---|---|---|"]
@@ -78,7 +80,7 @@ def facts_md() -> str:
 def sources_md() -> str:
     sources = parse(SOURCES, "sources")
     lines = ["# Реестр источников (сгенерирован)", "",
-             "Источник данных: `kit/knowledge/sources.yaml`. Проверка: "
+             "Источник данных: `hub/collection/sources/sources.yaml`. Проверка: "
              "`python kit/scripts/gen_registry_md.py --check`.", "",
              "| ID | Тип | Название | Где лежит | Лицензия | Статус |",
              "|---|---|---|---|---|---|"]

@@ -12,7 +12,7 @@
       "not_for": "Одноразовая задача без повторяемого критерия успеха.",
       "status": "candidate",
       "evidence_facts": ["F-072", "F-073", "F-074"],
-      "sources": ["kit/knowledge/facts.yaml"],
+      "sources": ["hub/knowledge/facts/facts.yaml"],
       "reviewed_at": "2026-12-22"
     },
     {
@@ -24,7 +24,7 @@
       "not_for": "Когда задача выполняется один раз или результат детерминирован.",
       "status": "candidate",
       "evidence_facts": ["F-069"],
-      "sources": ["kit/knowledge/facts.yaml"],
+      "sources": ["hub/knowledge/facts/facts.yaml"],
       "reviewed_at": "2026-12-22"
     },
     {
@@ -36,7 +36,7 @@
       "not_for": "Проверка формы без оптимизации цели; не заменяет качественный анализ.",
       "status": "candidate",
       "evidence_facts": ["F-084"],
-      "sources": ["kit/knowledge/facts.yaml"],
+      "sources": ["hub/knowledge/facts/facts.yaml"],
       "reviewed_at": "2026-12-22"
     },
     {
@@ -48,7 +48,7 @@
       "not_for": "Не давать судье быть единственным источником истины; не считать совпадение панели валидностью.",
       "status": "candidate",
       "evidence_facts": ["F-078", "F-079", "F-091", "F-092", "F-096", "F-108", "F-109"],
-      "sources": ["kit/knowledge/facts.yaml"],
+      "sources": ["hub/knowledge/facts/facts.yaml"],
       "reviewed_at": "2026-12-22"
     },
     {
@@ -60,7 +60,7 @@
       "not_for": "Отсутствие объективной метрики или отсутствие бюджета; нельзя подменять им независимую приёмку.",
       "status": "candidate",
       "evidence_facts": ["F-082", "F-083"],
-      "sources": ["kit/knowledge/facts.yaml"],
+      "sources": ["hub/knowledge/facts/facts.yaml"],
       "reviewed_at": "2026-12-22"
     },
     {
@@ -72,7 +72,7 @@
       "not_for": "Как единственное доказательство причинности при неполных логах; атрибуция LLM сама может ошибаться.",
       "status": "candidate",
       "evidence_facts": ["F-094", "F-097", "F-098"],
-      "sources": ["kit/knowledge/facts.yaml"],
+      "sources": ["hub/knowledge/facts/facts.yaml"],
       "reviewed_at": "2026-12-22"
     },
     {
@@ -84,7 +84,7 @@
       "not_for": "Не полагаться на усталость или внимание человека как на единый барьер.",
       "status": "candidate",
       "evidence_facts": ["F-101", "F-107"],
-      "sources": ["kit/knowledge/facts.yaml"],
+      "sources": ["hub/knowledge/facts/facts.yaml"],
       "reviewed_at": "2026-12-22"
     },
     {
@@ -108,7 +108,7 @@
       "not_for": "Не применять без анализа переноса эффекта, стационарности и дрейфа; это не автоматическое разрешение на живой эксперимент.",
       "status": "candidate",
       "evidence_facts": ["F-087", "F-088", "F-089"],
-      "sources": ["kit/knowledge/facts.yaml"],
+      "sources": ["hub/knowledge/facts/facts.yaml"],
       "reviewed_at": "2026-12-22"
     },
     {

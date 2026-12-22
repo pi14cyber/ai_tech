@@ -6,7 +6,7 @@
 каталог `yzfly/awesome-dsh-skills/data/skills.json` (1362 репо). Кэш —
 `workspace/.cache/skills-search.json` (TTL 24 ч, `--refresh`).
 Глобально (`--online` / `--github` / `--plugins` / `--all`): read-only GET к
-allowlist-каталогам из `kit/knowledge/skill_catalogs.yaml`; без логинов и токенов;
+allowlist-каталогам из `hub/knowledge/registries/skill_catalogs.yaml`; без логинов и токенов;
 результат — `[внешнее]`, установка только вручную или клоном по реестру.
 
     python kit/scripts/skills_search.py "react performance"

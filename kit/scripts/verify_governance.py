@@ -36,7 +36,7 @@ STANDARDS = ROOT / "kit" / "rules" / "standards.json"
 PRACTICES = ROOT / "hub" / "knowledge" / "organization" / "practices" / "registry.json"
 PRINCIPLES = ROOT / "kit" / "rules" / "principles.json"
 PRINCIPLES_MD = ROOT / "kit" / "rules" / "principles.md"
-FACTS = ROOT / "kit" / "knowledge" / "facts.yaml"
+FACTS = ROOT / "hub" / "knowledge" / "facts" / "facts.yaml"
 START = ROOT / "kit" / "START.md"
 
 

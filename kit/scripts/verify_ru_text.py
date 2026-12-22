@@ -61,7 +61,7 @@ TARGET_FILES = (
     "kit/skills/INDEX.md",
     "kit/templates/README.md",
 )
-TARGET_DIRS = ("skills", "templates", "knowledge")
+TARGET_DIRS = ("skills", "templates")
 
 RULES = (
     ("прямая кавычка", re.compile(r'"[^"\n]{1,160}"')),
@@ -81,6 +81,19 @@ def public_files():
             files.append(rel)
     for sub in TARGET_DIRS:
         base = os.path.join(KIT, sub)
+        if not os.path.isdir(base):
+            continue
+        for dirpath, _dirnames, filenames in os.walk(base):
+            for filename in sorted(filenames):
+                if not filename.endswith(".md"):
+                    continue
+                rel = os.path.relpath(os.path.join(dirpath, filename), ROOT).replace("\\", "/")
+                if rel not in EXCLUDED:
+                    files.append(rel)
+    for hub_sub in ("knowledge/organization/canon", "knowledge/organization/practices",
+                    "knowledge/organization/artifacts", "knowledge/research/external",
+                    "knowledge/facts", "knowledge/hypotheses", "collection/sources"):
+        base = os.path.join(ROOT, "hub", *hub_sub.split("/"))
         if not os.path.isdir(base):
             continue
         for dirpath, _dirnames, filenames in os.walk(base):

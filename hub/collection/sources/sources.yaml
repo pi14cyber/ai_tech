@@ -1183,3 +1183,12 @@ sources:
     date: 2026-12-22
     license: "MIT"
     status: "проверено"
+  - id: S-132
+    kind: "repo"
+    title: "OpenHands — official GitHub repository"
+    url: "https://github.com/OpenHands/OpenHands"
+    local: "workspace/hub/проекты/ai_tech/стор/req39_openhands/первоисточники/8b6c4c3aabee9821.txt"
+    author: "OpenHands"
+    date: 2026-12-22
+    license: "MIT"
+    status: "проверено"

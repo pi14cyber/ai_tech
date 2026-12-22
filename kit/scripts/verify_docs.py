@@ -39,7 +39,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 ROOT = os.path.dirname(KIT)
 TARGETS = ["AGENTS.md", "kit/AGENTS.md", "kit/METHODOLOGY.md", "README.md", "kit/START.md",
-           "kit/GLOSSARY.md", "kit/skills/INDEX.md", "kit/templates/README.md"]
+           "kit/GLOSSARY.md", "kit/skills/INDEX.md", "kit/templates/README.md",
+           "hub/README.md", "hub/knowledge/INDEX.md"]
 SKIP_PREFIXES = ("workspace/", "inbox/", "internal/", "kit/internal/", "http", "mailto:")
 TOKEN_RE = re.compile(r"`([^`\n]+)`")
 PATH_END_RE = re.compile(r"(\.md|\.py|\.template|/)$")
@@ -52,11 +53,22 @@ def collect_files():
         path = os.path.join(ROOT, *name.split("/"))
         if os.path.exists(path):
             files.append(path)
-    for sub, pattern in (("skills", "SKILL.md"), ("templates", ".md"), ("knowledge", ".md")):
+    for sub, pattern in (("skills", "SKILL.md"), ("templates", ".md")):
         base = os.path.join(KIT, sub)
         for dirpath, _dirnames, filenames in os.walk(base):
             for filename in filenames:
                 if filename == pattern or (pattern == ".md" and filename.endswith(".md")):
+                    files.append(os.path.join(dirpath, filename))
+    for base in (os.path.join(ROOT, "hub", "knowledge", "facts"),
+                 os.path.join(ROOT, "hub", "knowledge", "hypotheses"),
+                 os.path.join(ROOT, "hub", "knowledge", "organization", "canon"),
+                 os.path.join(ROOT, "hub", "knowledge", "organization", "practices"),
+                 os.path.join(ROOT, "hub", "knowledge", "organization", "artifacts"),
+                 os.path.join(ROOT, "hub", "knowledge", "research", "external"),
+                 os.path.join(ROOT, "hub", "collection", "sources")):
+        for dirpath, _dirnames, filenames in os.walk(base):
+            for filename in filenames:
+                if filename.endswith(".md"):
                     files.append(os.path.join(dirpath, filename))
     return sorted(set(files))
 

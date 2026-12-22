@@ -64,18 +64,18 @@ def frontmatter(path: Path) -> dict:
 
 def build_index() -> list[dict]:
     entries: list[dict] = []
-    facts = KIT / "knowledge" / "facts.yaml"
+    facts = ROOT / "hub" / "knowledge" / "facts" / "facts.yaml"
     if facts.exists():
         for f in parse_yaml_items(facts):
             entries.append({"cat": "facts", "id": f.get("id", ""), "title": f.get("claim", "")[:160],
                             "text": f.get("claim", "") + " " + f.get("tags", "") + " " + f.get("source", ""),
-                            "path": "kit/knowledge/facts.yaml"})
-    sources = KIT / "knowledge" / "sources.yaml"
+                            "path": "hub/knowledge/facts/facts.yaml"})
+    sources = ROOT / "hub" / "collection" / "sources" / "sources.yaml"
     if sources.exists():
         for s in parse_yaml_items(sources):
             entries.append({"cat": "sources", "id": s.get("id", ""), "title": s.get("title", "")[:160],
                             "text": s.get("title", "") + " " + s.get("kind", "") + " " + s.get("url", "") + " " + s.get("license", ""),
-                            "path": "kit/knowledge/sources.yaml"})
+                            "path": "hub/collection/sources/sources.yaml"})
     index = ROOT / "hub" / "knowledge" / "INDEX.md"
     if index.exists():
         for line in index.read_text(encoding="utf-8", errors="replace").splitlines():

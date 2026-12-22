@@ -17,9 +17,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent
-KNOWLEDGE = ROOT / "kit" / "knowledge"
-FACTS = KNOWLEDGE / "facts.yaml"
-SOURCES = KNOWLEDGE / "sources.yaml"
+KNOWLEDGE = ROOT / "hub" / "knowledge"
+FACTS = KNOWLEDGE / "facts" / "facts.yaml"
+SOURCES = ROOT / "hub" / "collection" / "sources" / "sources.yaml"
 LEVELS = {"база", "внешнее", "рынок", "допущение"}
 FACT_STATUSES = {"подтверждён", "частично", "открыт", "опровергнут"}
 SOURCE_STATUSES = {"найдено", "напарсено", "разобрано", "проверено"}
@@ -59,9 +59,9 @@ def normalized(claim: str) -> str:
 def check() -> list[str]:
     problems: list[str] = []
     if not FACTS.exists():
-        return ["нет реестра фактов: kit/knowledge/facts.yaml"]
+        return ["нет реестра фактов: hub/knowledge/facts/facts.yaml"]
     if not SOURCES.exists():
-        return ["нет реестра источников: kit/knowledge/sources.yaml"]
+        return ["нет реестра источников: hub/collection/sources/sources.yaml"]
     sources = parse(SOURCES)
     facts = parse(FACTS)
     source_ids: set[str] = set()

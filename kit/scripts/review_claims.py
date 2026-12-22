@@ -195,8 +195,8 @@ def validate_review(
     if str(data.get("answerSha256") or "") != _sha256(answer):
         problems.append("разбор относится к другой версии ответа (answerSha256 не совпадает)")
 
-    facts_path = root / "kit" / "knowledge" / "facts.yaml"
-    sources_path = root / "kit" / "knowledge" / "sources.yaml"
+    facts_path = root / "hub" / "knowledge" / "facts" / "facts.yaml"
+    sources_path = root / "hub" / "collection" / "sources" / "sources.yaml"
     if not facts_path.is_file() or not sources_path.is_file():
         return problems + ["нет facts.yaml или sources.yaml — сверять разбор не с чем"], summary
     facts = {item["id"]: item for item in _records(facts_path) if item.get("id")}
@@ -455,13 +455,14 @@ def _selftest() -> int:
     def case(answer_text: str, manifest_data: dict) -> list[str]:
         with tempfile.TemporaryDirectory(prefix="review-claims-") as temp:
             root = Path(temp)
-            (root / "kit" / "knowledge").mkdir(parents=True)
+            (root / "hub" / "knowledge" / "facts").mkdir(parents=True)
+            (root / "hub" / "collection" / "sources").mkdir(parents=True)
             (root / "inbox" / "answers").mkdir(parents=True)
-            (root / "kit" / "knowledge" / "facts.yaml").write_text(
+            (root / "hub" / "knowledge" / "facts" / "facts.yaml").write_text(
                 "facts:\n  - id: F-001\n    claim: \"Старый факт.\"\n    source: S-001\n"
                 "    level: внешнее\n    status: подтверждён\n    verified: 2026-12-21\n",
                 encoding="utf-8")
-            (root / "kit" / "knowledge" / "sources.yaml").write_text(
+            (root / "hub" / "collection" / "sources" / "sources.yaml").write_text(
                 "sources:\n  - id: S-001\n    kind: статья\n    title: Тест\n"
                 "    url: https://example.org/doc\n    status: проверено\n",
                 encoding="utf-8")
@@ -503,10 +504,11 @@ def _selftest() -> int:
 
     with tempfile.TemporaryDirectory(prefix="review-claims-sha-") as temp:
         root = Path(temp)
-        (root / "kit" / "knowledge").mkdir(parents=True)
+        (root / "hub" / "knowledge" / "facts").mkdir(parents=True)
+        (root / "hub" / "collection" / "sources").mkdir(parents=True)
         (root / "inbox" / "answers").mkdir(parents=True)
-        (root / "kit" / "knowledge" / "facts.yaml").write_text("facts:\n", encoding="utf-8")
-        (root / "kit" / "knowledge" / "sources.yaml").write_text("sources:\n", encoding="utf-8")
+        (root / "hub" / "knowledge" / "facts" / "facts.yaml").write_text("facts:\n", encoding="utf-8")
+        (root / "hub" / "collection" / "sources" / "sources.yaml").write_text("sources:\n", encoding="utf-8")
         answer = root / "inbox" / "answers" / "req_test.answer.md"
         answer.write_text("# Ответ\n\nЕдинственное утверждение.\n\n**Импакт:** нет — не добавляет знания.\n", encoding="utf-8")
         manifest = manifest_path(root, "req_test")
@@ -522,10 +524,11 @@ def _selftest() -> int:
 
     with tempfile.TemporaryDirectory(prefix="review-claims-links-") as temp:
         root = Path(temp)
-        (root / "kit" / "knowledge").mkdir(parents=True)
+        (root / "hub" / "knowledge" / "facts").mkdir(parents=True)
+        (root / "hub" / "collection" / "sources").mkdir(parents=True)
         (root / "inbox" / "answers").mkdir(parents=True)
-        (root / "kit" / "knowledge" / "facts.yaml").write_text("facts:\n", encoding="utf-8")
-        (root / "kit" / "knowledge" / "sources.yaml").write_text("sources:\n", encoding="utf-8")
+        (root / "hub" / "knowledge" / "facts" / "facts.yaml").write_text("facts:\n", encoding="utf-8")
+        (root / "hub" / "collection" / "sources" / "sources.yaml").write_text("sources:\n", encoding="utf-8")
         answer = root / "inbox" / "answers" / "req_test.answer.md"
         answer.write_text("# Ответ\n\nУтверждение https://example.org/a и https://example.org/b.\n\n"
                           "**Импакт:** нет — ссылки не изменили знание.\n", encoding="utf-8")

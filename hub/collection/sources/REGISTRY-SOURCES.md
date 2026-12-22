@@ -1,6 +1,6 @@
 # Реестр источников (сгенерирован)
 
-Источник данных: `kit/knowledge/sources.yaml`. Проверка: `python kit/scripts/gen_registry_md.py --check`.
+Источник данных: `hub/collection/sources/sources.yaml`. Проверка: `python kit/scripts/gen_registry_md.py --check`.
 
 | ID | Тип | Название | Где лежит | Лицензия | Статус |
 |---|---|---|---|---|---|
@@ -129,5 +129,12 @@
 | S-123 | report | NVD — CVE-2025-54135 Detail | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/e0ae3c802802909e.txt | unknown | проверено |
 | S-124 | documentation | Claude Code Docs — Bash sandboxing overview | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/2f588cfd825a6577.txt | unknown | проверено |
 | S-125 | report | DORA — State of AI-assisted Software Development 2025 | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/364f903a16272b05.txt | unknown | проверено |
+| S-126 | repo | OpenAI Codex — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req_33_codex_cli_harness_review/первоисточники/83cea28c04924099.txt | Apache-2.0 | проверено |
+| S-127 | repo | Anthropic Claude Code — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req34_claude_code/первоисточники/e554c14260789bf2.txt | unknown | проверено |
+| S-128 | repo | Google Gemini CLI — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req_35_gemini_cli_harness_review/первоисточники/1e87d45f543800af.txt | Apache-2.0 | проверено |
+| S-129 | repo | Block Goose — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req_36_goose_harness_review/первоисточники/f64ef66820e9102d.txt | Apache-2.0 | проверено |
+| S-130 | repo | Aider — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req38_aider/первоисточники/160019dae2ec9376.txt | Apache-2.0 | проверено |
+| S-131 | repo | OpenCode (anomalyco) — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req37_opencode/первоисточники/7454f864b57e4f6c.txt | MIT | проверено |
+| S-132 | repo | OpenHands — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req39_openhands/первоисточники/8b6c4c3aabee9821.txt | MIT | проверено |
 
-Источников: 125.
+Источников: 132.
