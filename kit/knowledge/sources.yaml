@@ -1039,3 +1039,93 @@ sources:
     date: 2026-12-22
     license: unknown
     status: проверено
+  - id: S-116
+    kind: paper
+    title: "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?"
+    url: "https://arxiv.org/abs/2310.06770"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/6d60f5290cfd93ab.txt"
+    author: "J. Jimenez et al."
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-117
+    kind: paper
+    title: "SWE-Bench Pro: Can AI Agents Solve Long-Horizon Software Engineering Tasks?"
+    url: "https://arxiv.org/abs/2509.16941"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/eda4eae727b1f77d.txt"
+    author: "X. Deng et al."
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-118
+    kind: paper
+    title: "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity"
+    url: "https://arxiv.org/abs/2507.09089"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/400918929b2c3388.txt"
+    author: "J. Becker et al."
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-119
+    kind: paper
+    title: "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?"
+    url: "https://arxiv.org/abs/2602.11988"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/649659723ad215b3.txt"
+    author: "T. Gloaguen et al."
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-120
+    kind: paper
+    title: "SWE-CI: Evaluating Agent Capabilities in Maintaining Codebases via Continuous Integration"
+    url: "https://arxiv.org/abs/2603.03823"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/d589ff49c3117333.txt"
+    author: "J. Chen et al."
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-121
+    kind: paper
+    title: "How AI Impacts Skill Formation"
+    url: "https://arxiv.org/abs/2601.20245"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/ca27e07fb78be379.txt"
+    author: "J. Shen, A. Tamkin"
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-122
+    kind: paper
+    title: "SWE-EVO: Benchmarking Coding Agents in Long-Horizon Software Evolution Scenarios"
+    url: "https://arxiv.org/abs/2512.18470"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/9e49a3ea677ce0db.txt"
+    author: "T. Le et al."
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-123
+    kind: report
+    title: "NVD — CVE-2025-54135 Detail"
+    url: "https://nvd.nist.gov/vuln/detail/CVE-2025-54135"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/e0ae3c802802909e.txt"
+    author: "NIST NVD"
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-124
+    kind: documentation
+    title: "Claude Code Docs — Bash sandboxing overview"
+    url: "https://code.claude.com/docs/en/sandboxing"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/2f588cfd825a6577.txt"
+    author: "Anthropic"
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-125
+    kind: report
+    title: "DORA — State of AI-assisted Software Development 2025"
+    url: "https://dora.dev/research/2025/dora-report/"
+    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/364f903a16272b05.txt"
+    author: "Google Cloud / DORA"
+    date: 2026-12-22
+    license: unknown
+    status: проверено

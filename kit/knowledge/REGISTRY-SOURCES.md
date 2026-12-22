@@ -119,5 +119,15 @@
 | S-113 | preprint | How Many Instructions Can LLMs Follow at Once? (IFScale, arXiv:2507.11538v1) | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/78c2f4d44f915761.txt | unknown | проверено |
 | S-114 | guidance | NASA NPD 7120.6A — Knowledge Policy for Programs and Projects | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/9793c1eaf2141cce.txt | unknown | проверено |
 | S-115 | documentation | OSCAL — the Open Security Controls Assessment Language (official NIST portal) | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/3708471baff247cb.txt | unknown | проверено |
+| S-116 | paper | SWE-bench: Can Language Models Resolve Real-World GitHub Issues? | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/6d60f5290cfd93ab.txt | unknown | проверено |
+| S-117 | paper | SWE-Bench Pro: Can AI Agents Solve Long-Horizon Software Engineering Tasks? | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/eda4eae727b1f77d.txt | unknown | проверено |
+| S-118 | paper | Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/400918929b2c3388.txt | unknown | проверено |
+| S-119 | paper | Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents? | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/649659723ad215b3.txt | unknown | проверено |
+| S-120 | paper | SWE-CI: Evaluating Agent Capabilities in Maintaining Codebases via Continuous Integration | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/d589ff49c3117333.txt | unknown | проверено |
+| S-121 | paper | How AI Impacts Skill Formation | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/ca27e07fb78be379.txt | unknown | проверено |
+| S-122 | paper | SWE-EVO: Benchmarking Coding Agents in Long-Horizon Software Evolution Scenarios | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/9e49a3ea677ce0db.txt | unknown | проверено |
+| S-123 | report | NVD — CVE-2025-54135 Detail | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/e0ae3c802802909e.txt | unknown | проверено |
+| S-124 | documentation | Claude Code Docs — Bash sandboxing overview | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/2f588cfd825a6577.txt | unknown | проверено |
+| S-125 | report | DORA — State of AI-assisted Software Development 2025 | workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/364f903a16272b05.txt | unknown | проверено |
 
-Источников: 115.
+Источников: 125.
