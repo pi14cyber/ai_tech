@@ -1,79 +1,37 @@
 'use strict';
 
 /**
- * Сеть: один GET за раз на хост, общий часовой предел, проверка robots.txt.
+ * Сеть: общий persisted-планировщик хостов (пауза с джиттером, часовые бюджеты,
+ * backoff на 403/429/5xx с Retry-After), проверка robots.txt.
  * Только GET, только https, представление честной строкой, без браузера.
  */
 
 const fs = require('node:fs');
 const path = require('node:path');
 const { разобрать, проверить, путьЗапроса } = require('./роботс');
+const планировщик = require('./планировщик');
 
 const пути = require('../config/paths');
 const КОРЕНЬ = пути.КОРЕНЬ;
 const КЭШ = path.join(пути.СОСТОЯНИЕ, 'robots');
 const ПРЕДСТАВЛЕНИЕ = 'watcher/0.1 (+local collector; robots.txt respected)';
-const ЧАС = 60 * 60 * 1000;
-const СУТКИ = 24 * ЧАС;
+const СУТКИ = 24 * 60 * 60 * 1000;
 
 const настройки = {
-  интервалХостаМс: 1000,
-  максЗаЧас: 60,
+  ...планировщик.настройки,
   таймаутМс: 20000,
   черпатьРоботс: true,
 };
 
-const последнийЗапрос = new Map();
-const журнал = [];
 const кэшРоботс = new Map();
-const ЖУРНАЛ = path.join(пути.СОСТОЯНИЕ, 'журнал-сети.json');
-
-// Бюджет должен переживать перезапуск: наблюдатель работает отдельными проходами.
-try {
-  if (fs.existsSync(ЖУРНАЛ)) {
-    const данные = JSON.parse(fs.readFileSync(ЖУРНАЛ, 'utf8'));
-    const метки = Array.isArray(данные.запросы) ? данные.запросы : [];
-    const граница = Date.now() - ЧАС;
-    журнал.push(...метки.filter((м) => Number(м) > граница).sort((а, б) => а - б));
-  }
-} catch {
-  // битый журнал не должен блокировать сбор
-}
-
-function сохранитьЖурнал() {
-  try {
-    fs.mkdirSync(path.dirname(ЖУРНАЛ), { recursive: true });
-    fs.writeFileSync(ЖУРНАЛ, JSON.stringify({ запросы: журнал }, null, 1), 'utf8');
-  } catch {
-    // журнал — учёт, а не данные: сбой записи не повод терять запись источника
-  }
-}
-
-const ждать = (мс) => new Promise((готово) => setTimeout(готово, мс));
-
-function бюджетЦел() {
-  const граница = Date.now() - ЧАС;
-  while (журнал.length && журнал[0] < граница) журнал.shift();
-  return журнал.length < настройки.максЗаЧас;
-}
 
 function сколькоЗаЧас() {
-  бюджетЦел();
-  return журнал.length;
+  return планировщик.сколькоЗаЧас();
 }
 
 function сброситьСчётчики() {
-  журнал.length = 0;
-  последнийЗапрос.clear();
+  планировщик.сброситьСчётчики();
   кэшРоботс.clear();
-  сохранитьЖурнал();
-}
-
-async function придержатьХост(хост) {
-  const прошлый = последнийЗапрос.get(хост) || 0;
-  const пауза = настройки.интервалХостаМс - (Date.now() - прошлый);
-  if (пауза > 0) await ждать(пауза);
-  последнийЗапрос.set(хост, Date.now());
 }
 
 /**
@@ -83,15 +41,11 @@ async function придержатьХост(хост) {
 async function получить(адрес, { заголовки = {}, etag, lastModified, таймаутМс } = {}) {
   const url = new URL(адрес);
   if (url.protocol !== 'https:') throw new Error(`только https: ${адрес}`);
-  if (!бюджетЦел()) throw new Error(`часовой бюджет сети исчерпан (${настройки.максЗаЧас} запросов)`);
-
-  await придержатьХост(url.host);
+  await планировщик.ожидатьСлот(адрес);
   const шапка = { 'user-agent': ПРЕДСТАВЛЕНИЕ, accept: '*/*', ...заголовки };
   if (etag) шапка['if-none-match'] = etag;
   if (lastModified) шапка['if-modified-since'] = lastModified;
 
-  журнал.push(Date.now());
-  сохранитьЖурнал();
   let ответ;
   try {
     ответ = await fetch(адрес, {
@@ -103,10 +57,14 @@ async function получить(адрес, { заголовки = {}, etag, las
     throw new Error(`сеть: ${адрес} — ${ошибка.message}`);
   }
   const тип = ответ.headers.get('content-type') || '';
-  const тело = ответ.status === 304 ? '' : await расшифровать(ответ, тип);
   if (!ответ.ok && ответ.status !== 304) {
+    const retryAfter = ответ.headers.get('retry-after');
+    try { await ответ.body?.cancel?.(); } catch { /* */ }
+    await планировщик.зафиксироватьИсход(адрес, { ok: false, status: ответ.status, retryAfter });
     throw new Error(`HTTP ${ответ.status}: ${адрес}`);
   }
+  const тело = ответ.status === 304 ? '' : await расшифровать(ответ, тип);
+  await планировщик.зафиксироватьИсход(адрес, { ok: true });
   return {
     статус: ответ.status,
     тело,
@@ -130,12 +88,8 @@ async function получитьБуфер(адрес, {
   const url = new URL(адрес);
   if (url.protocol !== 'https:') throw new Error(`только https: ${адрес}`);
   if (!Number.isFinite(максимумБайт) || максимумБайт <= 0) throw new Error('максимумБайт: положительное число');
-  if (!бюджетЦел()) throw new Error(`часовой бюджет сети исчерпан (${настройки.максЗаЧас} запросов)`);
-
-  await придержатьХост(url.host);
+  await планировщик.ожидатьСлот(адрес);
   const шапка = { 'user-agent': ПРЕДСТАВЛЕНИЕ, accept: '*/*', ...заголовки };
-  журнал.push(Date.now());
-  сохранитьЖурнал();
   let ответ;
   try {
     ответ = await fetch(адрес, {
@@ -152,7 +106,9 @@ async function получитьБуфер(адрес, {
     throw new Error(`редирект на не-https: ${итоговый.toString()}`);
   }
   if (!ответ.ok) {
+    const retryAfter = ответ.headers.get('retry-after');
     try { await ответ.body?.cancel?.(); } catch { /* */ }
+    await планировщик.зафиксироватьИсход(адрес, { ok: false, status: ответ.status, retryAfter });
     throw new Error(`HTTP ${ответ.status}: ${адрес}`);
   }
   const длина = Number(ответ.headers.get('content-length') || 0);
@@ -184,6 +140,7 @@ async function получитьБуфер(адрес, {
     части.push(буфер);
   }
   const буфер = Buffer.concat(части);
+  await планировщик.зафиксироватьИсход(адрес, { ok: true });
   return {
     статус: ответ.status,
     буфер,

@@ -21,6 +21,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const первоисточники = require('../src/первоисточники');
 const сеть = require('../src/сеть');
+const планировщик = require('../src/планировщик');
 const пути = require('../config/paths');
 
 const КОРЕНЬ_КОДА = path.resolve(__dirname, '..', '..', '..');
@@ -283,8 +284,9 @@ async function выполнитьЗадачу(url, вид, арг) {
       архив: арг.архив,
     });
   }
+  await планировщик.ожидатьСлот(url);
   const печать = напечататьСтраницу(url, арг);
-  return первоисточники.сохранитьPdf({
+  const сохранено = первоисточники.сохранитьPdf({
     буфер: печать.буфер,
     url,
     finalUrl: печать.finalUrl,
@@ -298,6 +300,8 @@ async function выполнитьЗадачу(url, вид, арг) {
     корень: арг.корень,
     архив: арг.архив,
   });
+  await планировщик.зафиксироватьИсход(url, { ok: true });
+  return сохранено;
 }
 
 function записатьОтчёт(файл, данные) {
@@ -394,6 +398,16 @@ async function main() {
       }
     } catch (ошибка) {
       const статус = классифицироватьОшибку(ошибка);
+      if (kind === 'page-pdf') {
+        const m = String(ошибка.message || '').match(/HTTP\s+(\d{3})/i);
+        let httpStatus = m ? Number(m[1]) : 0;
+        if (!httpStatus && (статус === 'blocked' || /защит|проверк|access denied|доступ огранич|403|429|503/i.test(String(ошибка.message || '')))) {
+          httpStatus = 403;
+        }
+        if ([403, 429, 502, 503, 504].includes(httpStatus)) {
+          await планировщик.зафиксироватьИсход(url, { ok: false, status: httpStatus });
+        }
+      }
       if (статус === 'blocked') былиОтказы = true;
       else былиОшибки = true;
       const результат = { url, kind, status: статус, reason: ошибка.message };

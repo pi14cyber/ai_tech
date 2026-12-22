@@ -102,6 +102,17 @@
         {"kind": "gate", "mechanism": "kit/scripts/verify_roles.py", "what": "проверяет полномочия ролей"}
       ],
       "gap": "Нет runtime-принуждения, которое останавливает действие до загрузки навыка и проверки ограничений."
+    },
+    {
+      "id": "L-11",
+      "title": "Неразобранный ответ не закрывается",
+      "scope": "inbox_pairs",
+      "status": "enforced",
+      "enforcement": [
+        {"kind": "gate", "mechanism": "kit/scripts/inbox_owner.py", "what": "закрытие пары владельцем требует принятого статуса и успешной validate_review"},
+        {"kind": "gate", "mechanism": "kit/scripts/inbox.py", "what": "close_pair отказывает без принятого разбора ответа даже при обходе верхней команды"}
+      ],
+      "gap": ""
     }
   ]
 }
