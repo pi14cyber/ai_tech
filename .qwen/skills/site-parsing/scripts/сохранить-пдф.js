@@ -493,7 +493,9 @@ async function напечататьЧерезБраузер(настройки) 
   const начало = Date.now();
   try {
     let версия;
-    const пределЗапуска = Date.now() + 8000;
+    // Под параллельной нагрузкой (несколько печатей/autosave watcher) холодный
+    // старт Chrome занимает больше 8 с. Ждём до 25 с, не считая это конфликтом.
+    const пределЗапуска = Date.now() + 25000;
     while (Date.now() < пределЗапуска) {
       try {
         версия = JSON.parse(await прочитатьАдрес(`http://127.0.0.1:${порт}/json/version`));
@@ -502,7 +504,7 @@ async function напечататьЧерезБраузер(настройки) 
         await ждать(150);
       }
     }
-    if (!версия?.webSocketDebuggerUrl) throw new Error('Chrome не поднялся за 8 с');
+    if (!версия?.webSocketDebuggerUrl) throw new Error('Chrome не поднялся за 25 с');
 
     браузер = await CDP.подключиться(версия.webSocketDebuggerUrl);
     const { targetId } = await браузер.отправить('Target.createTarget', { url: 'about:blank' });
