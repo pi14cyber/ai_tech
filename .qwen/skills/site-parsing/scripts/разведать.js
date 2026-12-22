@@ -8,7 +8,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { получить, доступ } = require(path.join(__dirname, '..', '..', '..', '..', 'hub', 'src', 'сеть'));
+const { получить, доступ } = require(path.join(__dirname, '..', '..', '..', '..', 'kit', 'hub', 'src', 'сеть'));
 
 const КОРЕНЬ = path.resolve(__dirname, '..', '..', '..', '..');
 const СПРАВКА = `Разведка публичного источника.

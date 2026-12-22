@@ -1129,3 +1129,39 @@ sources:
     date: 2026-12-22
     license: unknown
     status: проверено
+  - id: S-126
+    kind: "repo"
+    title: "OpenAI Codex — official GitHub repository"
+    url: "https://github.com/openai/codex"
+    local: "workspace/hub/проекты/ai_tech/стор/req_33_codex_cli_harness_review/первоисточники/83cea28c04924099.txt"
+    author: "OpenAI"
+    date: 2026-12-22
+    license: "Apache-2.0"
+    status: "проверено"
+  - id: S-127
+    kind: "repo"
+    title: "Anthropic Claude Code — official GitHub repository"
+    url: "https://github.com/anthropics/claude-code"
+    local: "workspace/hub/проекты/ai_tech/стор/req34_claude_code/первоисточники/e554c14260789bf2.txt"
+    author: "Anthropic"
+    date: 2026-12-22
+    license: "unknown"
+    status: "проверено"
+  - id: S-128
+    kind: "repo"
+    title: "Google Gemini CLI — official GitHub repository"
+    url: "https://github.com/google-gemini/gemini-cli"
+    local: "workspace/hub/проекты/ai_tech/стор/req_35_gemini_cli_harness_review/первоисточники/1e87d45f543800af.txt"
+    author: "Google"
+    date: 2026-12-22
+    license: "Apache-2.0"
+    status: "проверено"
+  - id: S-129
+    kind: "repo"
+    title: "Block Goose — official GitHub repository"
+    url: "https://github.com/block/goose"
+    local: "workspace/hub/проекты/ai_tech/стор/req_36_goose_harness_review/первоисточники/f64ef66820e9102d.txt"
+    author: "Block / Agentic AI Foundation"
+    date: 2026-12-22
+    license: "Apache-2.0"
+    status: "проверено"

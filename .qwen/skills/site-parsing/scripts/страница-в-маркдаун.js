@@ -9,7 +9,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { получить } = require(path.join(__dirname, '..', '..', '..', '..', 'hub', 'src', 'сеть'));
+const { получить } = require(path.join(__dirname, '..', '..', '..', '..', 'kit', 'hub', 'src', 'сеть'));
 
 const КОРЕНЬ = path.resolve(__dirname, '..', '..', '..', '..');
 const СПРАВКА = `Страница в Markdown.

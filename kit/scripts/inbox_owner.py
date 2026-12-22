@@ -378,6 +378,43 @@ def cmd_close(args) -> int:
             print("  исправить и проверить: python kit/scripts/review_claims.py check %s" % rid)
             bad += 1
             continue
+        answer = ANSWER_DIR / (rid + ".answer.md")
+        status = answer_status(answer) if answer.exists() else ""
+        followups = list(dict.fromkeys(str(x).strip() for x in (getattr(args, "followups", None) or []) if str(x).strip()))
+        no_repeat = bool(getattr(args, "not_repeat", False))
+        reason = str(getattr(args, "reason", "") or "").strip()
+        if status.startswith("отклон"):
+            if bool(followups) == bool(no_repeat):
+                print("ОШИБКА: %s — отклонённый ответ требует явного решения: либо --повторить-запросом <new_id>, либо --не-повторять --причина \"…\"." % rid)
+                bad += 1
+                continue
+            if no_repeat and not reason:
+                print("ОШИБКА: %s — для --не-повторять нужна --причина." % rid)
+                bad += 1
+                continue
+            if followups:
+                broken = [fid for fid in followups
+                          if fid == rid
+                          or not (REQUEST_DIR / (fid + ".md")).exists()
+                          or not (ANSWER_DIR / (fid + ".answer.md")).exists()]
+                if broken:
+                    print("ОШИБКА: %s — не найдена новая уточнённая пара запрос→ответ: %s. Сначала создайте её (new_request.py)." % (rid, ", ".join(broken)))
+                    bad += 1
+                    continue
+                disposition = "retry_refined"
+            else:
+                disposition = "stop"
+            claim["resolution"] = {
+                "answerVerdict": "rejected",
+                "requestDisposition": disposition,
+                "followUpRequestIds": followups,
+                "reason": reason,
+                "recordedAt": now_iso(),
+            }
+        elif followups or no_repeat:
+            print("ОШИБКА: %s — решение о повторе задаётся только для отклонённого ответа." % rid)
+            bad += 1
+            continue
         claims[rid] = claim
     if bad:
         return 1
@@ -386,6 +423,8 @@ def cmd_close(args) -> int:
         if claim.get("status") == "closed" or not (REQUEST_DIR / (rid + ".md")).exists():
             print("уже закрыт: %s" % rid)
             continue
+        if claim.get("resolution"):
+            write_claim(claim)
         cmd = [sys.executable, str(ROOT / "kit" / "scripts" / "inbox.py"), "закрыть", rid]
         if args.выехал:
             cmd += ["--выехал", args.выехал]
@@ -397,6 +436,16 @@ def cmd_close(args) -> int:
         claim["closedAt"] = now_iso()
         claim["caseDir"] = args.выехал or str(Path("workspace") / "cases" / datetime.now().strftime("%Y-%m") / rid).replace("\\", "/")
         write_claim(claim)
+        for fid in (claim.get("resolution") or {}).get("followUpRequestIds") or []:
+            fclaim = load_claim(fid)
+            if fclaim:
+                derived = fclaim.get("derivedFrom")
+                if not isinstance(derived, list):
+                    derived = []
+                if rid not in derived:
+                    derived.append(rid)
+                    fclaim["derivedFrom"] = derived
+                    write_claim(fclaim)
     return 0
 
 
@@ -501,6 +550,11 @@ def main(argv=None) -> int:
     p = sub.add_parser("закрыть", help="закрыть только свои закреплённые запросы")
     p.add_argument("ids", nargs="+")
     p.add_argument("--выехал", default="")
+    p.add_argument("--повторить-запросом", dest="followups", action="append", default=[], metavar="NEW_ID",
+                   help="для отклонённого ответа: новая уточнённая пара запрос→ответ (можно несколько раз)")
+    p.add_argument("--не-повторять", dest="not_repeat", action="store_true",
+                   help="для отклонённого ответа: не повторять запрос (нужна --причина)")
+    p.add_argument("--причина", default="", help="причина решения по отклонённому ответу")
     add_common(p)
     p.set_defaults(func=cmd_close)
 

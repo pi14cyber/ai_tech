@@ -28,7 +28,7 @@
     "kit/scripts/pair_rules.py": "58585850bacbe84b2e51b25281505ea4f91e319f7dad9089b0c9659698172b75",
     "kit/scripts/verify_questions.py": "fb8e7b6dec3550735e98f62a1246ddb4d3008da6b2e32ea5ad585188d6f6689a",
     "kit/scripts/verify_strategy.py": "ee44bf3c1b630ab778b67ac899378b21a01a983619795e57d4fe99de5d77400b",
-    "kit/scripts/verify_hub_archive.py": "b4420383c4e182c7d727b6cebc932f58370d92fbfe3c3274d0f1bbc4b0d60f67",
+    "kit/scripts/verify_hub_archive.py": "724eca533a39f2e2131515a8dad2356824fe4b0e79ed147d2cf877b0318b32cd",
     "kit/scripts/verify_hypotheses.py": "1a874a1b8ab0c4d62546e6421dc2acddd277756bb64446f50eddbeca41ca162c"
   }
 }

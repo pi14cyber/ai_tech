@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import os
 import re
 import sys
@@ -292,6 +293,35 @@ def close_pair(args, request: Path, answer: Path) -> int:
             print("  - %s" % problem)
         print("  исправить и проверить: python kit/scripts/review_claims.py check %s" % args.id)
         return 1
+    resolution = None
+    if status.startswith("отклон"):
+        # Отклонение ответа — не тупик: владелец обязан явно решить, будет ли
+        # уточнённый повтор новым запросом или тема закрывается с причиной.
+        claim_file = ROOT / "workspace" / "inbox-claims" / (args.id + ".json")
+        if claim_file.exists():
+            try:
+                claim = json.loads(claim_file.read_text(encoding="utf-8"))
+            except Exception as error:
+                print("ИТОГ: 1 — заявка владельца не читается: %s (%s)" % (rel(claim_file), error))
+                return 1
+            resolution = claim.get("resolution") if isinstance(claim, dict) else None
+            if not isinstance(resolution, dict) or resolution.get("answerVerdict") != "rejected":
+                print("ИТОГ: 1 — отклонённый ответ нельзя закрыть без решения владельца:")
+                print("  повторить уточнённым запросом: создайте новую пару и вызовите")
+                print("    python kit/scripts/inbox_owner.py закрыть %s --повторить-запросом <new_id>" % args.id)
+                print("  или откажитесь от повтора: --не-повторять --причина \"почему\"")
+                return 1
+            disposition = resolution.get("requestDisposition")
+            followups = resolution.get("followUpRequestIds") or []
+            if disposition not in ("retry_refined", "stop"):
+                print("ИТОГ: 1 — resolution.requestDisposition должен быть retry_refined или stop")
+                return 1
+            if disposition == "retry_refined" and not followups:
+                print("ИТОГ: 1 — retry_refined без followUpRequestIds")
+                return 1
+            if disposition == "stop" and not str(resolution.get("reason") or "").strip():
+                print("ИТОГ: 1 — stop без причины отказа от повтора")
+                return 1
     dest = Path(args.выехал) if args.выехал else CASES / datetime.date.today().strftime("%Y-%m") / args.id
     if not dest.is_absolute():
         dest = ROOT / dest
@@ -300,6 +330,11 @@ def close_pair(args, request: Path, answer: Path) -> int:
         target = dest / item.name
         os.replace(item, target)
         print("уехало: %s → %s" % (rel(item), rel(target)))
+    if resolution is not None:
+        (dest / "решение.json").write_text(
+            json.dumps({"requestId": args.id, **resolution}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
     update_row(request.name, **{"Куда выехал": rel(dest), "Статус": "разобрано"})
     print("пара закрыта: %s" % args.id)
     return 0

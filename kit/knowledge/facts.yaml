@@ -935,3 +935,31 @@ facts:
     status: подтверждён
     verified: 2026-12-22
     tags: [DORA, AI-assisted development, организация]
+  - id: F-134
+    claim: "Страница официального репозитория openai/codex на 22.12.2026 описывает проект как публичный Coding agent, который запускается в терминале; указана лицензия Apache-2.0, присутствует каталог codex-rs, README называет Codex CLI локальным coding-агентом от OpenAI. На момент снимка GitHub показывает 139.6k звёзд и 22.1k форков."
+    source: "S-126"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-22
+    tags: [Codex CLI, repo, Apache-2.0, coding agent]
+  - id: F-135
+    claim: "Страница официального репозитория anthropics/claude-code на 22.12.2026 описывает Claude Code как публичный agentic coding tool для терминала, который понимает кодовую базу, исполняет routine tasks, объясняет код и работает с git через естественный язык; указаны ссылка на code.claude.com/docs/en/overview и 160.1k звёзд/24.8k форков. Лицензия ядра по этому снимку не установлена."
+    source: "S-127"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-22
+    tags: [Claude Code, repo, coding agent]
+  - id: F-136
+    claim: "Страница официального репозитория google-gemini/gemini-cli на 22.12.2026 описывает проект как open-source AI agent, предоставляющий возможности Gemini в терминале; указаны лицензия Apache-2.0, каталоги packages и evals, 110.2k звёзд и 15.2k форков."
+    source: "S-128"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-22
+    tags: [Gemini CLI, repo, Apache-2.0, open source]
+  - id: F-137
+    claim: "Страница репозитория Block Goose по URL github.com/block/goose на 22.12.2026 перенаправляет на aaif-goose/goose; проект описан как открытый расширяемый ИИ-агент, который устанавливает, исполняет, редактирует и тестирует с любой LLM. Указаны лицензия Apache-2.0, каталоги crates и ui, 58.0k звёзд и 6.8k форков."
+    source: "S-129"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-22
+    tags: [Goose, repo, Apache-2.0, agent harness]

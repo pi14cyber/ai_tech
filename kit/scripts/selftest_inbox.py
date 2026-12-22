@@ -52,6 +52,8 @@ def build(box: Path) -> None:
     write(box / "kit" / "scripts" / "pair_rules.py", PAIR_SCRIPT.read_text(encoding="utf-8"))
     write(box / "kit" / "scripts" / "review_claims.py",
           (HERE.parent / "review_claims.py").read_text(encoding="utf-8"))
+    write(box / "kit" / "scripts" / "inbox_owner.py",
+          (HERE.parent / "inbox_owner.py").read_text(encoding="utf-8"))
     write(box / "kit" / "templates" / "case.md", CASE_TEMPLATE.read_text(encoding="utf-8"))
     write(box / "kit" / "knowledge" / "facts.yaml", "facts:\n")
     write(box / "kit" / "knowledge" / "sources.yaml", "sources:\n")
@@ -187,6 +189,51 @@ def main() -> int:
                 pair_case.relative_to(box).as_posix())
         if run(box, "проверить") != 0:
             problems.append("инбокс не сходится после закрытия пары")
+
+        # Отклонённый ответ закрывается только с явным решением о повторе.
+        rej_id = "req_02_test"
+        new_id = "req_03_test"
+        for rid in (rej_id, new_id):
+            write(box / "inbox" / "requests" / (rid + ".md"),
+                  "# Запрос\n\n### Q1.1. Вопрос\n\n- тест\n")
+        answer = box / "inbox" / "answers" / (rej_id + ".answer.md")
+        write(answer, "# Ответ\n\n### Q1.1. Вопрос\n\n- тест\n\n"
+                      "**Статус обработки:** отклонён — синтетическая проверка\n\n"
+                      "**Импакт:** нет — ответ отклонён как доказательство.\n\n"
+                      "Чего найти не удалось: подтверждений нет\n")
+        write(box / "inbox" / "answers" / (new_id + ".answer.md"),
+              "# Заготовка ответа\n\n**Статус обработки:** в очереди\n")
+        for rid in (rej_id, new_id):
+            write(box / "workspace" / "inbox-claims" / (rid + ".json"), json.dumps({
+                "requestId": rid, "sessionId": "session-test", "status": "waiting",
+                "claimedAt": "2026-12-22T10:00:00Z", "reviewContract": 1,
+            }, ensure_ascii=False))
+        write(box / "inbox" / "README.md",
+              (box / "inbox" / "README.md").read_text(encoding="utf-8") +
+              "| 22.12.2026 | req_02_test.md | внешний запрос | | | | ждёт-ответа |\n" +
+              "| 22.12.2026 | req_03_test.md | внешний запрос | | | | ждёт-ответа |\n")
+        write(box / "workspace" / "research" / rej_id / "разбор-ответа.json", json.dumps({
+            "schema": 1, "requestId": rej_id,
+            "answerSha256": hashlib.sha256(answer.read_bytes()).hexdigest(),
+            "reviewedAt": "2026-12-22T10:01:00Z",
+            "claims": [{"id": "C-01", "quote": "Чего найти не удалось",
+                        "decision": "unverified", "reason": "Синтетический отклонённый ответ."}],
+            "links": [],
+        }, ensure_ascii=False))
+        owner = str(box / "kit" / "scripts" / "inbox_owner.py")
+        out = subprocess.run([sys.executable, owner, "закрыть", rej_id, "--session", "session-test"],
+                             cwd=str(box), capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if out.returncode != 1 or "--повторить-запросом" not in (out.stdout + out.stderr):
+            problems.append("отклонённый ответ закрылся без решения о повторе")
+        out = subprocess.run([sys.executable, owner, "закрыть", rej_id, "--session", "session-test",
+                              "--повторить-запросом", new_id],
+                             cwd=str(box), capture_output=True, text=True, encoding="utf-8", errors="replace")
+        claim_after = json.loads((box / "workspace" / "inbox-claims" / (rej_id + ".json")).read_text(encoding="utf-8"))
+        new_claim = json.loads((box / "workspace" / "inbox-claims" / (new_id + ".json")).read_text(encoding="utf-8"))
+        decision = box / "workspace" / "cases" / "2026-12" / rej_id / "решение.json"
+        if (out.returncode != 0 or claim_after.get("resolution", {}).get("requestDisposition") != "retry_refined"
+                or rej_id not in (new_claim.get("derivedFrom") or []) or not decision.exists()):
+            problems.append("отклонённый ответ с --повторить-запросом не закрылся корректно")
     finally:
         shutil.rmtree(box, ignore_errors=True)
     for line in problems:
