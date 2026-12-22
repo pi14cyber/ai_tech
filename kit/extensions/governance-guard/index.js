@@ -61,8 +61,23 @@ export function classifyDenial(execution) {
   if (SECRET_TEXT.some((rx) => rx.test(text))) {
     return { code: 'secret-argument', reason: 'L-04 runtime-guard: в аргументах обнаружен похожий на секрет токен или ключ; вызов остановлен.' };
   }
-  if (pathValues(execution?.arguments).some(isSensitivePath)) {
+  const pathArgs = pathValues(execution?.arguments);
+  if (pathArgs.some(isSensitivePath)) {
     return { code: 'credential-path', reason: 'L-04 runtime-guard: доступ инструмента к файлу учётных данных или секрета запрещён.' };
+  }
+  // A benign filename may still contain a secret. Scan small existing target
+  // files before read/search tools expose their content; never echo the value.
+  for (const raw of pathArgs) {
+    try {
+      const abs = path.resolve(String(raw));
+      const stat = fs.statSync(abs);
+      if (stat.isFile() && stat.size <= 2 * 1024 * 1024) {
+        const data = fs.readFileSync(abs, 'utf8');
+        if (SECRET_TEXT.some((rx) => rx.test(data))) {
+          return { code: 'secret-file-content', reason: 'L-04 runtime-guard: файл содержит похожий на секрет токен или ключ; чтение остановлено.' };
+        }
+      }
+    } catch { /* missing/unreadable path is handled by the tool itself */ }
   }
   if (SHELL_NAMES.includes(name) && SENSITIVE_HINT.test(text)) {
     return { code: 'shell-credential-path', reason: 'L-04 runtime-guard: shell-команда ссылается на файл секрета или учётных данных; вызов остановлен.' };
