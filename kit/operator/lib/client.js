@@ -3,14 +3,218 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react');
     const h = React.createElement;
-    const { useState, useEffect, useCallback, useRef, useMemo } = React;
+    const { useState, useEffect, useCallback, useRef, useMemo, useSyncExternalStore } = React;
 
     const NS = 'voiceOperator';
     const TAB_ID = '@local/dsh-voice-operator/operator-tab';
     const TAB_KIND = 'voice-operator';
+    const HUD_MODE_KEY = 'dsh-voice-operator.hudMode';
+    const hudMode = {
+      value: (() => { try { const v = localStorage.getItem(HUD_MODE_KEY); return ['expanded', 'compact', 'hidden'].includes(v) ? v : 'expanded'; } catch { return 'expanded'; } })(),
+      listeners: new Set(),
+      set(next) {
+        const v = ['expanded', 'compact', 'hidden'].includes(next) ? next : 'expanded';
+        if (v === this.value) return;
+        this.value = v;
+        try { localStorage.setItem(HUD_MODE_KEY, v); } catch { /* optional */ }
+        for (const fn of this.listeners) { try { fn(v); } catch { /* ignore */ } }
+      },
+      subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); },
+    };
+    function useHudMode() {
+      const [mode, setMode] = useState(hudMode.value);
+      useEffect(() => hudMode.subscribe(setMode), []);
+      return mode;
+    }
+    const TYPING_HOLD_MS = 10000;
+    let activeSessionResolver = null;
+    let focusTrace = null;
+    let latestAutofocusView = { stage: 'init' };
+    // После рестарта DSH может завершить собственную восстановительную навигацию
+    // уже после ack. Держим цель, пока старт не успокоится; ручной ввод отменяет удержание.
+    let focusLeaseToken = 0;
+    let lastFocusUserInputAt = 0;
+    const focusLeaseState = { token: 0, lastBump: '', lastBumpAt: 0, activeTarget: '', corrections: 0, ticks: 0, lastTickAt: 0, lastSeen: '', lastCleanupAt: 0 };
+    function bumpFocusLease(reason) {
+      focusLeaseToken += 1;
+      focusLeaseState.token = focusLeaseToken;
+      focusLeaseState.lastBump = String(reason || '');
+      focusLeaseState.lastBumpAt = Date.now();
+      try { if (typeof focusTrace === 'function') focusTrace('autofocus-lease-token', { reason: focusLeaseState.lastBump, token: focusLeaseToken, activeTarget: focusLeaseState.activeTarget }); } catch { /* diagnostics */ }
+      return focusLeaseToken;
+    }
+    const ownerSessionId = () => { try { return typeof activeSessionResolver === 'function' ? (activeSessionResolver() || '') : ''; } catch { return ''; } };
+    const ownerTyping = {
+      sessionId: '', at: 0, listeners: new Set(),
+      debug: {
+        version: 'typing-native-reactive-2-dock-bridge', loadedAt: Date.now(),
+        observations: 0, markCount: 0, clearCount: 0, lastMark: null, lastObservation: null, lastError: null,
+      },
+      mark(sessionId) {
+        this.sessionId = String(sessionId || '');
+        this.at = Date.now();
+        this.debug.markCount += 1;
+        this.debug.lastMark = { at: this.at, sessionId: this.sessionId };
+        for (const fn of this.listeners) { try { fn(this.at); } catch { /* ignore */ } }
+      },
+      clear() {
+        if (!this.at && !this.sessionId) return;
+        this.sessionId = ''; this.at = 0;
+        this.debug.clearCount += 1;
+        for (const fn of this.listeners) { try { fn(0); } catch { /* ignore */ } }
+      },
+      subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); },
+    };
+    // Тот же алгоритм, что в lib/typing-presence.js (чистые тесты 7/7):
+    // реактивный снимок штатного InputShell DSH, без DOM-событий и таймеров опроса.
+    function createNativeTypingDetector(holdMs = TYPING_HOLD_MS) {
+      let sessionId = '';
+      let baselineDraft = '';
+      let baselineReady = false;
+      let markedAt = 0;
+      const editable = new Set(['plain', 'claimed']);
+      return {
+        observe(state, now = Date.now()) {
+          const snapshot = state && typeof state === 'object' ? state : {};
+          const sid = String(snapshot.sessionId || '');
+          const draft = typeof snapshot.draft === 'string' ? snapshot.draft : '';
+          const phase = snapshot.phase === undefined ? 'plain' : String(snapshot.phase || 'plain');
+          if (sid !== sessionId) {
+            sessionId = sid; baselineDraft = draft; baselineReady = true; markedAt = 0;
+            return { active: false, markedAt: 0, typedNow: false, reason: 'session-baseline' };
+          }
+          if (!baselineReady) {
+            baselineDraft = draft; baselineReady = true;
+            return { active: false, markedAt: 0, typedNow: false, reason: 'baseline' };
+          }
+          const previousLength = baselineDraft.length;
+          const grew = draft.length > previousLength;
+          baselineDraft = draft;
+          let typedNow = false;
+          let reason = 'unchanged';
+          const nowMs = Number(now) || Date.now();
+          if (!editable.has(phase)) {
+            markedAt = 0; reason = 'not-editable';
+          } else if (grew) {
+            markedAt = nowMs; typedNow = true; reason = 'insert';
+          } else if (draft.length < previousLength) {
+            reason = markedAt && nowMs >= markedAt && nowMs - markedAt < holdMs ? 'deleted' : 'deleted-idle';
+          }
+          const active = markedAt > 0 && nowMs >= markedAt && nowMs - markedAt < holdMs;
+          return { active, markedAt, typedNow, reason };
+        },
+      };
+    }
+    // Мост из дерева разговора: ComposerDock получает штатный useInput и
+    // публикует его реактивный снимок для глобального HUD и sidebar-слота.
+    const nativeInputStore = {
+      value: undefined, hookSeen: false, updates: 0, listeners: new Set(),
+      set(value) {
+        if (value === this.value) return;
+        this.value = value;
+        for (const fn of this.listeners) { try { fn(); } catch { /* ignore */ } }
+      },
+      subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); },
+    };
+    const getNativeInputSnapshot = () => nativeInputStore.value;
+    const subscribeNativeInput = (listener) => nativeInputStore.subscribe(listener);
+    function useNativeInputSnapshot() {
+      return useSyncExternalStore(subscribeNativeInput, getNativeInputSnapshot, getNativeInputSnapshot);
+    }
+    const operatorPresenceStore = {
+      value: { restart: null, inbox: null }, listeners: new Set(),
+      set(raw) {
+        const next = { restart: raw?.restart || null, inbox: raw?.inbox || null, compaction: raw?.compaction || null };
+        if (JSON.stringify(next) === JSON.stringify(this.value)) return;
+        this.value = next;
+        for (const fn of this.listeners) { try { fn(); } catch { /* ignore */ } }
+      },
+    };
+    const getOperatorPresence = () => operatorPresenceStore.value;
+    const subscribeOperatorPresence = (listener) => operatorPresenceStore.subscribe(listener);
+    function operatorPresenceFor(sessionId, presence = operatorPresenceStore.value) {
+      if (!presence) return null;
+      if (presence.compaction && Array.isArray(presence.compaction.sessionIds) && presence.compaction.sessionIds.includes(sessionId)) {
+        return { tone: 'compacting', label: presence.compaction.label || 'Компактирование…' };
+      }
+      if (presence.inbox && Array.isArray(presence.inbox.sessionIds) && presence.inbox.sessionIds.includes(sessionId)) {
+        return { tone: 'inbox', label: presence.inbox.label || 'Отработка инбокса' };
+      }
+      if (presence.restart && presence.restart.sessionId === sessionId) {
+        return { tone: 'restart', label: presence.restart.label || 'Ждёт рестарта' };
+      }
+      return null;
+    }
+    /**
+     * Операторский статус поверх нативного. Компактирование показываем всегда,
+     * даже когда DSH уже отдаёт running (автосжатие идёт внутри хода); ручной
+     * /compact при этом имеет нативный idle и тоже попадает сюда. Остальные
+     * подписи, как и раньше, видны только поверх нейтрального статуса.
+     */
+    function operatorCustomViewFor(item, nativeView, presence, typingHere) {
+      const presenceView = operatorPresenceFor(item.sessionId, presence);
+      const compactingHere = !!(presenceView && presenceView.tone === 'compacting');
+      const customAllowed = compactingHere || (nativeView
+        ? nativeView.tone === ''
+        : !item.active && !/ошибк|прерван|ждёт|ожида|требует проверки|работает|выполняется|результат|готов|done/i.test(String(item.status || '')) && !item.unread);
+      if (!customAllowed) return null;
+      if (compactingHere) return presenceView;
+      return typingHere ? { tone: 'typing', label: 'Печать…' } : presenceView;
+    }
+    // Централизованный снимок отображаемого статуса для строк левой панели:
+    // одна публикация из HUD, без таймеров и подписок на каждую сессию.
+    const rowStatusStore = {
+      views: {}, listeners: new Set(),
+      set(next) {
+        const keysA = Object.keys(this.views); const keysB = Object.keys(next);
+        const same = keysA.length === keysB.length && keysA.every((key) => this.views[key] === next[key]);
+        if (same) return;
+        this.views = next;
+        for (const fn of this.listeners) { try { fn(); } catch { /* ignore */ } }
+      },
+      subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); },
+    };
+    const subscribeRowStatus = (listener) => rowStatusStore.subscribe(listener);
+    function useRowStatusView(sessionId) {
+      const read = () => rowStatusStore.views[sessionId] || '';
+      return useSyncExternalStore(subscribeRowStatus, read, read);
+    }
+    function useOwnerTyping() {
+      const [, refresh] = useState(0);
+      useEffect(() => {
+        const update = () => refresh((value) => value + 1);
+        let timer = null;
+        const scheduleExpiry = () => {
+          if (timer !== null) clearTimeout(timer);
+          timer = null;
+          const remaining = ownerTyping.at > 0 ? ownerTyping.at + TYPING_HOLD_MS - Date.now() : 0;
+          if (remaining > 0) timer = setTimeout(update, remaining + 30);
+        };
+        const onTyping = () => { update(); scheduleExpiry(); };
+        const stop = ownerTyping.subscribe(onTyping);
+        scheduleExpiry();
+        return () => { stop(); if (timer !== null) clearTimeout(timer); };
+      }, []);
+      const active = ownerTyping.at > 0 && Date.now() - ownerTyping.at < TYPING_HOLD_MS;
+      return { active, sessionId: ownerTyping.sessionId, at: ownerTyping.at };
+    }
 
     const DICT_RU = {
       title: 'Оператор',
+      quota: 'Квота',
+      quotaUnavailable: 'Квота: нет данных',
+      hudTitle: 'Пульт оператора',
+      hudActive: 'Активные',
+      hudContext: 'Контекст',
+      hudUnread: 'Непрочитанные результаты',
+      hudBrand: 'Ганида',
+      hudLive: 'активны',
+      hudToday: 'Сессии за 12 часов',
+      hudNoSessions: 'За последние 12 часов сессий нет',
+      hudCollapse: 'Свернуть пульт',
+      hudExpand: 'Развернуть пульт',
+      hudHide: 'Скрыть HUD',
+      hudShow: 'Показать HUD',
       description: 'Голосовой пульт: бриф, подтверждение, ход исполнителя',
       reset: 'Сбросить задачу',
       send: 'Отправить оператору',
@@ -63,7 +267,10 @@ window.__ModuleLoader__.load({
       settingsTitle: 'Настройки оператора и исполнителя',
       optOperatorModel: 'Модель оператора',
       loadModel: 'Загрузить модель',
+      warmVoice: 'Подготовить голос',
       loadingModel: 'Загружаю…',
+      cancelLoading: 'Остановить загрузку',
+      cancellingLoad: 'Останавливаю загрузку…',
       stopModel: 'Остановить модель',
       unloadingModel: 'Останавливаю…',
       optExecutorSession: 'Сессия исполнителя',
@@ -101,6 +308,20 @@ window.__ModuleLoader__.load({
 
     const DICT_EN = {
       title: 'Operator',
+      quota: 'Quota',
+      quotaUnavailable: 'Quota: no data',
+      hudTitle: 'Operator console',
+      hudActive: 'Active',
+      hudContext: 'Context',
+      hudUnread: 'Unread results',
+      hudBrand: 'Ganida',
+      hudLive: 'active',
+      hudToday: 'Sessions · last 12 hours',
+      hudNoSessions: 'No sessions in the last 12 hours',
+      hudCollapse: 'Collapse console',
+      hudExpand: 'Expand console',
+      hudHide: 'Hide HUD',
+      hudShow: 'Show HUD',
       description: 'Voice console: brief, confirmation, executor progress',
       reset: 'Reset task',
       send: 'Send to operator',
@@ -152,7 +373,10 @@ window.__ModuleLoader__.load({
       settingsTitle: 'Operator and executor settings',
       optOperatorModel: 'Operator model',
       loadModel: 'Load model',
+      warmVoice: 'Prepare voice',
       loadingModel: 'Loading…',
+      cancelLoading: 'Stop loading',
+      cancellingLoad: 'Stopping loading…',
       stopModel: 'Stop model',
       unloadingModel: 'Stopping…',
       optExecutorSession: 'Executor session',
@@ -217,6 +441,7 @@ window.__ModuleLoader__.load({
       package: '@local/dsh-voice-operator',
       descriptors: Object.freeze([
         descriptor('snapshot', [param('scopeId')]),
+        descriptor('overview', [param('activeSessionId')]),
         descriptor('ownerMessage', [param('text'), param('scopeId')]),
         descriptor('transcribe', [param('audioData'), param('mime'), param('language')]),
         descriptor('synthesize', [param('text')]),
@@ -233,6 +458,7 @@ window.__ModuleLoader__.load({
         descriptor('selectExecutor', [param('sessionId'), param('scopeId')]),
         descriptor('updateOptions', [param('optionsJson'), param('scopeId')]),
         descriptor('loadModel', [param('model')]),
+        descriptor('cancelLoadModel', []),
         descriptor('modelStatus', [param('model')]),
         descriptor('unloadModel', [param('model')]),
         descriptor('ackUiAction', [param('id')]),
@@ -241,6 +467,8 @@ window.__ModuleLoader__.load({
         descriptor('ensureLoopback', []),
         descriptor('poll', [param('activeSessionId')]),
         descriptor('clientTrace', [param('entryJson'), param('scopeId')]),
+        descriptor('reportNativeStatus', [param('statusJson')]),
+        descriptor('ackOpenSession', [param('id')]),
       ]),
     });
 
@@ -261,8 +489,11 @@ window.__ModuleLoader__.load({
       };
       return {
         snapshot: async (scopeId) => unwrap(await remote.snapshot(scopeId), 'snapshot'),
+        overview: async (activeSessionId) => unwrap(await remote.overview(activeSessionId), 'overview'),
         poll: async (activeSessionId) => unwrap(await remote.poll(activeSessionId), 'poll'),
         clientTrace: async (entryJson, scopeId) => { try { await remote.clientTrace(entryJson, scopeId); } catch { /* ignore */ } return { ok: true }; },
+        reportNativeStatus: async (statusJson) => unwrap(await remote.reportNativeStatus(statusJson), 'reportNativeStatus'),
+        ackOpenSession: async (id) => unwrap(await remote.ackOpenSession(id), 'ackOpenSession'),
         ownerMessage: async (text, scopeId) => unwrap(await remote.ownerMessage(text, scopeId), 'ownerMessage'),
         transcribe: async (audioData, mime, language) => unwrap(await remote.transcribe(audioData, mime, language), 'transcribe'),
         synthesize: async (text) => unwrap(await remote.synthesize(text), 'synthesize'),
@@ -279,6 +510,7 @@ window.__ModuleLoader__.load({
         selectExecutor: async (sessionId, scopeId) => unwrap(await remote.selectExecutor(sessionId, scopeId), 'selectExecutor'),
         updateOptions: async (optionsJson, scopeId) => unwrap(await remote.updateOptions(optionsJson, scopeId), 'updateOptions'),
         loadModel: async (model) => unwrap(await remote.loadModel(model), 'loadModel'),
+        cancelLoadModel: async () => unwrap(await remote.cancelLoadModel(), 'cancelLoadModel'),
         modelStatus: async (model) => unwrap(await remote.modelStatus(model), 'modelStatus'),
         unloadModel: async (model) => unwrap(await remote.unloadModel(model), 'unloadModel'),
         ackUiAction: async (id) => unwrap(await remote.ackUiAction(id), 'ackUiAction'),
@@ -333,18 +565,28 @@ window.__ModuleLoader__.load({
         .dvo-progress { height:2px; flex:none; overflow:hidden; opacity:.9; }
         .dvo-progress > i { display:block; height:100%; width:34%; background:var(--dsw-alias-state-business-primary); animation:dvo-slide 1.2s ease-in-out infinite; }
         .dvo-loadWrap { flex:none; padding:0 14px 8px; }
-        .dvo-modelLoad { display:flex; flex-direction:column; gap:5px; padding:7px 9px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:var(--dsw-alias-bg-base); }
-        .dvo-modelLoad.error { border-color:var(--dsw-alias-state-error-primary); }
-        .dvo-modelLoadHead { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:11.5px; color:var(--dsw-alias-label-secondary); }
-        .dvo-modelLoadName { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .dvo-modelLoadPercent { flex:none; font-variant-numeric:tabular-nums; color:var(--dsw-alias-label-tertiary); }
-        .dvo-modelLoadTrack { height:4px; border-radius:2px; background:var(--dsw-alias-border-l1); overflow:hidden; }
-        .dvo-modelLoadFill { height:100%; border-radius:2px; background:var(--dsw-alias-state-business-primary); transition:width .25s ease; }
-        .dvo-modelLoad.error .dvo-modelLoadFill { background:var(--dsw-alias-state-error-primary); }
-        .dvo-modelLoadSteps { display:flex; flex-wrap:wrap; gap:3px 10px; font-size:10.5px; color:var(--dsw-alias-label-tertiary); }
-        .dvo-modelLoadStep.loading { color:var(--dsw-alias-brand-primary); }
-        .dvo-modelLoadStep.done { color:var(--dsw-alias-state-business-primary); }
-        .dvo-modelLoadStep.error { color:var(--dsw-alias-state-error-primary); }
+        .dvo-modelLoad { display:flex; flex-direction:column; gap:7px; padding:10px 11px 9px; border:1px solid var(--dsw-alias-border-l2, rgba(148,163,184,.28)); border-left:3px solid var(--dsw-alias-brand-primary, #4f8cff); border-radius:10px; background:var(--dsw-alias-bg-layer-2, #25272d); color:var(--dsw-alias-label-primary, #f3f4f6); box-shadow:0 4px 14px rgba(0,0,0,.16); }
+        .dvo-modelLoad.error { border-color:var(--dsw-alias-state-error-primary, #f87171); }
+        .dvo-modelLoad.cancelled { border-left-color:var(--dsw-alias-label-tertiary, #9ca3af); }
+        .dvo-modelLoad.done { border-left-color:var(--dsw-alias-state-business-primary, #34d399); }
+        .dvo-modelLoadHead { display:flex; justify-content:space-between; align-items:center; gap:8px; min-width:0; }
+        .dvo-modelLoadName { flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12.5px; font-weight:650; color:var(--dsw-alias-label-primary, #f3f4f6); }
+        .dvo-modelLoadPercent { flex:none; padding:2px 7px; border-radius:999px; background:rgba(79,140,255,.16); color:var(--dsw-alias-brand-primary, #7aa7ff); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .dvo-modelLoad.done .dvo-modelLoadPercent { background:rgba(52,211,153,.14); color:var(--dsw-alias-state-business-primary, #34d399); }
+        .dvo-modelLoad.error .dvo-modelLoadPercent { background:rgba(248,113,113,.14); color:var(--dsw-alias-state-error-primary, #f87171); }
+        .dvo-modelLoadDetail { font-size:11px; line-height:1.4; color:var(--dsw-alias-label-secondary, #b7bcc7); white-space:normal; overflow-wrap:anywhere; }
+        .dvo-modelLoadTrack { position:relative; height:8px; border-radius:999px; background:rgba(148,163,184,.22); overflow:hidden; box-shadow:inset 0 0 0 1px rgba(255,255,255,.04); }
+        .dvo-modelLoadFill { height:100%; min-width:0; border-radius:999px; background:linear-gradient(90deg, var(--dsw-alias-brand-primary, #3b82f6), var(--dsw-alias-state-business-primary, #38bdf8)); transition:width .35s cubic-bezier(.2,.8,.2,1); }
+        .dvo-modelLoadTrack.indeterminate .dvo-modelLoadFill { width:36%; animation:dvoLoadSlide 1.15s ease-in-out infinite; }
+        @keyframes dvoLoadSlide { 0% { transform:translateX(-110%); } 100% { transform:translateX(310%); } }
+        .dvo-modelLoad.error .dvo-modelLoadFill { background:var(--dsw-alias-state-error-primary, #f87171); }
+        .dvo-modelLoad.cancelled .dvo-modelLoadFill { background:var(--dsw-alias-label-tertiary, #9ca3af); }
+        .dvo-modelLoadSteps { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:6px; font-size:10.5px; color:var(--dsw-alias-label-tertiary, #8b92a0); white-space:nowrap; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
+        .dvo-modelLoadSteps::-webkit-scrollbar { display:none; }
+        .dvo-modelLoadStep { flex:0 0 auto; white-space:nowrap; }
+        .dvo-modelLoadStep.loading { color:var(--dsw-alias-brand-primary, #7aa7ff); font-weight:600; }
+        .dvo-modelLoadStep.done { color:var(--dsw-alias-state-business-primary, #34d399); }
+        .dvo-modelLoadStep.error { color:var(--dsw-alias-state-error-primary, #f87171); }
         .dvo-pinned { flex:none; display:flex; flex-direction:column; gap:8px; padding:2px 14px 8px; max-height:68%; overflow:auto; }
         .dvo-pinned:empty { display:none; }
         .dvo-feedScroll { flex:1 1 auto; min-height:0; overflow:auto; padding:4px 14px 10px; display:flex; flex-direction:column; }
@@ -441,9 +683,215 @@ window.__ModuleLoader__.load({
         .dvo-dock { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:999px; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-secondary); font-size:11px; cursor:pointer; }
         .dvo-dock:hover { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-label-primary); }
         .dvo-dock .dvo-dot { width:6px; height:6px; }
+        .dvo-quotaDock { display:inline-flex; align-items:center; gap:6px; padding:2px 9px; border-radius:999px; border:1px solid var(--dsw-alias-border-l1); background:var(--dsw-alias-bg-layer-1); color:var(--dsw-alias-label-secondary); font:inherit; font-size:11px; cursor:pointer; }
+        .dvo-quotaDock:hover { border-color:var(--dsw-alias-brand-primary); color:var(--dsw-alias-label-primary); }
+        .dvo-hudToggle { display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; border-radius:8px; border:1px solid var(--dsw-alias-border-l1); background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:10px; font-weight:600; letter-spacing:.04em; cursor:pointer; }
+        .dvo-hudToggle:hover { color:var(--dsw-alias-label-primary); border-color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+        .dvo-hudHeaderBtn { display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 8px; border-radius:8px; border:1px solid var(--dsw-alias-border-l2); background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:10px; font-weight:650; letter-spacing:.04em; cursor:pointer; white-space:nowrap; }
+        .dvo-hudHeaderBtn:hover { color:var(--dsw-alias-label-primary); border-color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent); }
+        .dvo-island { position:fixed; top:var(--dvo-island-top, 136px); left:50%; transform:translateX(-50%); z-index:2147483000; width:min(720px, calc(100vw - 40px)); pointer-events:auto; color:var(--dsw-alias-label-primary); font-size:12px; line-height:1.35; }
+        .dvo-islandPill { position:relative; overflow:hidden; display:flex; align-items:center; gap:10px; width:100%; min-height:34px; padding:6px 15px; border-radius:999px; border:1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 72%, transparent); background:linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-bg-layer-2) 86%, transparent), color-mix(in srgb, var(--dsw-alias-bg-overlay) 92%, transparent)); color:inherit; font:inherit; cursor:pointer; box-shadow:0 14px 36px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.09); backdrop-filter:blur(22px) saturate(150%); text-align:left; }
+        .dvo-islandPill:hover { border-color:color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, var(--dsw-alias-border-l2)); }
+        .dvo-islandPill::before { content:""; position:absolute; inset:0; opacity:.24; background:linear-gradient(105deg, transparent 8%, var(--dsw-alias-brand-primary) 28%, color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent) 45%, var(--dsw-alias-state-success-primary) 64%, transparent 86%); background-size:240% 100%; animation:dvo-islandGradient 4.8s linear infinite; pointer-events:none; }
+        .dvo-islandPill > * { position:relative; }
+        .dvo-islandPill[data-active="false"]::before { animation:none; opacity:.09; }
+        .dvo-islandPill[data-alert="true"] { border-color:var(--dsw-alias-state-warn-primary); }
+        .dvo-islandExpanded { margin-top:6px; padding:8px; border-radius:22px; border:1px solid color-mix(in srgb, var(--dsw-alias-border-l2) 62%, transparent); background:color-mix(in srgb, var(--dsw-alias-bg-overlay) 95%, transparent); box-shadow:0 18px 44px rgba(0,0,0,.36), inset 0 1px rgba(255,255,255,.07); backdrop-filter:blur(24px) saturate(150%); max-height:44vh; overflow:auto; }
+        .dvo-islandTitle { font-weight:650; letter-spacing:.02em; white-space:nowrap; }
+        .dvo-islandMetric { color:var(--dsw-alias-label-secondary); white-space:nowrap; font-variant-numeric:tabular-nums; }
+        .dvo-islandKpi { display:inline-flex; align-items:center; gap:4px; }
+        .dvo-islandKpi b { color:var(--dsw-alias-label-primary); font-weight:600; }
+        .dvo-islandSpacer { flex:1 1 auto; }
+        .dvo-islandBadge { padding:2px 8px; border-radius:999px; border:1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 45%, transparent); background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); white-space:nowrap; }
+        .dvo-islandBadge.ok { border-color:color-mix(in srgb, var(--dsw-alias-state-success-primary) 45%, transparent); background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent); }
+        .dvo-islandBadge.compacting { border-color:color-mix(in srgb,#d946ef 50%, transparent); background:color-mix(in srgb,#d946ef 18%, transparent); color:#f5d0fe; }
+        .dvo-islandBadge.restart { margin-right:-2px; text-align:right; font-variant-numeric:tabular-nums; }
+        .dvo-islandDock { display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; margin-left:auto; min-width:0; }
+        .dvo-islandRow { display:flex; align-items:center; gap:10px; width:100%; padding:8px 9px; border:0; border-radius:12px; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+        .dvo-islandRow:hover { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent); }
+        .dvo-islandRowWrap { border-radius:12px; }
+        .dvo-islandRowWrap.open { background:color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent); }
+        .dvo-islandDetails { margin:0 12px 8px 27px; padding:6px 0 4px 10px; border-left:1px solid var(--dsw-alias-border-l2); color:var(--dsw-alias-label-secondary); font-size:11px; }
+        .dvo-islandDetails div { padding:2px 0; overflow-wrap:anywhere; }
+        .dvo-islandOperation { display:block; width:100%; margin:1px 0; padding:3px 6px; border:0; border-radius:6px; background:transparent; color:var(--dsw-alias-label-secondary); font:inherit; font-size:11px; text-align:left; white-space:normal; overflow-wrap:anywhere; cursor:pointer; transition:background .15s ease,color .15s ease; }
+        .dvo-islandOperation:hover { background:rgba(148,163,184,.16); color:var(--dsw-alias-label-primary); }
+        .dvo-islandOpenBtn { margin-top:5px; padding:3px 9px; border-radius:8px; border:1px solid var(--dsw-alias-border-l2); background:transparent; color:var(--dsw-alias-label-primary); font:inherit; cursor:pointer; }
+        .dvo-islandOpenBtn:hover { border-color:var(--dsw-alias-brand-primary); }
+        .dvo-islandName { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:42%; }
+        .dvo-islandAction { color:var(--dsw-alias-label-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+        .dvo-islandState { color:var(--dsw-alias-label-tertiary); white-space:nowrap; font-size:11px; }
+        .dvo-islandDot { width:8px; height:8px; border-radius:50%; background:var(--dsw-alias-label-tertiary); flex:none; }
+        .dvo-islandDot.running { background:var(--dsw-alias-state-business-primary); animation:dvo-pulse 1.2s ease-in-out infinite; }
+        .dvo-islandDot.waiting, .dvo-islandDot.awaiting_owner_confirm, .dvo-islandDot.awaiting_review { background:var(--dsw-alias-state-warn-primary); }
+        .dvo-islandDot.done { background:var(--dsw-alias-state-success-primary); }
+        .dvo-islandDot.failed { background:var(--dsw-alias-state-error-primary); }
+        .dvo-islandDot.compacting { background:#d946ef; animation:dvo-pulse 1.1s ease-in-out infinite; }
+        .dvo-islandDot.typing { background:#a78bfa; animation:dvo-pulse 1.05s ease-in-out infinite; }
+        .dvo-islandDot.inbox { background:#22d3ee; animation:dvo-pulse 1.4s ease-in-out infinite; }
+        .dvo-islandDot.restart { background:#f59e0b; animation:dvo-pulse 1.8s ease-in-out infinite; }
+        .dvo-nativeTyping { display:inline-flex; align-items:center; gap:4px; color:#c4b5fd; font-size:10px; line-height:1; white-space:nowrap; }
+        .dvo-nativeTypingDot { width:7px; height:7px; border-radius:50%; background:#a78bfa; flex:none; animation:dvo-pulse 1.05s ease-in-out infinite; }
+        .dvo-nativeTyping.compacting { color:#f0abfc; }
+        .dvo-nativeTyping.compacting .dvo-nativeTypingDot { background:#d946ef; animation-duration:1.1s; }
+        .dvo-nativeTyping.inbox { color:#67e8f9; }
+        .dvo-nativeTyping.inbox .dvo-nativeTypingDot { background:#22d3ee; animation-duration:1.4s; }
+        .dvo-nativeTyping.restart { color:#fcd34d; }
+        .dvo-nativeTyping.restart .dvo-nativeTypingDot { background:#f59e0b; animation-duration:1.8s; }
+        .dvo-nativeTyping.idle { color:var(--dsw-alias-label-tertiary,#9ca3af); }
+        .dvo-nativeTyping.idle .dvo-nativeTypingDot { background:var(--dsw-alias-label-tertiary,#9ca3af); animation:none; }
+        .dvo-nativeRowStatus { margin-left:4px; font-size:9.5px; line-height:1.15; white-space:nowrap; color:var(--dsw-alias-label-tertiary,#9ca3af); }
+        .dvo-nativeRowStatus.dvo-tone-running { color:var(--dsw-alias-state-business-primary,#60a5fa); }
+        .dvo-nativeRowStatus.dvo-tone-waiting { color:var(--dsw-alias-state-warn-primary,#f59e0b); }
+        .dvo-nativeRowStatus.dvo-tone-done { color:var(--dsw-alias-state-success-primary,#22c55e); }
+        .dvo-nativeRowStatus.dvo-tone-failed { color:var(--dsw-alias-state-error-primary,#ef4444); }
+        .dvo-nativeRowStatus.dvo-tone-compacting { color:#f0abfc; }
+        .dvo-nativeRowStatus.dvo-tone-typing { color:#c4b5fd; }
+        .dvo-nativeRowStatus.dvo-tone-inbox { color:#67e8f9; }
+        .dvo-nativeRowStatus.dvo-tone-restart { color:#fcd34d; }
+        .dvo-unreadDot { display:inline-block; width:8px; height:8px; flex:none; border-radius:50%; background:var(--dsw-alias-state-success-primary); box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary) 24%,transparent); }
+        .dvo-islandWarn { margin:2px 4px 6px; padding:6px 8px; border-radius:9px; background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 12%, transparent); color:var(--dsw-alias-state-warn-primary); }
+        .dvo-islandTopicHints { margin:2px 4px 6px; padding:5px 8px; border-radius:9px; background:rgba(148,163,184,.09); color:var(--dsw-alias-label-secondary); font-size:9.9px; line-height:1.35; }
+        .dvo-islandTopicNote { font-weight:600; margin-bottom:2px; }
+        .dvo-islandTopicItem { margin-top:1px; overflow-wrap:anywhere; }
+        .dvo-islandEmpty { padding:8px 10px; color:var(--dsw-alias-label-tertiary); }
+        /* Adaptive HUD layout: the chevron never participates in text wrapping. */
+        .dvo-island { container-type:inline-size; }
+        .dvo-islandPill { display:flex; flex-wrap:nowrap; align-items:center; gap:10px; min-width:0; min-height:38px; padding:6px 8px 6px 12px; border-radius:22px; }
+        .dvo-islandOrb { width:11px; height:11px; flex:0 0 11px; border-radius:50%; background:radial-gradient(circle at 34% 28%, #fff, var(--dsw-alias-brand-primary) 48%, color-mix(in srgb, var(--dsw-alias-brand-primary) 45%, #000)); box-shadow:0 0 14px color-mix(in srgb, var(--dsw-alias-brand-primary) 65%, transparent); }
+        .dvo-islandPillBody { display:flex; flex:1 1 auto; flex-wrap:wrap; align-items:center; gap:3px 12px; min-width:0; }
+        .dvo-islandPillBody > * { min-width:0; }
+        .dvo-islandChevron { flex:0 0 26px; width:26px; height:26px; display:grid; place-items:center; border-radius:50%; color:var(--dsw-alias-label-primary); background:color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent); }
+        .dvo-islandMic { position:relative; overflow:hidden; flex:0 0 32px; width:32px; height:32px; display:grid; place-items:center; padding:0; border-radius:50%; border:1px solid var(--dsw-alias-border-l2, rgba(255,255,255,.22)); color:#fff; cursor:pointer; background:linear-gradient(180deg,#8b95a5,#5f6b7d); box-shadow:inset 0 1px 0 rgba(255,255,255,.24); transition:background .45s ease,box-shadow .45s ease,transform .16s ease,opacity .2s ease; }
+        .dvo-islandMic:hover:not(:disabled) { transform:scale(1.06); filter:brightness(1.06); }
+        .dvo-islandMic:active:not(:disabled) { transform:scale(.95); }
+        .dvo-islandMic:disabled { opacity:.38; cursor:default; filter:grayscale(.35); }
+        .dvo-islandMic.active { background:linear-gradient(180deg,#0ea5e9,#0284c7); border-color:rgba(255,255,255,.25); box-shadow:0 3px 12px rgba(2,132,199,.34),inset 0 1px 0 rgba(255,255,255,.28); }
+        .dvo-islandPill.voice-speaking .dvo-islandMic.active { background:rgba(255,255,255,.13); box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 10px rgba(15,23,42,.18); }
+        .dvo-islandMic svg { display:block; filter:drop-shadow(0 1px 2px rgba(0,0,0,.26)); }
+        .dvo-islandVoiceState { display:inline-flex; align-items:center; gap:4px; padding:1px 7px; border-radius:999px; background:rgba(255,255,255,.13); color:#fff; font-size:10px; font-weight:600; white-space:nowrap; }
+        .dvo-islandVoiceState.on::before { content:''; width:5px; height:5px; border-radius:50%; background:#fff; animation:dvo-pulse 1.1s ease-in-out infinite; }
+        .dvo-islandVoiceState.error { background:rgba(248,113,113,.2); color:#fecaca; }
+        .dvo-islandChevron svg { display:block; transition:transform .18s ease; transform-origin:center; }
+        .dvo-islandPill[aria-expanded="true"] .dvo-islandChevron svg { transform:rotate(180deg); }
+        .dvo-islandRow { display:grid; grid-template-columns:10px minmax(0,1fr) max-content 18px; align-items:center; column-gap:9px; min-width:0; }
+        .dvo-islandMain { display:flex; flex-direction:row; align-items:baseline; gap:8px; min-width:0; overflow:hidden; }
+        .dvo-islandTitleLine { display:flex; align-items:center; gap:6px; min-width:0; max-width:100%; }
+        .dvo-islandName { flex:0 1 auto; min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .dvo-islandAction { flex:1 1 60px; width:auto; min-width:0; font-size:10px; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .dvo-islandTrailing { display:contents; }
+        .dvo-islandState { min-width:0; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; text-align:right; }
+        .dvo-islandExpandGlyph { width:18px; min-width:18px; display:grid; place-items:center; color:var(--dsw-alias-label-secondary); line-height:1; }
+        .dvo-islandJumpGlyph { width:16px; min-width:16px; display:grid; place-items:center; color:var(--dsw-alias-label-secondary); line-height:1; font-size:13px; transition:transform .15s ease,color .15s ease; }
+        .dvo-islandRow:hover .dvo-islandJumpGlyph { color:var(--dsw-alias-label-primary); transform:translate(1px,-1px); }
+        .dvo-islandExpandGlyph svg { display:block; transition:transform .16s ease; transform-origin:center; }
+        .dvo-islandRow[aria-expanded="true"] .dvo-islandExpandGlyph svg { transform:rotate(180deg); }
+        .dvo-islandDot.unread { background:var(--dsw-alias-state-success-primary, #34d399); box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary,#34d399) 24%,transparent); }
+        .dvo-islandQuotaStrip { display:flex; flex-wrap:wrap; gap:4px 12px; padding:0 9px 7px; color:var(--dsw-alias-label-secondary); }
+        @container (max-width:620px) {
+          .dvo-islandPill { gap:7px; padding-left:10px; }
+          .dvo-islandPillBody { column-gap:9px; }
+          .dvo-islandKpi .dvo-islandMetric { display:inline !important; }
+        }
+        @container (max-width:430px) {
+          .dvo-islandTitle { display:none; }
+          .dvo-islandPillBody { row-gap:2px; }
+          .dvo-islandPill { min-height:34px; padding-top:5px; padding-bottom:5px; }
+          .dvo-islandState { max-width:112px; font-size:10px; }
+          .dvo-islandPillBody { gap:2px 8px; }
+        }
+        /* Glass HUD: translucent surface + blur; explicit text colors keep it readable. */
+        .dvo-island { color:var(--dsw-alias-label-primary) !important; }
+        .dvo-islandPill { position:relative; overflow:hidden; box-sizing:border-box !important; width:100% !important; max-width:100% !important; background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-bg-layer-2,#1b1e27) 6%,transparent),color-mix(in srgb,var(--dsw-alias-bg-overlay,#12151c) 4%,transparent)) !important; border:1px solid rgba(255,255,255,.15) !important; box-shadow:0 7px 24px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.15) !important; color:var(--dsw-alias-label-primary) !important; backdrop-filter:blur(26px) saturate(190%) brightness(1.1) !important; -webkit-backdrop-filter:blur(26px) saturate(190%) brightness(1.1) !important; transition:background .5s ease,box-shadow .5s ease,border-color .3s ease; text-shadow:0 1px 2px rgba(0,0,0,.32); }
+        .dvo-islandPill .dvo-islandPillBody { flex:0 1 auto; }
+        .dvo-islandPill .dvo-islandChevron { margin-left:auto; }
+        .dvo-islandPill > * { position:relative; z-index:1; }
+        /* Тот же градиент и те же переменные, что у кнопки «Говорить»: цвет плашки реагирует на голосовую активность, а не анимируется сама по себе. */
+        .dvo-islandPill::before { display:block !important; content:'' !important; position:absolute !important; inset:0 !important; z-index:0 !important; pointer-events:none !important; background:linear-gradient(110deg,#06b6d4,#3b82f6,#8b5cf6,#ec4899,#f59e0b,#06b6d4) !important; background-size:300% 100% !important; background-position:var(--dvo-grad-pos,0%) 50% !important; filter:hue-rotate(var(--dvo-hue,0deg)) saturate(1.35) brightness(1.2); opacity:.08; transition:opacity .45s ease,background-position .2s linear,filter .2s linear; animation:none !important; }
+        .dvo-islandPill.voice-active { background:linear-gradient(180deg,rgba(14,165,233,.07),rgba(2,132,199,.05)) !important; border-color:rgba(255,255,255,.23) !important; box-shadow:0 4px 18px rgba(2,132,199,.12), inset 0 1px 0 rgba(255,255,255,.22) !important; }
+        .dvo-islandPill.voice-active::before { opacity:.08; }
+        .dvo-islandPill.voice-speaking::before { opacity:.14; }
+        .dvo-islandPill.voice-active .dvo-islandTitle, .dvo-islandPill.voice-active .dvo-islandMetric, .dvo-islandPill.voice-active .dvo-islandKpi b { color:#fff !important; }
+        .dvo-islandPillBody, .dvo-islandTitle, .dvo-islandKpi, .dvo-islandKpi b, .dvo-islandMetric, .dvo-islandOrb, .dvo-islandChevron { color:inherit !important; opacity:1 !important; }
+        .dvo-islandExpanded { background:linear-gradient(180deg,color-mix(in srgb,var(--dsw-alias-bg-layer-2,#1b1e27) 16%,transparent),color-mix(in srgb,var(--dsw-alias-bg-overlay,#12151c) 10%,transparent)) !important; border-color:rgba(255,255,255,.14) !important; box-shadow:0 12px 34px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.12) !important; backdrop-filter:blur(26px) saturate(175%) brightness(1.04) !important; -webkit-backdrop-filter:blur(26px) saturate(175%) brightness(1.04) !important; color:var(--dsw-alias-label-primary) !important; }
+        .dvo-islandRow, .dvo-islandName, .dvo-islandAction, .dvo-islandState, .dvo-islandExpandGlyph, .dvo-islandDetails, .dvo-islandOpenBtn { color:var(--dsw-alias-label-primary) !important; }
+        .dvo-islandAction, .dvo-islandState, .dvo-islandDetails { color:var(--dsw-alias-label-secondary) !important; }
+        .dvo-islandRow:hover { background:var(--dsw-alias-bg-layer-1) !important; }
+        .dvo-islandRow.current { background:color-mix(in srgb,var(--dsw-alias-state-business-primary,#60a5fa) 13%,transparent) !important; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dsw-alias-state-business-primary,#60a5fa) 72%,transparent); }
+        .dvo-islandRow.current .dvo-islandName { font-weight:650; }
+        .dvo-islandRow.current .dvo-islandJumpGlyph { color:var(--dsw-alias-state-business-primary,#60a5fa); }
+        /* Компактные нижние индикаторы DSH: убираем лишние горизонтальные промежутки между иконкой, подписью и разделителями. */
+        [data-composer-stat] [class*="_pill"] { gap:3px !important; padding:1px 3px !important; }
+        [data-composer-stat] [class*="_pill"] svg { width:12px !important; height:12px !important; }
+        [data-composer-stat] [class*="_sep"] { margin:0 1px !important; }
+        [data-composer-stat] { font-size:10.5px !important; }
+        /* HUD на 10% компактнее по шрифту и вертикали; ширина по-прежнему задаётся JS. */
+        .dvo-island { font-size:10.8px !important; line-height:1.22 !important; }
+        .dvo-islandPill { min-height:34px !important; padding:4px 7px 4px 10px !important; gap:8px !important; border-radius:20px !important; font-size:15px !important; line-height:1.08 !important; }
+        .dvo-islandPill .dvo-islandPillBody { column-gap:10px; row-gap:2px; }
+        .dvo-islandOrb { width:12px !important; height:12px !important; flex-basis:12px !important; }
+        .dvo-islandChevron { flex-basis:24px !important; width:24px !important; height:24px !important; }
+        .dvo-islandPill .dvo-islandDock { margin-left:auto !important; }
+        .dvo-islandPill .dvo-islandDock .dvo-islandMic { flex:0 0 58px !important; width:58px !important; height:29px !important; border-radius:999px !important; margin-left:0 !important; }
+        .dvo-islandMic svg { width:15px !important; height:15px !important; }
+        .dvo-islandPill .dvo-islandChevron { margin-left:0 !important; }
+        .dvo-islandVoiceState { font-size:11.5px !important; padding:2px 7px !important; }
+        .dvo-islandExpanded { margin-top:5px !important; padding:7px !important; border-radius:20px !important; }
+        .dvo-islandRow { grid-template-columns:9px minmax(0,1fr) max-content 16px !important; column-gap:8px !important; padding:7px 8px !important; border-radius:11px !important; }
+        .dvo-islandAction { font-size:9px !important; }
+        .dvo-islandState { font-size:9.9px !important; max-width:171px !important; }
+        .dvo-islandDetails { margin:0 11px 7px 24px !important; padding:5px 0 4px 9px !important; font-size:9.9px !important; }
+        .dvo-islandOperation { font-size:9.9px !important; padding:2px 5px !important; }
+        .dvo-islandQuotaStrip { gap:4px 10px !important; padding:0 8px 6px !important; }
+        .dvo-islandWarn { margin:2px 4px 5px !important; padding:5px 7px !important; }
+        .dvo-islandEmpty { padding:7px 9px !important; }
+        @keyframes dvo-islandGradient { from { background-position:240% 0; } to { background-position:-20% 0; } }
+        @media (prefers-reduced-motion: reduce) { .dvo-islandPill::before, .dvo-islandDot { animation:none !important; } }
       `;
       document.head.appendChild(style);
       return () => { style.remove(); };
+    }
+
+    /**
+     * Компактные подписи производительности под полем ввода DSH.
+     * Оригинальный ui-chat печатает «Ходов: N, шагов: M», «N ток»,
+     * «Попадание в кэш: P%». Меняем только видимые тексты нижних pill-
+     * индикаторов (data-composer-stat), не трогая диалоги статистики и app.asar.
+     */
+    function installCompactPerformanceLabels() {
+      if (typeof document === 'undefined' || typeof MutationObserver === 'undefined' || typeof NodeFilter === 'undefined') return () => {};
+      const compactActivity = (text) => text
+        .replace(/Ходов\s*:\s*(\d+)/g, 'Х: $1')
+        .replace(/шагов\s*:\s*(\d+)/g, 'ш: $1');
+      const compactUsage = (text) => text
+        .replace(/(\d+(?:[.,]\d+)?)\s*([KMBTКМБТ])?\s*ток(?:ов)?(?![А-Яа-яЁёA-Za-z])/gi, (_match, number, unit = '') => `${number}${unit.replace('M', 'М').replace('K', 'К').replace('B', 'Б').replace('T', 'Т')} т`)
+        .replace(/Попадание в кэш\s*:\s*(\d+)\s*%/gi, 'кэш: $1%');
+      const compact = () => {
+        try {
+          const anchors = document.querySelectorAll('[data-composer-stat="activity"],[data-composer-stat="usage"]');
+          for (const anchor of anchors) {
+            const kind = anchor.getAttribute('data-composer-stat');
+            const walker = document.createTreeWalker(anchor, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            for (const node of nodes) {
+              const value = String(node.nodeValue || '');
+              if (!value || !/(Ходов|шагов|ток|Попадание в кэш)/.test(value)) continue;
+              const next = kind === 'activity' ? compactActivity(value) : (kind === 'usage' ? compactUsage(value) : value);
+              if (next !== value) node.nodeValue = next;
+            }
+          }
+        } catch { /* optional presentation layer */ }
+      };
+      let frame = null;
+      const schedule = () => {
+        if (frame !== null) return;
+        frame = requestAnimationFrame(() => { frame = null; compact(); });
+      };
+      const observer = new MutationObserver(schedule);
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      const poll = setInterval(compact, 1200);
+      compact();
+      return () => { observer.disconnect(); clearInterval(poll); if (frame !== null) cancelAnimationFrame(frame); };
     }
 
     // Hot-test audio constants (kit/scripts/голос-чат.py listen()/say()).
@@ -1877,26 +2325,401 @@ window.__ModuleLoader__.load({
       });
     }
 
-    function ComposerDock({ api: baseApi, t, open, sessionId }) {
-      const api = useMemo(() => scopeApi(baseApi, sessionId), [baseApi, sessionId]);
-      const [snap, setSnap] = useState(null);
+    function useOperatorOverview(api, sessionId, intervalMs = 2500) {
+      const [overview, setOverview] = useState(null);
       useEffect(() => {
         let alive = true;
-        const load = () => api.snapshot().then((value) => { if (alive) setSnap(value); }).catch(() => {});
+        let busy = false;
+        let timer = null;
+        const schedule = () => {
+          if (!alive) return;
+          if (timer !== null) clearTimeout(timer);
+          timer = setTimeout(load, Math.max(250, Number(intervalMs) || 2500));
+        };
+        const load = () => {
+          if (!alive || busy) return;
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') { schedule(); return; }
+          busy = true;
+          api.overview(sessionId || '').then((value) => { if (alive) setOverview(value); }).catch(() => {}).finally(() => { busy = false; schedule(); });
+        };
         load();
-        const timer = setInterval(load, 2000);
-        return () => { alive = false; clearInterval(timer); };
-      }, [api]);
-      const state = snap ? snap.state : 'idle';
+        return () => { alive = false; if (timer !== null) clearTimeout(timer); };
+      }, [api, sessionId, intervalMs]);
+      return overview;
+    }
+
+    function ComposerDock({ api: baseApi, t, open, sessionId, useInput }) {
+      const api = useMemo(() => scopeApi(baseApi, sessionId), [baseApi, sessionId]);
+      const overview = useOperatorOverview(api, sessionId || '');
+      // Dock рендерится внутри разговора и получает штатный useInput.
+      const readNativeInput = typeof useInput === 'function' ? useInput : (selector) => selector(undefined);
+      const reactiveInput = readNativeInput((value) => value);
+      useEffect(() => {
+        nativeInputStore.hookSeen = typeof useInput === 'function';
+        nativeInputStore.updates += 1;
+        nativeInputStore.set(reactiveInput);
+      }, [reactiveInput, useInput]);
+      const quota = overview && overview.quota;
+      if (!quota) return null;
+      const unavailable = quota.kind === 'none' || quota.remainingPercent === null && quota.kind === 'quota';
+      const shortWindow = quota.window === 'rolling' ? '5ч' : quota.window === 'weekly' ? 'нед' : quota.window === 'monthly' ? 'мес' : '';
+      const compactLabel = quota.kind === 'quota' && quota.remainingPercent !== null && shortWindow
+        ? `Q, ${shortWindow}: ${Math.round(Number(quota.remainingPercent) || 0)}%`
+        : 'Q';
+      const quotaTooltip = (() => {
+        const lines = [];
+        const windows = Array.isArray(overview.quotaWindows) ? overview.quotaWindows : [];
+        if (windows.length) {
+          lines.push('OpenCode Go');
+          for (const item of windows) lines.push(`  ${item.label}: осталось ${Math.round(Number(item.remainingPercent) || 0)}%${item.resetLabel ? `, сброс ${item.resetLabel}` : ''}`);
+        }
+        const ds = overview.quotaDeepseek;
+        if (ds) {
+          lines.push('DeepSeek API');
+          if (Array.isArray(ds.wallets) && ds.wallets.length) for (const wallet of ds.wallets) lines.push(`  ${wallet.total || '0'} ${wallet.currency || ''}: ${ds.available ? 'доступно' : 'недоступно'}`);
+          else lines.push(`  ${ds.available ? 'доступно' : 'нет данных'}`);
+        }
+        if (Array.isArray(overview.quotaOtherProviders) && overview.quotaOtherProviders.length) {
+          lines.push('Без публичной квоты: ' + overview.quotaOtherProviders.join(', '));
+        }
+        if (unavailable && !lines.length) lines.push((quota.title || t('quota')) + ': нет данных');
+        lines.push('Нажмите, чтобы открыть все квоты');
+        return lines.join('\n');
+      })();
+      const openAllQuotas = () => {
+        try {
+          const tabs = [...document.querySelectorAll('button,[role="tab"],a')];
+          const tab = tabs.find((el) => el.offsetParent !== null && /^(квоты|quotas)$/i.test(String(el.textContent || '').trim()));
+          if (tab) { tab.click(); return; }
+        } catch { /* fall back to the operator panel */ }
+        if (typeof open === 'function') open();
+      };
       return h('button', {
-        type: 'button',
-        className: 'dvo-dock',
-        title: t('description'),
-        onClick: () => { if (typeof open === 'function') open(); },
-      },
-      h('span', { className: 'dvo-dot ' + state }),
-      h('span', null, t('title')),
-      h('span', { style: { opacity: .7 } }, stateLabel(t, state)));
+        type: 'button', className: 'dvo-quotaDock',
+        title: quotaTooltip,
+        'aria-label': 'Q — все квоты',
+        onClick: openAllQuotas,
+      }, h('span', null, compactLabel));
+    }
+
+    let hudOpenSession = null;
+    let hudFocusSession = null;
+    const EMPTY_NATIVE_STATUS = new Map();
+
+    /**
+     * Единственный источник статусов — тот же uiSession.sessionStatus, который
+     * читает нативная левая панель DSH. Порядок приоритета повторяет
+     * sessionStatuses() из dsh-client-ui-workspace:
+     * pendingInteraction → running → completionUnread (failed/done) → idle.
+     */
+    function nativeSessionView(entry) {
+      if (!entry || typeof entry !== 'object') return null;
+      if (entry.pendingInteraction) {
+        const kind = typeof entry.pendingInteraction === 'string' ? entry.pendingInteraction : entry.pendingInteraction.kind;
+        const label = kind === 'approval' ? 'Ожидает подтверждения' : kind === 'plan-review' ? 'План ждёт проверки' : kind === 'question' ? 'Ожидает ответа' : 'Ожидает внимания';
+        return { tone: 'waiting', label };
+      }
+      if (entry.running === true) return { tone: 'running', label: 'Работает' };
+      if (entry.completionUnread === true) return entry.completionFailed === true
+        ? { tone: 'failed', label: 'Ошибка выполнения' }
+        : { tone: 'done', label: 'Есть непрочитанный результат' };
+      return { tone: '', label: 'Нет активной работы' };
+    }
+
+    function OperatorHud({ api: baseApi, t, useSessionStatus, useSessions }) {
+      const api = useMemo(() => baseApi, [baseApi]);
+      const overview = useOperatorOverview(api, '', 800);
+      // Реактивный нативный id открытой сессии — рамка HUD не ждёт overview.
+      const nativeSessions = typeof useSessions === 'function' ? useSessions((snapshot) => snapshot) : null;
+      const reactiveCurrentId = (() => {
+        try {
+          return Object.values(nativeSessions?.byId || {}).find((row) => (row?.retainedBy?.mainView ?? 0) > 0)?.id || '';
+        } catch { return ''; }
+      })();
+      latestAutofocusView = {
+        at: Date.now(), stage: 'render', visible: ownerSessionId(), nativeView: reactiveCurrentId,
+        requestId: overview?.openSessionRequest?.id || '', target: overview?.openSessionRequest?.sessionId || '',
+        lastStage: latestAutofocusView?.stage, lastAttempt: latestAutofocusView?.attempt ?? null,
+        lastStable: latestAutofocusView?.stable ?? null, lastCurrent: latestAutofocusView?.current ?? '',
+        lease: { ...focusLeaseState },
+      };
+      const operatorPresence = overview && overview.operatorPresence ? overview.operatorPresence : null;
+      useEffect(() => { operatorPresenceStore.set(operatorPresence); }, [operatorPresence]);
+      const mode = useHudMode();
+      const voice = useVoiceEngine();
+      const typing = useOwnerTyping();
+      // Штатный реактивный снимок InputShell DSH из моста ComposerDock:
+      // { draft, draftRev, phase, ... }; DOM-опросов и input-событий нет.
+      const nativeInput = useNativeInputSnapshot();
+      const typingDetectorRef = useRef(null);
+      if (typingDetectorRef.current === null) typingDetectorRef.current = createNativeTypingDetector();
+      useEffect(() => {
+        try {
+          if (!nativeInput || typeof nativeInput !== 'object') {
+            ownerTyping.debug.lastObservation = { at: Date.now(), hook: nativeInputStore.hookSeen, input: false, updates: nativeInputStore.updates };
+            return;
+          }
+          const sid = ownerSessionId();
+          const now = Date.now();
+          const result = typingDetectorRef.current.observe({ sessionId: sid, draft: nativeInput.draft, draftRev: nativeInput.draftRev, phase: nativeInput.phase }, now);
+          ownerTyping.debug.observations += 1;
+          ownerTyping.debug.lastObservation = {
+            at: now, hook: nativeInputStore.hookSeen, input: true, updates: nativeInputStore.updates, reason: result.reason, sid,
+            draftLen: String(nativeInput.draft || '').length, rev: nativeInput.draftRev ?? null,
+            phase: nativeInput.phase ?? null, typedNow: result.typedNow, active: result.active,
+          };
+          if (result.typedNow && sid) ownerTyping.mark(sid);
+          else if (result.reason === 'not-editable' || result.reason === 'session-baseline') ownerTyping.clear();
+        } catch (error) {
+          ownerTyping.debug.lastError = { at: Date.now(), message: String(error && error.message ? error.message : error) };
+        }
+      }, [nativeInput]);
+      // useSessionStatus — тот же root-hook, что читает левая панель DSH.
+      // Селектор возвращает весь Map; пока патч не загружен, работает пустой.
+      const nativeStatuses = typeof useSessionStatus === 'function' ? useSessionStatus((snapshot) => snapshot) : EMPTY_NATIVE_STATUS;
+      useEffect(() => {
+        const report = () => {
+          try {
+            if (!nativeStatuses || typeof nativeStatuses.forEach !== 'function' || typeof api.reportNativeStatus !== 'function') return;
+            const payload = {};
+            nativeStatuses.forEach((entry, sessionId) => {
+              if (!entry || !sessionId) return;
+              const pending = entry.pendingInteraction;
+              payload[sessionId] = {
+                running: entry.running === true,
+                pendingInteraction: pending ? (typeof pending === 'string' ? pending : String(pending.kind || 'pending')) : null,
+                completionUnread: entry.completionUnread === true,
+                completionFailed: entry.completionFailed === true,
+              };
+            });
+            Promise.resolve(api.reportNativeStatus(JSON.stringify({
+              statuses: payload,
+              typing: { sessionId: ownerTyping.sessionId, at: ownerTyping.at },
+              autofocusView: latestAutofocusView,
+              viewSessionId: ownerSessionId(),
+            }))).catch(() => {});
+          } catch { /* heartbeat must not affect HUD */ }
+        };
+        report();
+        const timer = setInterval(report, 1000);
+        return () => clearInterval(timer);
+      }, [api, nativeStatuses]);
+      // Публикуем те же подписи/тона, что HUD показывает в строках, для левой панели.
+      const rowStatusViews = {};
+      if (overview && Array.isArray(overview.sessions)) {
+        for (const item of overview.sessions) {
+          const entry = (() => {
+            try {
+              if (nativeStatuses instanceof Map) return nativeStatuses.get(item.sessionId) || null;
+              return nativeStatuses && typeof nativeStatuses === 'object' ? nativeStatuses[item.sessionId] || null : null;
+            } catch { return null; }
+          })();
+          const nativeView = nativeSessionView(entry);
+          const typingHere = typing.active && typing.sessionId === item.sessionId;
+          const customView = operatorCustomViewFor(item, nativeView, operatorPresence, typingHere);
+          const tone = customView ? customView.tone : (nativeView ? nativeView.tone : '');
+          const label = customView ? customView.label : (nativeView ? nativeView.label : item.status);
+          rowStatusViews[item.sessionId] = `${tone || 'idle'}\t${label || 'Нет активной работы'}`;
+        }
+      }
+      const rowStatusSignature = JSON.stringify(rowStatusViews);
+      useEffect(() => { rowStatusStore.set(rowStatusViews); }, [rowStatusSignature]);
+      const focusRequestId = overview && overview.openSessionRequest ? String(overview.openSessionRequest.id || '') : '';
+      const focusRequestSession = overview && overview.openSessionRequest ? String(overview.openSessionRequest.sessionId || '') : '';
+      const focusSeenRef = useRef('');
+      useEffect(() => {
+        if (!focusRequestId || !focusRequestSession || focusSeenRef.current === focusRequestId) return;
+        focusSeenRef.current = focusRequestId;
+        if (typeof focusTrace === 'function') focusTrace('autofocus-request-seen', { requestId: focusRequestId, target: focusRequestSession, visible: ownerSessionId(), nativeView: reactiveCurrentId });
+        latestAutofocusView = { ...latestAutofocusView, stage: 'seen', requestId: focusRequestId, target: focusRequestSession, lastStage: 'seen' };
+        Promise.resolve(typeof hudFocusSession === 'function' ? hudFocusSession(focusRequestSession) : false)
+          .then((opened) => {
+            latestAutofocusView = { ...latestAutofocusView, stage: opened ? 'confirmed' : 'failed', lastStage: opened ? 'confirmed' : 'failed', lastCurrent: ownerSessionId() };
+            if (typeof focusTrace === 'function') focusTrace('autofocus-result', { requestId: focusRequestId, target: focusRequestSession, opened, visible: ownerSessionId(), nativeView: reactiveCurrentId });
+            if (!opened) { focusSeenRef.current = ''; return; }
+            return api.ackOpenSession(focusRequestId).then((ack) => {
+              latestAutofocusView = { ...latestAutofocusView, stage: 'acked', lastStage: 'acked' };
+              if (typeof focusTrace === 'function') focusTrace('autofocus-ack', { requestId: focusRequestId, target: focusRequestSession, ack });
+              return ack;
+            });
+          })
+          .catch((error) => { focusSeenRef.current = ''; if (typeof focusTrace === 'function') focusTrace('autofocus-error', { requestId: focusRequestId, target: focusRequestSession, error: String(error?.message || error) }); });
+      }, [focusRequestId, focusRequestSession, api]);
+      const expanded = mode === 'expanded';
+      const [islandBox, setIslandBox] = useState({ top: 136, width: null, left: null });
+      useEffect(() => {
+        let observed = null;
+        let resizeObserver = null;
+        const measure = () => {
+          try {
+            const visible = [...document.querySelectorAll('[data-conversation-session]')].filter((el) => el.offsetParent !== null);
+            const nodes = visible.map((el) => ({ el, rect: el.getBoundingClientRect() })).filter((item) => item.rect.width > 240 && item.rect.height > 100);
+            nodes.sort((a, b) => (b.rect.width * b.rect.height) - (a.rect.width * a.rect.height));
+            const chosen = nodes[0];
+            if (chosen && chosen.el !== observed) {
+              if (resizeObserver) resizeObserver.disconnect();
+              observed = chosen.el;
+              if (typeof ResizeObserver !== 'undefined') {
+                resizeObserver = new ResizeObserver(() => measure());
+                resizeObserver.observe(observed);
+              }
+            }
+            const rect = chosen && chosen.rect;
+            if (rect && Number.isFinite(rect.top) && Number.isFinite(rect.width) && rect.top > 30 && rect.top < 400 && rect.width > 240) {
+              const next = {
+                top: Math.max(136, Math.min(400, Math.round(rect.top + 28))),
+                width: Math.max(240, Math.round(rect.width) - 28),
+                left: Math.round(rect.left + rect.width / 2),
+              };
+              setIslandBox((prev) => (prev.top === next.top && prev.width === next.width && prev.left === next.left ? prev : next));
+            }
+          } catch { /* keep the CSS fallback below the header */ }
+        };
+        measure();
+        window.addEventListener('resize', measure);
+        const timer = setInterval(measure, 700);
+        return () => { window.removeEventListener('resize', measure); clearInterval(timer); if (resizeObserver) resizeObserver.disconnect(); };
+      }, []);
+      if (!overview || mode === 'hidden') return null;
+      const sessions = Array.isArray(overview.sessions) ? overview.sessions : [];
+      const active = sessions.filter((item) => item.active).length;
+      const nativeOf = (item) => {
+        try {
+          if (nativeStatuses instanceof Map) return nativeStatuses.get(item.sessionId) || null;
+          return nativeStatuses && typeof nativeStatuses === 'object' ? nativeStatuses[item.sessionId] || null : null;
+        } catch { return null; }
+      };
+      const unreadCount = sessions.filter((item) => nativeOf(item) ? nativeOf(item).completionUnread === true : item.unread).length;
+      const quota = overview.quota || {};
+      const usage = overview.contextUsage || {};
+      const micReady = !!overview.voiceReady;
+      const micUsable = micReady || voice.active;
+      const voicePhaseText = voice.active
+        ? ({ starting: 'запуск…', calibrating: 'настраиваю…', listening: 'слушаю…', speech: 'говорю…', transcribing: 'распознаю…', error: 'ошибка' }[voice.phase] || 'слушаю…')
+        : (voice.phase === 'error' ? 'ошибка микрофона' : '');
+      const stateTone = (item, nativeView) => {
+        if (nativeView) return nativeView.tone;
+        const status = String(item.status || '');
+        if (item.unread) return 'done unread';
+        if (/ошибк|прерван/i.test(status)) return 'failed';
+        if (/ждёт|ожида|требует проверки/i.test(status)) return 'waiting';
+        if (/работает|выполняется/i.test(status)) return 'running';
+        if (/результат|готов|done/i.test(status)) return 'done';
+        if (item.active) return 'running';
+        return '';
+      };
+      const toggleHudMic = () => {
+        if (voiceEngine.active) {
+          try { voiceEngine.stop(); } catch { /* ignore */ }
+          try { stopAudio(); } catch { /* ignore */ }
+          try { Promise.resolve(api.stopSpeech()).catch(() => {}); } catch { /* ignore */ }
+          return;
+        }
+        if (!micReady) return;
+        try { voiceEngine.start(api); } catch { /* microphone errors are shown in the HUD state chip */ }
+      };
+      const plainTitle = (value) => String(value || '').replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Без названия';
+      const hudVoiceStyle = {};
+      if (voice.active) {
+        const level = Math.max(0, Math.min(1, Number(voice.level) || 0));
+        const bands = Array.isArray(voice.bands) ? voice.bands : [];
+        const avg = bands.length ? bands.reduce((sum, value) => sum + value, 0) / bands.length : 0;
+        hudVoiceStyle['--dvo-grad-pos'] = Math.round(level * 170) + '%';
+        hudVoiceStyle['--dvo-hue'] = Math.round(level * 95 + avg * 70) + 'deg';
+      }
+      return h('div', { className: 'dvo-island', 'data-dsh-voice-operator-hud': '1', style: { pointerEvents: 'auto', '--dvo-island-top': `${islandBox.top}px`, ...(islandBox.width === null ? {} : { width: `${islandBox.width}px` }), ...(islandBox.left === null ? {} : { left: `${islandBox.left}px` }) } },
+        h('div', {
+          className: 'dvo-islandPill dvo-islandPillInteractive' + (voice.active ? ' voice-active' : '') + (voice.active && voice.voiceSpeaking ? ' voice-speaking' : ''), role: 'button', tabIndex: 0, 'data-active': active > 0 ? 'true' : 'false',
+          style: hudVoiceStyle,
+          'aria-expanded': expanded, title: expanded ? t('hudCollapse') : t('hudExpand'),
+          onClick: () => hudMode.set(expanded ? 'compact' : 'expanded'),
+          onKeyDown: (event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              hudMode.set(expanded ? 'compact' : 'expanded');
+            }
+          },
+        },
+          h('span', { className: 'dvo-islandOrb', 'aria-hidden': true }),
+          h('span', { className: 'dvo-islandPillBody' },
+            h('span', { className: 'dvo-islandTitle' }, t('hudBrand')),
+            h('span', { className: 'dvo-islandKpi' }, h('span', { className: 'dvo-islandMetric' }, t('hudLive')), h('b', null, `${active}/${sessions.length}`)),
+            h('span', { className: 'dvo-islandKpi' }, h('span', { className: 'dvo-islandMetric' }, t('hudContext')), h('b', null, `${Number(usage.percent) || 0}%`)),
+            voicePhaseText ? h('span', { className: 'dvo-islandVoiceState' + (voice.active ? ' on' : ' error'), role: 'status', 'aria-live': 'polite' }, voicePhaseText) : null,
+            unreadCount ? h('span', { className: 'dvo-islandBadge ok' }, `${t('hudUnread')}: ${unreadCount}`) : null),
+          h('span', { className: 'dvo-islandDock' },
+            operatorPresence && operatorPresence.compaction ? h('span', { className: 'dvo-islandBadge compacting', title: 'DSH сжимает историю контекста' }, operatorPresence.compaction.label) : null,
+            operatorPresence && operatorPresence.restart ? h('span', { className: 'dvo-islandBadge restart', title: 'DSH перезапустится после подтверждённого общего бездействия' }, operatorPresence.restart.label) : null,
+            h('button', {
+              type: 'button', className: 'dvo-islandMic' + (voice.active ? ' active' : ''),
+              disabled: !micUsable,
+              title: !micReady && !voice.active ? 'Модель ещё не загружена — сначала загрузите её в настройках оператора' : (voice.active ? 'Остановить запись' : 'Начать запись'),
+              'aria-label': !micReady && !voice.active ? 'Микрофон недоступен: модель не загружена' : (voice.active ? 'Остановить запись' : 'Начать запись'),
+              'aria-pressed': !!voice.active,
+              onClick: (event) => { event.stopPropagation(); toggleHudMic(); },
+              onKeyDown: (event) => event.stopPropagation(),
+            }, h(MicIcon, { size: 17 }))),
+          h('span', { className: 'dvo-islandChevron', 'aria-hidden': true },
+            h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' },
+              h('path', { d: 'm6 9 6 6 6-6' })))),
+        expanded ? h('div', { className: 'dvo-islandExpanded', role: 'region', 'aria-label': t('hudTitle') },
+          h('div', { className: 'dvo-islandMetric', style: { padding: '2px 9px 6px', fontSize: '10px', letterSpacing: '.08em', textTransform: 'uppercase' } }, t('hudToday')),
+          Array.isArray(overview.quotaWindows) && overview.quotaWindows.length ? h('div', { className: 'dvo-islandQuotaStrip' },
+            h('span', null, 'OpenCode Go:'),
+            overview.quotaWindows.map((item) => h('span', { key: item.key }, `${item.label}: ${Math.round(Number(item.remainingPercent) || 0)}%`))) : null,
+          sessions.length ? sessions.map((item) => {
+            const isOpenNow = reactiveCurrentId ? item.sessionId === reactiveCurrentId : !!item.current;
+            const nativeView = nativeSessionView(nativeOf(item));
+            // Компактирование показываем и поверх running; остальные кастомные — поверх нейтрального idle.
+            // Приоритет: Компактирование… → Печать… → Отработка инбокса → Ждёт рестарта.
+            const typingHere = typing.active && typing.sessionId === item.sessionId;
+            const customView = operatorCustomViewFor(item, nativeView, operatorPresence, typingHere);
+            const shownStatus = customView ? customView.label : (nativeView ? nativeView.label : item.status);
+            const shownTone = customView ? customView.tone : stateTone(item, nativeView);
+            const shownAction = customView && item.action === 'ход завершён' ? '' : item.action;
+            const actionNorm = String(shownAction || '').trim().toLocaleLowerCase('ru');
+            const statusNorm = String(shownStatus || '').trim().toLocaleLowerCase('ru');
+            const visibleAction = actionNorm && actionNorm !== statusNorm ? shownAction : '';
+            return h('button', {
+              key: item.sessionId, type: 'button', className: 'dvo-islandRow' + (isOpenNow ? ' current' : ''),
+              title: `Перейти в сессию «${plainTitle(item.title)}»`,
+              'aria-label': `Перейти в сессию «${plainTitle(item.title)}»`,
+              onClick: () => { try { if (typeof hudOpenSession === 'function') void hudOpenSession(item.sessionId); } catch { /* ignore */ } },
+            },
+              h('span', { className: 'dvo-islandDot ' + shownTone, title: shownStatus || item.action || '', 'aria-label': shownStatus || '' }),
+              h('span', { className: 'dvo-islandMain' },
+                h('span', { className: 'dvo-islandTitleLine' },
+                  h('span', { className: 'dvo-islandName' }, plainTitle(item.title))),
+                visibleAction ? h('span', { className: 'dvo-islandAction' }, visibleAction) : null),
+              h('span', { className: 'dvo-islandState' }, shownStatus),
+              h('span', { className: 'dvo-islandJumpGlyph', 'aria-hidden': true }, '↗'));
+          }) : h('div', { className: 'dvo-islandEmpty' }, t('hudNoSessions'))) : null);
+    }
+
+    function HudHeaderButton({ t }) {
+      const mode = useHudMode();
+      const hidden = mode === 'hidden';
+      const title = hidden ? t('hudShow') : t('hudHide');
+      return h('button', {
+        type: 'button', className: 'dvo-hudHeaderBtn', title, 'aria-label': title,
+        onClick: () => hudMode.set(hidden ? 'expanded' : 'hidden'),
+      }, h('span', null, 'HUD'), h('span', { 'aria-hidden': true }, hidden ? '▾' : '▴'));
+    }
+
+    function SessionTypingLeading({ sessionId }) {
+      const raw = useRowStatusView(sessionId);
+      if (!raw) return null;
+      const [tone, label] = raw.split('\t');
+      return h('span', { className: 'dvo-nativeTyping ' + tone, role: 'status', 'aria-label': label, title: label },
+        h('span', { className: 'dvo-nativeTypingDot', 'aria-hidden': true }));
+    }
+
+    function SessionRowStatus({ sessionId }) {
+      const raw = useRowStatusView(sessionId);
+      if (!raw) return null;
+      const [tone, label] = raw.split('\t');
+      return h('span', { className: 'dvo-nativeRowStatus dvo-tone-' + tone, title: label, 'aria-label': label }, label);
     }
 
     function OperatorPanel({ api: baseApi, t, sessionId }) {
@@ -2030,7 +2853,7 @@ window.__ModuleLoader__.load({
           try {
             const status = await api.modelStatus(selectedOperatorModel);
             if (alive && status) {
-              setModelLoaded(!!status.loaded);
+              setModelLoaded(!!status.modelLoaded);
               setAllLoaded(!!status.allLoaded);
             }
           } catch (error) {
@@ -2103,7 +2926,7 @@ window.__ModuleLoader__.load({
 
       const startConversation = async () => {
         if (voiceEngine.active) return;
-        if (!allLoaded) {
+        if (!allLoaded || !!(snap && snap.modelLoad && snap.modelLoad.active)) {
           setErr(t('talkNeedsModel'));
           return;
         }
@@ -2173,9 +2996,22 @@ window.__ModuleLoader__.load({
       };
       const toggleModel = async () => {
         if (!snap || !snap.options) return;
+        if (busy === 'loadModel') {
+          setSettingsNote('Останавливаю загрузку модели…');
+          try {
+            const result = await api.cancelLoadModel();
+            if (result && result.ok === false) setSettingsNote(result.error || 'Не удалось остановить загрузку.');
+          } catch (error) {
+            setSettingsNote('Не удалось остановить загрузку: ' + String(error && error.message ? error.message : error));
+          }
+          return;
+        }
         const model = settingsModel || options.operatorModel || '';
         if (!model) return;
-        const stopping = !!modelLoaded;
+        // Выгружать можно только полностью готовый контур. Если модель уже
+        // держится роутером, а голос/STT после рестарта не прогреты, эта же
+        // кнопка повторно проходит loadModel и догружает недостающее.
+        const stopping = !!modelLoaded && !!allLoaded;
         const sttLabel = String(snap.voice && snap.voice.sttEngine || '').toLowerCase() === 'gigaam' ? 'GigaAM' : 'Whisper';
         setSettingsNote('');
         await run(stopping ? 'unloadModel' : 'loadModel', async () => {
@@ -2197,7 +3033,9 @@ window.__ModuleLoader__.load({
           else if (result && result.ok) ready = !stopping;
           setModelLoaded(!!loaded);
           setAllLoaded(!!ready);
-          if (result && result.ok) {
+          if (result && result.cancelled) {
+            setSettingsNote('Загрузка остановлена хозяином.');
+          } else if (result && result.ok) {
             if (!stopping) autoCloseSettingsRef.current = true;
             setSettingsNote(result.message || (stopping ? `Модель, голос и ${sttLabel} остановлены: ${model}` : `Всё загружено: ${model}, голос и ${sttLabel}.`));
           } else if (result && result.error) {
@@ -2236,6 +3074,7 @@ window.__ModuleLoader__.load({
       const question = pendingQuestion && pendingQuestion.questions && pendingQuestion.questions[0];
       const options = snap.options || {};
       const loadState = snap.modelLoad || null;
+      const voiceReady = !!allLoaded && !(loadState && loadState.active);
       const activeTask = state === 'running' || state === 'dispatching' || state === 'waiting' || state === 'confirmed';
       const modelLabel = snap.appliedModel || '';
       const executorLabel = snap.executorSessionId ? snap.executorSessionId : t('executorNone');
@@ -2301,7 +3140,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dvo-status' },
             h('span', { className: 'dvo-dot ' + state }),
             h('span', { className: 'dvo-statusText' }, stateLabel(t, state)),
-            snap.accessTier ? h('span', { className: 'dvo-tier' }, snap.accessTier) : null),
+            snap.accessTier ? h('span', { className: 'dvo-tier' }, snap.accessTier) : null,
+            snap.contextUsage ? h('span', { className: 'dvo-contextItem', title: `${snap.contextUsage.usedTokens} / ${snap.contextUsage.limitTokens}` }, `${t('hudContext')}: ${Number(snap.contextUsage.percent) || 0}%`) : null),
           h('div', { className: 'dvo-headActions' },
             h('button', {
               type: 'button', className: 'dvo-iconBtn', title: t('stopReading'), 'aria-label': t('stopReading'),
@@ -2361,26 +3201,31 @@ window.__ModuleLoader__.load({
           })(),
           h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' } },
             h('button', {
-              type: 'button', className: 'dvo-btn' + (modelLoaded ? ' danger' : ''),
-              disabled: !!busy,
+              type: 'button', className: 'dvo-btn' + (modelLoaded && allLoaded ? ' danger' : ''),
+              disabled: (!!busy && busy !== 'loadModel') || (busy === 'loadModel' && !!loadState?.cancelling),
               onClick: toggleModel,
             }, busy === 'unloadModel'
               ? t('unloadingModel')
-              : (busy === 'loadModel' ? t('loadingModel') : t(modelLoaded ? 'stopModel' : 'loadModel')))),
+              : (busy === 'loadModel' ? (loadState?.cancelling ? t('cancellingLoad') : t('cancelLoading')) : t(modelLoaded ? (allLoaded ? 'stopModel' : 'warmVoice') : 'loadModel')))),
           settingsNote ? h('div', { className: 'dvo-hint' }, settingsNote) : null) : null,
         (() => {
           if (!loadState) return null;
-          const show = !!loadState.active || showSettings || loadState.ok === false;
+          const show = !!loadState.active || showSettings || loadState.ok === false || !!loadState.cancelled;
           if (!show) return null;
           const steps = Array.isArray(loadState.steps) ? loadState.steps : [];
           const percent = Math.max(0, Math.min(100, Number(loadState.percent) || 0));
-          const barPercent = loadState.active ? Math.max(3, percent) : (loadState.ok ? 100 : 0);
+          const indeterminate = !!loadState.active && loadState.indeterminate !== false;
+          const barPercent = loadState.active ? Math.max(3, percent) : (loadState.ok ? 100 : (loadState.cancelled ? Math.max(3, percent) : 0));
+          const stateClass = loadState.ok === false ? ' error' : (loadState.cancelled ? ' cancelled' : (!loadState.active && loadState.ok ? ' done' : ''));
+          const heading = loadState.active ? 'Загрузка модели' : (loadState.cancelled ? 'Загрузка остановлена' : (loadState.ok ? 'Модель загружена' : 'Ошибка загрузки'));
+          const badgeText = loadState.active ? (indeterminate ? 'идёт' : `${Math.round(percent)}%`) : (loadState.cancelled ? 'остановлено' : (loadState.ok ? 'готово' : 'ошибка'));
           return h('div', { className: 'dvo-loadWrap' },
-            h('div', { className: 'dvo-modelLoad' + (loadState.ok === false ? ' error' : '') },
+            h('div', { className: 'dvo-modelLoad' + stateClass, role: 'status', 'aria-live': 'polite' },
               h('div', { className: 'dvo-modelLoadHead' },
-                h('span', { className: 'dvo-modelLoadName' }, loadState.message || (loadState.active ? 'Загрузка…' : '')),
-                h('span', { className: 'dvo-modelLoadPercent' }, loadState.active ? `${percent}%` : (loadState.ok ? 'готово' : (loadState.ok === false ? 'ошибка' : '')))),
-              h('div', { className: 'dvo-modelLoadTrack' }, h('div', { className: 'dvo-modelLoadFill', style: { width: `${barPercent}%` } })),
+                h('span', { className: 'dvo-modelLoadName', title: heading }, heading),
+                h('span', { className: 'dvo-modelLoadPercent' }, badgeText)),
+              h('div', { className: 'dvo-modelLoadDetail', title: loadState.message || '' }, loadState.message || (loadState.active ? 'Подготовка к загрузке…' : '')),
+              h('div', { className: 'dvo-modelLoadTrack' + (indeterminate ? ' indeterminate' : ''), role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, ...(indeterminate ? {} : { 'aria-valuenow': Math.round(barPercent) }) }, h('div', { className: 'dvo-modelLoadFill', style: { width: indeterminate ? '36%' : `${barPercent}%` } })),
               steps.length ? h('div', { className: 'dvo-modelLoadSteps' }, steps.map((step) => {
                 const status = String(step.status || 'pending');
                 const mark = status === 'done' ? '✓' : status === 'error' ? '!' : status === 'loading' ? '…' : '·';
@@ -2444,8 +3289,8 @@ window.__ModuleLoader__.load({
               h('button', {
                 type: 'button',
                 className: 'dvo-voiceBtn' + (voice.active ? ' recording' : ''),
-                disabled: !!busy || voice.active || !allLoaded,
-                title: !allLoaded ? t('talkNeedsModel') : t('voiceConfirm'),
+                disabled: !!busy || voice.active || !voiceReady,
+                title: !voiceReady ? t('talkNeedsModel') : t('voiceConfirm'),
                 onClick: startConversation,
               }, h(MicIcon, { size: 12 }), voice.active ? t('micListening') : t('voiceConfirm'))),
             h('div', { className: 'dvo-between' },
@@ -2497,14 +3342,14 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'dvo-talkBtn' + (voice.active ? (voice.voiceSpeaking ? ' active speaking' : ' active') : ''),
               style: talkStyle,
-              disabled: !voice.active && (!!busy || !allLoaded),
-              title: !allLoaded && !voice.active ? t('talkNeedsModel') : (voice.active ? t('stopTalk') : t('talk')),
-              'aria-label': !allLoaded && !voice.active ? t('talkNeedsModel') : (t('talk') + (voice.active ? ' — ' + t('stopTalk') : '')),
+              disabled: !voice.active && (!!busy || !voiceReady),
+              title: !voiceReady && !voice.active ? t('talkNeedsModel') : (voice.active ? t('stopTalk') : t('talk')),
+              'aria-label': !voiceReady && !voice.active ? t('talkNeedsModel') : (t('talk') + (voice.active ? ' — ' + t('stopTalk') : '')),
               'aria-pressed': voice.active ? 'true' : 'false',
               onClick: () => { if (voice.active) stopConversation(); else startConversation(); },
             },
             voice.active ? h(StopIcon, { size: 15 }) : h(MicIcon, { size: 17 }),
-            h('span', null, (!allLoaded && !voice.active) ? t('talkNeedsModel') : t('talk'))),
+            h('span', null, (!voiceReady && !voice.active) ? t('talkNeedsModel') : t('talk'))),
             h('label', { className: 'dvo-check', title: t('speechToggleTitle') },
               h('input', {
                 type: 'checkbox',
@@ -2538,13 +3383,31 @@ window.__ModuleLoader__.load({
     }
 
     function apply(ctx) {
+      const workspaceService = (() => { try { return ctx.uiWorkspace || ctx.get('uiWorkspace'); } catch { return null; } })();
       ctx.effect(() => ctx.locale.register(NS, { ru: DICT_RU, en: DICT_EN }), 'dsh-voice-operator: dictionaries');
       ctx.effect(() => installStyles(), 'dsh-voice-operator: styles');
+      ctx.effect(() => installCompactPerformanceLabels(), 'dsh-voice-operator: compact performance labels');
+      ctx.effect(() => {
+        const markOwnerNavigation = (event) => {
+          try {
+            const target = event && event.target;
+            if (target && typeof target.closest === 'function' && (target.closest('[data-dsh-voice-operator-hud]') || target.closest('.dvo-root'))) return;
+            lastFocusUserInputAt = Date.now();
+          } catch { /* input tracking is advisory */ }
+        };
+        document.addEventListener('pointerdown', markOwnerNavigation, true);
+        document.addEventListener('keydown', markOwnerNavigation, true);
+        return () => {
+          document.removeEventListener('pointerdown', markOwnerNavigation, true);
+          document.removeEventListener('keydown', markOwnerNavigation, true);
+          focusLeaseState.lastCleanupAt = Date.now();
+        };
+      }, 'dsh-voice-operator: autofocus owner-navigation guard');
       return ctx.remote.$mount(VOICE_REMOTE).then(() => {
         ctx.inject(['remote.voiceOperator', 'slots'], (scope) => {
           const api = createApi(scope.remote.voiceOperator);
           const t = scope.locale.bind(NS);
-
+          focusTrace = (event, data) => clientTrace(api, ownerSessionId(), event, data);
           scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({
             name: 'sidebar.right.pane.tab',
             key: TAB_ID,
@@ -2565,6 +3428,33 @@ window.__ModuleLoader__.load({
               },
             }),
           }, ComposerDock));
+
+          scope.slots.inject('shell.overlay', () => scope.slots.register({
+            name: 'shell.overlay',
+            id: '@local/dsh-voice-operator/hud',
+            order: 40,
+            locale: NS,
+            inject: () => ({ api }),
+          }, OperatorHud));
+
+          scope.slots.inject('conversation.session.header.utilities', () => scope.slots.register({
+            name: 'conversation.session.header.utilities',
+            id: '@local/dsh-voice-operator/header-hud-toggle',
+            order: 80,
+            locale: NS,
+          }, HudHeaderButton));
+
+          scope.slots.inject('sidebar.session.row.leading', () => scope.slots.register({
+            name: 'sidebar.session.row.leading',
+            id: '@local/dsh-voice-operator/typing',
+            locale: NS,
+          }, SessionTypingLeading));
+
+          scope.slots.inject('sidebar.session.row.trailing', () => scope.slots.register({
+            name: 'sidebar.session.row.trailing',
+            id: '@local/dsh-voice-operator/row-status',
+            locale: NS,
+          }, SessionRowStatus));
 
           scope.inject(['sidebarRightTabs'], (sidebarScope) => {
             sidebarScope.effect(() => sidebarScope.sidebarRightTabs.register({
@@ -2609,6 +3499,10 @@ window.__ModuleLoader__.load({
           });
           const visibleActiveSession = () => {
             try {
+              // Авторитетный выбор DSH: uiWorkspace.replaceMain() синхронно
+              // обновляет selection и mainReference при каждом переходе.
+              const selected = String(workspaceService?.selection?.getSnapshot?.()?.sessionId || workspaceService?.mainReference?.sessionId || '').trim();
+              if (selected) return selected;
               // The main conversation carries the authoritative session id even
               // when the operator panel is closed or lives in another session.
               const convs = [...document.querySelectorAll('[data-conversation-session]')];
@@ -2624,6 +3518,7 @@ window.__ModuleLoader__.load({
               return '';
             }
           };
+          activeSessionResolver = visibleActiveSession;
           const safeService = (name) => {
             try { return scope.get(name); } catch { return undefined; }
           };
@@ -2655,6 +3550,93 @@ window.__ModuleLoader__.load({
               if (sidebar && typeof sidebar.openTab === 'function') sidebar.openTab(TAB_KIND);
             }
             return opened;
+          };
+          hudOpenSession = (sessionId) => { bumpFocusLease('hud-open-session'); return openSessionAction({ sessionId }); };
+          // Подтверждение автооткрытия только по фактически видимой сессии:
+          // DSH после старта может восстановить прежнюю вкладку поверх первого вызова.
+          const FOCUS_LEASE_MS = 180000;
+          const startFocusLease = (target, leaseToken) => {
+            const startedAt = Date.now();
+            let corrections = 0;
+            const traceLease = (event, extra = {}) => {
+              try { if (typeof focusTrace === 'function') focusTrace(event, { target, at: Date.now(), corrections, ...extra }); } catch { /* diagnostics */ }
+            };
+            traceLease('autofocus-lease-start', { durationMs: FOCUS_LEASE_MS });
+            void (async () => {
+              while (leaseToken === focusLeaseToken && Date.now() - startedAt < FOCUS_LEASE_MS) {
+                const current = visibleActiveSession();
+                focusLeaseState.activeTarget = target;
+                focusLeaseState.corrections = corrections;
+                focusLeaseState.ticks += 1;
+                focusLeaseState.lastTickAt = Date.now();
+                focusLeaseState.lastSeen = current;
+                if (current !== target) {
+                  // Пользователь сам выбрал другую сессию — не перехватываем управление.
+                  if (Date.now() - lastFocusUserInputAt < 1500) {
+                    focusLeaseState.activeTarget = '';
+                    traceLease('autofocus-lease-released', { reason: 'user-navigation', current });
+                    return;
+                  }
+                  corrections += 1;
+                  focusLeaseState.corrections = corrections;
+                  traceLease('autofocus-lease-reassert', { current });
+                  try { await openSessionAction({ sessionId: target }); } catch (error) { traceLease('autofocus-lease-open-error', { error: String(error?.message || error) }); }
+                  if (leaseToken !== focusLeaseToken) return;
+                  await new Promise((resolveWait) => setTimeout(resolveWait, 250));
+                  continue;
+                }
+                await new Promise((resolveWait) => setTimeout(resolveWait, 300));
+              }
+              if (leaseToken === focusLeaseToken) {
+                focusLeaseState.activeTarget = '';
+                traceLease('autofocus-lease-finished', { reason: 'duration' });
+              }
+            })();
+          };
+          hudFocusSession = async (sessionId) => {
+            const target = String(sessionId || '').trim();
+            if (!target) return false;
+            bumpFocusLease('new-request');
+            const leaseToken = focusLeaseToken;
+            let stable = 0;
+            let lastOpenAt = 0;
+            let openCalls = 0;
+            const report = (event, extra = {}) => {
+              const details = { at: Date.now(), target, visible: visibleActiveSession(), selected: String(workspaceService?.selection?.getSnapshot?.()?.sessionId || ''), nativeView: latestAutofocusView?.nativeView || '', stable, openCalls, ...extra };
+              latestAutofocusView = { ...latestAutofocusView, ...details, lastStage: event, lastAttempt: details.attempt ?? latestAutofocusView?.lastAttempt ?? null, lastStable: stable, lastCurrent: details.visible };
+              try { if (typeof focusTrace === 'function') focusTrace(event, details); } catch { /* diagnostics */ }
+            };
+            report('autofocus-start');
+            for (let attempt = 0; attempt < 32; attempt += 1) {
+              if (leaseToken !== focusLeaseToken) {
+                report('autofocus-superseded');
+                return false;
+              }
+              const current = visibleActiveSession();
+              if (current === target) {
+                stable += 1;
+                report('autofocus-stable-tick', { attempt, current });
+                if (stable >= 3) {
+                  report('autofocus-confirmed');
+                  startFocusLease(target, leaseToken);
+                  return true;
+                }
+              } else {
+                stable = 0;
+                if (Date.now() - lastOpenAt >= 900) {
+                  lastOpenAt = Date.now();
+                  openCalls += 1;
+                  report('autofocus-open-call', { attempt, current });
+                  try { await openSessionAction({ sessionId: target }); } catch (error) { report('autofocus-open-error', { attempt, error: String(error?.message || error) }); }
+                  report('autofocus-open-returned', { attempt, current: visibleActiveSession() });
+                }
+                report('autofocus-wait-tick', { attempt, current });
+              }
+              await new Promise((resolveWait) => setTimeout(resolveWait, 250));
+            }
+            const finalVisible = visibleActiveSession() === target;
+            report('autofocus-timeout', { finalVisible });
+            return finalVisible;
           };
           const openFileAction = async (params) => {
             const rawPath = String(params && (params.path || params.file) ? (params.path || params.file) : '').trim().replace(/\\/g, '/').replace(/^(?:\.\/)+/, '');
@@ -2802,6 +3784,7 @@ window.__ModuleLoader__.load({
                     const sidebar = safeService('sidebarRight');
                     if (sidebar && typeof sidebar.openTab === 'function') sidebar.openTab(TAB_KIND);
                   } else if (action.action === 'open_session') {
+                    bumpFocusLease('operator-open-session');
                     let params = {};
                     try { params = JSON.parse(action.params || '{}'); } catch { params = {}; }
                     await openSessionAction(params);
@@ -2813,6 +3796,14 @@ window.__ModuleLoader__.load({
                     const sidebar = safeService('sidebarRight');
                     if (sidebar && typeof sidebar.openTab === 'function') sidebar.openTab(TAB_KIND);
                     try { window.dispatchEvent(new CustomEvent('dvo:show-brief-details')); } catch { /* ignore */ }
+                  } else if (action.action === 'collapse_operator_hud') {
+                    hudMode.set('compact');
+                  } else if (action.action === 'expand_operator_hud') {
+                    hudMode.set('expanded');
+                  } else if (action.action === 'hide_operator_hud') {
+                    hudMode.set('hidden');
+                  } else if (action.action === 'show_operator_hud') {
+                    hudMode.set('expanded');
                   }
                 } catch { /* action failure must not block polling */ }
                 try { await api.ackUiAction(action.id); } catch { /* ignore */ }
@@ -2823,11 +3814,63 @@ window.__ModuleLoader__.load({
               pollBusy = false;
             }
           };
+          // Правая панель DSH по умолчанию хранит expanded отдельно для каждой
+          // сессии. Держим глобальное намерение пользователя: открыта ли она
+          // и какая вкладка была активна. При смене сессии восстанавливаем его,
+          // даём DSH короткое окно на переключение layout, затем снова следим
+          // за ручным открытием/закрытием.
+          const RIGHT_PANEL_PREF = 'dsh-voice-operator.rightPanelGlobal';
+          let panelPref = null;
+          try { const raw = localStorage.getItem(RIGHT_PANEL_PREF); if (raw) panelPref = JSON.parse(raw); } catch { panelPref = null; }
+          if (!panelPref || typeof panelPref !== 'object') panelPref = null;
+          let panelSessionSeen = '';
+          let panelTransitionUntil = 0;
+          const savePanelPref = () => { try { localStorage.setItem(RIGHT_PANEL_PREF, JSON.stringify(panelPref || { open: false, kind: '' })); } catch { /* optional */ } };
+          const syncGlobalRightPanel = () => {
+            const sidebar = safeService('sidebarRight');
+            if (!sidebar || typeof sidebar.isExpanded !== 'function') return;
+            const sid = visibleActiveSession() || '';
+            const isOpen = !!sidebar.isExpanded();
+            let active = null;
+            try { if (typeof sidebar.active === 'function') active = sidebar.active(); } catch { active = null; }
+            const kind = active && active.kind ? String(active.kind) : '';
+            const now = Date.now();
+            if (sid !== panelSessionSeen) {
+              panelSessionSeen = sid;
+              panelTransitionUntil = now + 1800;
+              if (isOpen && kind && (!panelPref || panelPref.open)) panelPref = { open: true, kind };
+              else if (!panelPref) { panelPref = { open: isOpen, kind }; savePanelPref(); }
+            }
+            if (now < panelTransitionUntil) {
+              if (panelPref && panelPref.open) {
+                if (isOpen && kind) panelPref.kind = kind;
+                if (!isOpen) {
+                  try { sidebar.openTab(panelPref.kind || TAB_KIND); } catch { /* layout may still be switching */ }
+                }
+              } else if (panelPref && !panelPref.open && isOpen) {
+                try { if (typeof sidebar.toggleExpanded === 'function') sidebar.toggleExpanded(); } catch { /* ignore */ }
+              }
+              return;
+            }
+            if (isOpen) {
+              const nextKind = kind || (panelPref && panelPref.kind) || TAB_KIND;
+              if (!panelPref || !panelPref.open || panelPref.kind !== nextKind) {
+                panelPref = { open: true, kind: nextKind };
+                savePanelPref();
+              }
+            } else if (panelPref && panelPref.open) {
+              panelPref = { open: false, kind: panelPref.kind || TAB_KIND };
+              savePanelPref();
+            }
+          };
+          syncGlobalRightPanel();
+          const panelTimer = setInterval(syncGlobalRightPanel, 250);
           const timer = setInterval(poll, 300);
           scope.effect(() => () => {
             speechDisposed = true;
             pendingSpeechQueue.length = 0;
             clearInterval(timer);
+            clearInterval(panelTimer);
             document.removeEventListener('visibilitychange', onVisibilityChange);
             window.removeEventListener('pagehide', onPageHide);
             window.removeEventListener('beforeunload', onPageHide);

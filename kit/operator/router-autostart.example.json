@@ -1,0 +1,9 @@
+{
+  "_comment": "Рабочая конфигурация использует роутер, скопированный в проект. Роутер сам поднимает llama-server по требованию.",
+  "router": {
+    "command": "C:\\Python314\\python.exe",
+    "args": ["D:\\github\\ai_tech\\kit\\operator\\tools\\local-router\\start-router.py"],
+    "cwd": "D:\\github\\ai_tech\\kit\\operator\\tools\\local-router",
+    "readyTimeoutMs": 90000
+  }
+}

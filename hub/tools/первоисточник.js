@@ -185,7 +185,16 @@ function собратьUrlsИзФайла(путь) {
         : Array.isArray(данные.links) ? данные.links
           : Array.isArray(данные.urls) ? данные.urls
             : Array.isArray(данные.источники) ? данные.источники : null;
-      if (список) for (const элемент of список) разобратьЭлементОчереди(итог, множество, элемент);
+      if (список) {
+        // Разбор ответа хранит решение по каждой ссылке. В выкачку идут только
+        // явно выбранные; reserve/rejected и пустое решение не скачиваются.
+        const естьРешение = список.some((элемент) => элемент && typeof элемент === 'object'
+          && Object.prototype.hasOwnProperty.call(элемент, 'decision'));
+        const кВыкачке = естьРешение
+          ? список.filter((элемент) => элемент && элемент.decision === 'selected')
+          : список;
+        for (const элемент of кВыкачке) разобратьЭлементОчереди(итог, множество, элемент);
+      }
       else разобратьЭлементОчереди(итог, множество, данные);
     }
     return итог;
@@ -202,6 +211,10 @@ function напечататьСтраницу(url, арг) {
   const выход = path.join(временная, 'page.pdf');
   try {
     const параметры = [СКРИПТ_ПЕЧАТИ, url, `--папка=${временная}`, `--выход=${выход}`];
+    // Заголовок берём из живого DOM (OG/Twitter/H1/document.title), а не из
+    // метаданных PDF: так страницы ошибок и заглушки отсеиваются до архива.
+    const лимитСтраницы = Math.min(60000, Math.max(15000, Number(арг.таймаутПечати) || 60000));
+    параметры.push('--проверить-заголовок', `--таймаут=${лимитСтраницы}`);
     if (арг.окно) параметры.push('--окно');
     if (арг.а4) параметры.push('--а4');
     if (арг.безКолонтитулов) параметры.push('--без-колонтитулов');
@@ -226,10 +239,17 @@ function напечататьСтраницу(url, арг) {
     const метаФайл = `${выход}.json`;
     const мета = fs.existsSync(метаФайл) ? JSON.parse(fs.readFileSync(метаФайл, 'utf8')) : {};
     const буфер = fs.readFileSync(выход);
+    if (!String(мета.title || '').trim()) {
+      const ошибка = new Error('не получен заголовок страницы; успешность выкачки не подтверждена');
+      ошибка.код = 'failed';
+      throw ошибка;
+    }
     return {
       буфер,
       finalUrl: мета.finalUrl || url,
       title: мета.title || null,
+      titleSource: мета.titleSource || null,
+      titleCandidates: мета.titleCandidates || null,
       meta: мета,
     };
   } finally {
@@ -269,6 +289,8 @@ async function выполнитьЗадачу(url, вид, арг) {
     url,
     finalUrl: печать.finalUrl,
     title: арг.заголовок || печать.title,
+    titleSource: печать.titleSource || null,
+    titleCandidates: печать.titleCandidates || null,
     kind: 'page-pdf',
     проект: арг.проект,
     источник: арг.источник,

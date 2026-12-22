@@ -102,6 +102,9 @@ function строкиИндекса(файл) {
     const { корень, архив } = новыйКорень();
     try {
       const pdf = создатьPdf('Primary source text for deduplication and projection test. This line is long enough to pass the threshold.');
+      const сЛожнымСчётчиком = Buffer.concat([pdf, Buffer.from('\n/Count 12\n', 'latin1')]);
+      проверка('число страниц: /Count не подменяет листья Page',
+        п.числоPdfСтраниц(сЛожнымСчётчиком) === 1, String(п.числоPdfСтраниц(сЛожнымСчётчиком)));
       const первый = п.сохранитьPdf({
         буфер: pdf,
         url: 'https://example.org/source/one',
@@ -301,6 +304,19 @@ function строкиИндекса(файл) {
       const md = path.join(временная, 'links.md');
       fs.writeFileSync(md, 'Смотри [1](https://example.org/doc.pdf) и https://example.org/doc.pdf, а также http://no.example.\n', 'utf8');
       проверка('Markdown: ссылки извлечены и дедуплицированы', JSON.stringify(инструмент.собратьUrlsИзФайла(md)) === JSON.stringify(['https://example.org/doc.pdf']));
+      const разбор = path.join(временная, 'разбор-ответа.json');
+      fs.writeFileSync(разбор, JSON.stringify({
+        claims: [{ id: 'C-01', quote: 'проверяемое утверждение' }],
+        links: [
+          { url: 'https://example.org/selected', decision: 'selected', claimIds: ['C-01'] },
+          { url: 'https://example.org/reserve', decision: 'reserve', claimIds: ['C-01'] },
+          { url: 'https://example.org/rejected', decision: 'rejected' },
+          { url: 'https://example.org/unfilled', decision: '' },
+        ],
+      }), 'utf8');
+      const изРазбора = инструмент.собратьUrlsИзФайла(разбор);
+      проверка('JSON разбора: качаются только selected, reserve/rejected/пустые — нет',
+        JSON.stringify(изРазбора) === JSON.stringify(['https://example.org/selected']), изРазбора.join(', '));
       проверка('папка: берётся источники.jsonl', JSON.stringify(инструмент.собратьUrlsИзФайла(временная)) === JSON.stringify([
         'https://example.org/one', 'https://example.org/two.pdf', 'https://example.org/three',
       ]));

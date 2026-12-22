@@ -15,6 +15,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# Сигнал допустим, только если он указывает на возможную проблему в работе.
+# Изменения репозитория и достаточный объём сессий — контекст и условие для
+# анализа, а не повод запускать LLM. Кэш браузерного профиля — не мусор.
+ANALYSIS_SIGNALS = {"high_tool_error_rate", "many_retries"}
+DATA_QUALITY_SIGNALS = {"summary_parse_errors", "many_unknown_processes"}
+HYGIENE_SIGNALS = {"temporary_files"}
+CONTEXT_SIGNALS = {"recent_repo_changes", "enough_real_sessions"}
+RUNTIME_CACHE_PARTS = {".git", "node_modules", ".hub-profile", ".cache", "__pycache__"}
+
 
 def iso_now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat()
@@ -58,13 +67,26 @@ def scan(metrics_dir: Path, now: dt.datetime, days: int, changed_files: list[str
     temp_files = []
     for pattern in ("*.tmp", "*.part", "*.bak"):
         temp_files.extend(metrics_dir.parent.rglob(pattern))
-    temp_files = sorted({p.relative_to(ROOT).as_posix() for p in temp_files if p.is_file()})
+    temp_files = sorted({
+        rel
+        for p in temp_files
+        if p.is_file()
+        for rel in [p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else p.as_posix()]
+        if not any(part in RUNTIME_CACHE_PARTS for part in Path(rel).parts)
+    })
     if temp_files:
         signals.append("temporary_files")
     if changed_files:
         signals.append("recent_repo_changes")
     if sessions_week >= 5:
         signals.append("enough_real_sessions")
+    review_reasons = [s for s in signals if s in ANALYSIS_SIGNALS]
+    signal_groups = {
+        "analysis": review_reasons,
+        "data_quality": [s for s in signals if s in DATA_QUALITY_SIGNALS],
+        "hygiene": [s for s in signals if s in HYGIENE_SIGNALS],
+        "context": [s for s in signals if s in CONTEXT_SIGNALS],
+    }
     return {
         "schema": "ai-tech-weekly-signal-1",
         "generatedAt": now.astimezone(dt.timezone.utc).isoformat(),
@@ -72,7 +94,9 @@ def scan(metrics_dir: Path, now: dt.datetime, days: int, changed_files: list[str
         "window_days": days,
         "summary_generated_at": summary.get("generatedAt"),
         "signals": signals,
-        "needs_llm_review": bool(signals),
+        "review_reasons": review_reasons,
+        "signal_groups": signal_groups,
+        "needs_llm_review": bool(review_reasons),
         "sessions_week": sessions_week,
         "unknown_processes": unknown,
         "changed_files_count": len(changed_files),
@@ -114,6 +138,39 @@ def self_test() -> int:
         if "recent_repo_changes" not in noisy["signals"]:
             print("FAIL: changed files signal missing")
             return 1
+        if noisy["needs_llm_review"]:
+            print("FAIL: repo changes are context, not an analysis trigger")
+            return 1
+        cache = Path(tmp) / ".hub-profile"
+        cache.mkdir()
+        (cache / "browser.tmp").write_text("cache", encoding="utf-8")
+        if "temporary_files" in scan(metrics, now, 7, [])["signals"]:
+            print("FAIL: browser profile cache must not trigger temporary_files")
+            return 1
+        work_tmp = Path(tmp) / "unfinished.tmp"
+        work_tmp.write_text("work in progress", encoding="utf-8")
+        if "temporary_files" not in scan(metrics, now, 7, [])["signals"]:
+            print("FAIL: real temporary file was not detected")
+            return 1
+        work_tmp.unlink()
+        (metrics / "summary.json").write_text(json.dumps({
+            "generatedAt": now.isoformat(), "parseErrors": 0,
+            "perSession": [{"createdAt": int(now.timestamp() * 1000), "spanMs": 1000,
+                            "process": "other", "steps": 100, "toolErrors": 20, "retries": 0}],
+        }), encoding="utf-8")
+        hot = scan(metrics, now, 7, [])
+        if "high_tool_error_rate" not in hot["signals"] or not hot["needs_llm_review"]:
+            print("FAIL: high tool error rate must remain an analysis trigger")
+            return 1
+        (metrics / "summary.json").write_text(json.dumps({
+            "generatedAt": now.isoformat(), "parseErrors": 0,
+            "perSession": [{"createdAt": int(now.timestamp() * 1000), "spanMs": 1000,
+                            "process": "other", "steps": 100, "toolErrors": 0, "retries": 10}],
+        }), encoding="utf-8")
+        retry_heavy = scan(metrics, now, 7, [])
+        if "many_retries" not in retry_heavy["signals"] or not retry_heavy["needs_llm_review"]:
+            print("FAIL: many retries must remain an analysis trigger")
+            return 1
     print("weekly_monitor self-test OK")
     return 0
 
@@ -134,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if not snapshot["needs_llm_review"]:
-        print("weekly_monitor: no-op — сигналов нет, LLM-разбор не нужен")
+        print("weekly_monitor: no-op — кандидатов на анализ нет, LLM-разбор не нужен")
     else:
         print("weekly_monitor: сигналы — " + ", ".join(snapshot["signals"]))
     print("snapshot: " + str(out))

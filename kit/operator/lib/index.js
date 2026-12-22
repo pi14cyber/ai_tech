@@ -36,6 +36,7 @@ import {
   guardDenialForTier,
   isCancelPhrase,
   isDetailedSpeechKind,
+  isRedundantSpeechEcho,
   isExplicitConfirmation,
   isOperatorAgent,
   isRepeatPhrase,
@@ -58,7 +59,10 @@ import {
   validateControl,
   validateResult,
 } from './core.js';
-import { ensureGigaamServer, synthesizeSpeech, transcribeAudio, stopGigaamServer } from './engines.js';
+import { checkGigaamHealth, ensureGigaamServer, synthesizeSpeech, transcribeAudio, stopGigaamServer } from './engines.js';
+import { contextUsage as buildContextUsage, describeToolActivity, findSessionOverlaps, formatQuotaReset, isWithinRecentHours, sessionFreshnessAt, sharedWritePaths, shortQuota, sortSessionsByFreshness, writtenPathsForCall } from './insights.js';
+import { applyCompactionEvent, compactionPresence, serializeCompactions } from './compaction.js';
+import { restartPresence } from './restart-progress.js';
 
 export const name = 'voice-operator';
 export const inject = ['tools', 'agents', 'sessionController', 'approval', 'userQuestions'];
@@ -283,6 +287,7 @@ async function parseOperatorSseResponse(response, onReplySentence, onReplyPartia
   let content = '';
   let reasoningChars = 0;
   let finishReason = '';
+  let usage = null;
   const toolMap = new Map();
   const textStates = {
     reply: { raw: '', consumed: 0 },
@@ -370,6 +375,7 @@ async function parseOperatorSseResponse(response, onReplySentence, onReplyPartia
     if (!data || data === '[DONE]') return;
     try {
       const parsed = JSON.parse(data);
+      if (parsed?.usage && typeof parsed.usage === 'object') usage = parsed.usage;
       const choice = parsed?.choices?.[0];
       if (choice?.finish_reason) finishReason = String(choice.finish_reason);
       if (typeof choice?.delta?.reasoning_content === 'string') reasoningChars += choice.delta.reasoning_content.length;
@@ -397,7 +403,7 @@ async function parseOperatorSseResponse(response, onReplySentence, onReplyPartia
   }
   const toolCalls = [...toolMap.entries()].sort((a, b) => a[0] - b[0]).map(([, entry]) => entry)
     .filter((entry) => entry.function.name || entry.function.arguments);
-  return { content, tool_calls: toolCalls, reasoningChars, finishReason, streamKind: progressKind };
+  return { content, tool_calls: toolCalls, reasoningChars, finishReason, streamKind: progressKind, usage };
 }
 
 function extractMessageText(message) {
@@ -436,6 +442,8 @@ class VoiceConductor {
     this.activeOperatorTurns = 0;
     this.pendingExecutorResults = [];
     this.operatorQueueRun = null;
+    this.operatorQueueRuns = new Map();
+    this.operatorQueueCheckTimers = new Map();
     this.operatorQueueCheckTimer = null;
     this.executorTurnAssistantText = '';
     this.pendingQueueRemoval = null;
@@ -860,17 +868,27 @@ class VoiceConductor {
     this.touch();
   }
 
-  markUnreadResult(_summary, _stateName) {
-    // The operator is global and always active in the open panel; results are
-    // spoken once in the shared queue instead of re-announced per session.
-    this.state.unreadResult = null;
+  markUnreadResult(summary, stateName) {
+    const text = String(summary || '').trim();
+    if (!text) { this.state.unreadResult = null; return; }
+    const sid = String(this.state.executorSessionId || this.currentSessionId() || '').trim();
+    if (sid && this.host && typeof this.host.markSessionResult === 'function') {
+      this.host.markSessionResult(sid, text, stateName);
+      this.state.unreadResult = null;
+    } else {
+      this.state.unreadResult = { summary: text, state: stateName, at: nowIso(), read: false };
+    }
   }
 
   ackResultNotice() {
-    const notice = this.state.unreadResult;
+    const sid = String(this.state.executorSessionId || this.currentSessionId() || '').trim();
+    let notice = this.state.unreadResult;
+    if (sid && this.host && typeof this.host.consumeSessionResult === 'function') {
+      notice = this.host.consumeSessionResult(sid) || notice;
+      this.state.unreadResult = null;
+    }
     if (!notice) return this.snapshot();
     this.state.unreadResult = null;
-    this.operatorSay(`В этой сессии есть результат: ${notice.summary}`, { speak: true });
     this.touch(true);
     return this.snapshot();
   }
@@ -919,6 +937,7 @@ class VoiceConductor {
         running: !!(raw?.running || info.running),
         updatedAt: Number(raw?.updatedAt || 0),
         state,
+        unreadResult: this.host && typeof this.host.getUnreadResult === 'function' ? this.host.getUnreadResult(sessionId) : null,
       });
     };
     for (const raw of rawItems) pushRow(raw);
@@ -930,6 +949,10 @@ class VoiceConductor {
 
   sessionStatusText(row) {
     const state = row?.state;
+    if (row?.unreadResult?.summary) return `есть непрочитанный результат: ${String(row.unreadResult.summary).slice(0, 90)}`;
+    // Живой признак DSH важнее прежнего результата оператора: пока агент
+    // действительно работает, строка не должна говорить «есть результат».
+    if (row?.running) return 'работает';
     if (state) {
       if (state.unreadResult?.summary) return `есть новый результат: ${String(state.unreadResult.summary).slice(0, 90)}`;
       if (state.state === 'awaiting_owner_confirm') return 'ждёт подтверждения брифа';
@@ -946,6 +969,7 @@ class VoiceConductor {
 
   sessionAttentionText(row) {
     const state = row?.state;
+    if (row?.unreadResult?.summary) return `Там есть новый результат: ${String(row.unreadResult.summary).slice(0, 240)}`;
     if (!state) return row?.running ? 'Там сейчас идёт работа.' : '';
     if (state.unreadResult?.summary) return `Там есть результат: ${String(state.unreadResult.summary).slice(0, 240)}`;
     if (state.state === 'done' && state.lastSummary) return `Там есть результат: ${String(state.lastSummary).slice(0, 240)}`;
@@ -1296,6 +1320,11 @@ class VoiceConductor {
       executorCandidates: this.executorCandidates(),
       catalog: plain.catalog || this.state.catalog,
       contextTokenOptions: CONTEXT_TOKEN_OPTIONS,
+      // Заполнение окна имеет смысл только для загруженной модели: после
+      // выгрузки HUD/панель показывают 0%, история разговора сохраняется.
+      contextUsage: this.lastOperatorModelLoaded === false
+        ? buildContextUsage(this.state.options?.contextTokens, 0)
+        : buildContextUsage(this.state.options?.contextTokens, this.lastModelUsage || this.state.lastModelUsage),
       policy: {
         defaultTier: this.config.policy.defaultTier,
         onlineProviders: this.config.policy.onlineProviders,
@@ -1698,6 +1727,17 @@ class VoiceConductor {
       `Состояние оператора: ${this.state.state}${this.state.researchActive ? '; идёт изучение через исполнителя' : ''}.`,
       `Оператор глобальный: видит и обслуживает все сессии и проекты DSH. После switch_session или create_session цель действий — выбранная или новая сессия; при необходимости укажи session_id в инструментах.`,
     ];
+    if (this.lastOwnerUtterance) parts.push(`Последняя реплика хозяина (сохраняй её как актуальное поручение, если она ещё не выполнена; служебное завершение другой задачи её не отменяет): «${String(this.lastOwnerUtterance).slice(0, 700)}».`);
+    if (this.state.lastCompletionNotice) {
+      const n = this.state.lastCompletionNotice;
+      parts.push(`Последнее завершение исполнителя — справочное событие${n.taskId ? ` по задаче ${n.taskId}` : ''}; не отменяет последнюю реплику хозяина и не означает, что выполнена новая задача: ${String(n.text || '').slice(0, 500)}`);
+    }
+    const pendingBridge = this.pendingBridgeCache;
+    if (pendingBridge && ((pendingBridge.approvals || []).length || (pendingBridge.questions || []).length)) {
+      const ap = (pendingBridge.approvals || []).map((item) => `${item.toolName || 'подтверждение'}${item.reason ? ` (${String(item.reason).slice(0, 180)})` : ''} [id ${item.id}]`).join('; ');
+      const qu = (pendingBridge.questions || []).map((item) => (item.questions || []).map((q) => `${q.question} [request ${item.id}]`).join('; ')).join(' | ');
+      parts.push(`Ожидают решения в DSH: подтверждения${ap ? `: ${ap}` : ' нет'}; вопросы${qu ? `: ${String(qu).slice(0, 700)}` : ' нет'}. Если хозяин велит разрешить, отклонить или ответить — используй dsh_resolve_approval или dsh_answer_question; без его решения не отвечай сам.`);
+    }
     if (this.state.taskId) parts.push(`Текущая задача: ${this.state.taskId}.`);
     if (this.state.state === 'awaiting_owner_confirm' && this.state.draft) {
       parts.push(`Ожидает подтверждения бриф ${this.state.draft.id}, hash=${this.state.draft.hash}: ${String(this.state.draft.ownerRequest || '').slice(0, 700)}`);
@@ -1925,6 +1965,16 @@ class VoiceConductor {
       fn('reply', 'Ответить хозяину голосом: текст реплики, ответа или доклада; длину выбирай по сути вопроса.', {
         text: { type: 'string', description: 'Текст ответа для озвучивания.' },
       }, ['text']),
+      fn('operator_hud', 'Управлять верхним HUD оператора: action=collapse (свернуть в компактную плашку), expand (развернуть), hide (скрыть по просьбе хозяина), show (показать снова). Обычное сворачивание — безопасное действие без подтверждения.', {
+        action: { type: 'string', enum: ['collapse', 'expand', 'hide', 'show'], description: 'collapse, expand, hide или show.' },
+      }, ['action']),
+      fn('request_dsh_restart', 'Запросить перезапуск DSH через внешний супервизор. Сам DSH не закрывается: заявка попадёт в очередь и сработает после бездействия. Используй по прямой просьбе хозяина перезапустить DSH.', {
+        reason: { type: 'string', description: 'Короткая причина перезапуска (необязательно).' },
+        session_id: { type: 'string', description: 'Сессия, которую нужно проверить после перезапуска (необязательно).' },
+      }),
+      fn('edit_brief', 'Быстро дополнить или исправить уже предложенный бриф по замечанию хозяина без отмены задачи. Сохраняет тот же черновик, нумерует новую версию и снова просит подтверждение.', {
+        feedback: { type: 'string', description: 'Дословное замечание или уточнение хозяина к брифу.' },
+      }, ['feedback']),
       fn('list_sessions', 'Показать видимые сессии DSH с проектом, активностью и статусом оператора.', {
         limit: { type: 'number', description: 'Сколько сессий вернуть (необязательно).' },
       }),
@@ -1976,6 +2026,17 @@ class VoiceConductor {
         selected: { type: 'array', items: { type: 'string' }, description: 'Выбранные варианты ответа (если есть).' },
         custom: { type: 'string', description: 'Свободный текстовый ответ.' },
       }),
+      fn('dsh_pending_requests', 'Показать ожидающие запросы подтверждения и вопросы в DSH (те же, что видны в интерфейсе DSH и Telegram). Вернуть id, сессию, инструмент, причину и варианты ответа.'),
+      fn('dsh_resolve_approval', 'Голосом разрешить или отклонить ожидающий запрос подтверждения DSH. Решение действует так же, как кнопка в интерфейсе DSH или Telegram; кто ответил первым, тот и решает.', {
+        request_id: { type: 'string', description: 'id подтверждения из dsh_pending_requests.' },
+        decision: { type: 'string', enum: ['allowed-once', 'rejected', 'cancelled'], description: 'allowed-once — разрешить, rejected — отклонить, cancelled — отменить запрос.' },
+      }, ['request_id', 'decision']),
+      fn('dsh_answer_question', 'Ответить голосом на ожидающий вопрос DSH. Ответ уходит тем же путём, что из интерфейса DSH или Telegram.', {
+        request_id: { type: 'string', description: 'id вопроса из dsh_pending_requests.' },
+        selected: { type: 'array', items: { type: 'string' }, description: 'Точные названия выбранных вариантов.' },
+        custom: { type: 'string', description: 'Свободный текстовый ответ, если варианты не подходят.' },
+        question_id: { type: 'string', description: 'id конкретного вопроса из списка (необязательно, если вопрос один).' },
+      }, ['request_id']),
       fn('dsh_state', 'Получить полный живой снимок DSH: текущая сессия и UI, исполнитель, его модель/статус, все сессии, задача, изучение, approvals/questions, модели роутера, настройки оператора.', {
         include_feed: { type: 'number', description: 'Сколько последних живых событий исполнителя включить (по умолчанию 30).' },
       }),
@@ -2083,11 +2144,14 @@ class VoiceConductor {
       let reasoningChars = 0;
       let finishReason = '';
       let streamKind = '';
+      let usage = null;
+      const estimatedPromptTokens = Math.max(1, Math.ceil(JSON.stringify(messages || []).length / 4));
       if (contentType.includes('text/event-stream') && response.body) {
         const parsed = await parseOperatorSseResponse(response, options.onReplySentence, options.onReplyPartial);
         reasoningChars = Number(parsed.reasoningChars) || 0;
         finishReason = String(parsed.finishReason || '');
         streamKind = String(parsed.streamKind || '');
+        usage = parsed.usage || null;
         message = {
           role: 'assistant',
           content: String(parsed.content || ''),
@@ -2095,6 +2159,7 @@ class VoiceConductor {
         };
       } else {
         const body = await response.json();
+        usage = body?.usage && typeof body.usage === 'object' ? body.usage : null;
         const raw = body?.choices?.[0]?.message || {};
         reasoningChars = typeof raw.reasoning_content === 'string' ? raw.reasoning_content.length : 0;
         finishReason = String(body?.choices?.[0]?.finish_reason || '');
@@ -2112,6 +2177,15 @@ class VoiceConductor {
         reasoningChars,
         finishReason,
       });
+      this.lastModelUsage = {
+        model,
+        at: new Date().toISOString(),
+        promptTokens: Math.max(0, Number(usage?.prompt_tokens ?? usage?.input_tokens) || estimatedPromptTokens),
+        completionTokens: Math.max(0, Number(usage?.completion_tokens ?? usage?.output_tokens) || 0),
+        actual: !!(usage && Number.isFinite(Number(usage.prompt_tokens ?? usage.input_tokens))),
+      };
+      this.state.lastModelUsage = this.lastModelUsage;
+      this.persistNow();
       return { ok: true, model, message, streamKind };
     } catch (error) {
       trace('host', 'model-call-error', { scope, ms: Date.now() - startedAt, aborted: !!(options.signal && options.signal.aborted), error: error instanceof Error ? error.message : String(error) });
@@ -2119,7 +2193,7 @@ class VoiceConductor {
     }
   }
 
-  async warmOperatorModel(modelName) {
+  async warmOperatorModel(modelName, cancelSignal = null) {
     const name = String(modelName || this.state.options.operatorModel || this.config.operator?.model || '').trim();
     if (!name) return { ok: false, error: 'не задана модель оператора' };
     const baseUrlRaw = this.config.operator?.baseUrl;
@@ -2135,10 +2209,11 @@ class VoiceConductor {
       trace('host', 'model-warmup-start', { model: name });
       let response = null;
       for (let attempt = 0; attempt < 2; attempt += 1) {
+        const warmTimeout = AbortSignal.timeout(Math.max(30000, Number(this.config.operator?.loadTimeoutMs) || 180000));
         response = await fetch(`${baseUrl}/chat/completions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local' },
-          signal: AbortSignal.timeout(Math.max(30000, Number(this.config.operator?.loadTimeoutMs) || 180000)),
+          signal: cancelSignal ? AbortSignal.any([warmTimeout, cancelSignal]) : warmTimeout,
           body: JSON.stringify({
             model: name,
             messages,
@@ -2465,13 +2540,15 @@ class VoiceConductor {
   trackOperatorQueuedWork(sessionId, info = {}) {
     const sid = String(sessionId || '').trim();
     if (!sid) return;
-    if (!this.operatorQueueRun || this.operatorQueueRun.sessionId !== sid) {
-      this.operatorQueueRun = {
+    if (!this.operatorQueueRuns) this.operatorQueueRuns = new Map();
+    const existing = this.operatorQueueRuns.get(sid);
+    if (!existing) {
+      this.operatorQueueRuns.set(sid, {
         id: `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
         sessionId: sid,
         startedAt: nowIso(),
         completions: [],
-      };
+      });
       trace('host', 'operator-queue-run-start', { scope: this.scopeLabel(), session: sid.replace(/^session-/, '').slice(0, 8), mode: String(info.mode || '') });
     } else {
       trace('host', 'operator-queue-run-extend', { scope: this.scopeLabel(), session: sid.replace(/^session-/, '').slice(0, 8), mode: String(info.mode || '') });
@@ -2479,21 +2556,25 @@ class VoiceConductor {
   }
 
   scheduleOperatorQueueCheck(sessionId = '', delayMs = 700) {
-    const run = this.operatorQueueRun;
+    const sid = String(sessionId || '').trim();
+    if (!sid || !this.operatorQueueRuns) return;
+    const run = this.operatorQueueRuns.get(sid);
     if (!run) return;
-    if (sessionId && run.sessionId !== String(sessionId)) return;
-    if (this.operatorQueueCheckTimer) clearTimeout(this.operatorQueueCheckTimer);
+    if (!this.operatorQueueCheckTimers) this.operatorQueueCheckTimers = new Map();
+    const previous = this.operatorQueueCheckTimers.get(sid);
+    if (previous) clearTimeout(previous);
     const runId = run.id;
-    this.operatorQueueCheckTimer = setTimeout(() => {
-      this.operatorQueueCheckTimer = null;
+    const timer = setTimeout(() => {
+      this.operatorQueueCheckTimers.delete(sid);
       void this.checkOperatorQueueDrain(runId);
     }, Math.max(150, Number(delayMs) || 700));
-    if (this.operatorQueueCheckTimer && typeof this.operatorQueueCheckTimer.unref === 'function') this.operatorQueueCheckTimer.unref();
+    this.operatorQueueCheckTimers.set(sid, timer);
+    if (timer && typeof timer.unref === 'function') timer.unref();
   }
 
   async checkOperatorQueueDrain(runId) {
-    const run = this.operatorQueueRun;
-    if (!run || (runId && run.id !== runId)) return;
+    const run = [...(this.operatorQueueRuns?.values() || [])].find((item) => item.id === runId);
+    if (!run) return;
     const sid = run.sessionId;
     let state = null;
     let stateError = '';
@@ -2527,9 +2608,9 @@ class VoiceConductor {
         return;
       }
     }
-    const current = this.operatorQueueRun;
+    const current = this.operatorQueueRuns.get(sid);
     if (!current || current.id !== run.id) return;
-    this.operatorQueueRun = null;
+    this.operatorQueueRuns.delete(sid);
     this.executorTurnAssistantText = '';
     const completions = run.completions.filter((item) => String(item?.text || '').trim());
     if (!completions.length) {
@@ -2967,6 +3048,17 @@ class VoiceConductor {
     }
   }
 
+  async dshPendingRequests() {
+    const bus = String(process.env.DSH_TELEGRAM_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
+    const response = await fetch(`${bus}/pending-requests`, { signal: AbortSignal.timeout(4000) });
+    if (!response.ok) throw new Error(`шина DSH вернула HTTP ${response.status}; перезапустите DSH, чтобы включить /pending-requests`);
+    const body = await response.json();
+    if (!body || body.ok !== true) throw new Error(body?.error || 'шина DSH не вернула список запросов');
+    const result = { approvals: Array.isArray(body.approvals) ? body.approvals : [], questions: Array.isArray(body.questions) ? body.questions : [] };
+    this.pendingBridgeCache = result;
+    return result;
+  }
+
   async executeOperatorTool(name, args = {}) {
     const toolName = String(name || '').trim();
     const input = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
@@ -2980,6 +3072,69 @@ class VoiceConductor {
         return this.readOperatorBaseArtifact(input);
       }
       if (toolName === 'dsh_state') return await this.dshStateTool(input);
+      if (toolName === 'dsh_pending_requests') {
+        try {
+          const pending = await this.dshPendingRequests();
+          return { ok: true, ...pending, note: pending.approvals.length + pending.questions.length ? 'Передай хозяину суть запроса и спроси решение; после его слов вызови dsh_resolve_approval или dsh_answer_question.' : 'Сейчас ожидающих подтверждений и вопросов DSH нет.' };
+        } catch (error) {
+          return { ok: false, error: error instanceof Error ? error.message : String(error) };
+        }
+      }
+      if (toolName === 'dsh_resolve_approval') {
+        const id = String(input.request_id || input.id || '').trim();
+        const decision = String(input.decision || '').trim();
+        if (!id) return { ok: false, error: 'Нужен request_id из dsh_pending_requests.' };
+        if (!['allowed-once', 'rejected', 'cancelled'].includes(decision)) return { ok: false, error: 'decision должен быть allowed-once, rejected или cancelled.' };
+        const bus = String(process.env.DSH_TELEGRAM_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
+        try {
+          const response = await fetch(`${bus}/approval`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(5000), body: JSON.stringify({ id, outcome: decision }) });
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok || !body.ok) return { ok: false, error: body.error || `HTTP ${response.status}` };
+          this.pendingBridgeCache = null;
+          this.logEvent('dsh_approval_resolved', { id, decision, via: 'operator' }, 'operator');
+          this.addOperatorAction('confirm', decision === 'allowed-once' ? 'Оператор разрешил запрос DSH' : decision === 'rejected' ? 'Оператор отклонил запрос DSH' : 'Оператор отменил запрос DSH');
+          this.touch(true);
+          return { ok: true, id, decision, message: decision === 'allowed-once' ? 'Разрешение передано в DSH.' : decision === 'rejected' ? 'Отказ передан в DSH.' : 'Отмена передана в DSH.' };
+        } catch (error) {
+          return { ok: false, error: `Не удалось передать решение в DSH: ${error instanceof Error ? error.message : String(error)}` };
+        }
+      }
+      if (toolName === 'dsh_answer_question') {
+        const id = String(input.request_id || input.id || '').trim();
+        if (!id) return { ok: false, error: 'Нужен request_id из dsh_pending_requests.' };
+        const bus = String(process.env.DSH_TELEGRAM_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
+        try {
+          const pending = await this.dshPendingRequests();
+          const request = pending.questions.find((item) => String(item.id) === id);
+          if (!request) return { ok: false, error: 'Вопрос уже закрыт или не найден. Вызови dsh_pending_requests ещё раз.' };
+          const questions = Array.isArray(request.questions) ? request.questions : [];
+          const target = questions.find((q) => String(q.id) === String(input.question_id || '')) || questions[0];
+          if (!target) return { ok: false, error: 'В запросе нет вопросов.' };
+          const rawSelected = Array.isArray(input.selected) ? input.selected : (input.selected ? [input.selected] : []);
+          const options = Array.isArray(target.options) ? target.options.map((option) => String(option.label || '')) : [];
+          const norm = (value) => String(value || '').trim().toLowerCase().replace(/ё/g, 'е');
+          const selected = [];
+          for (const raw of rawSelected) {
+            const wanted = norm(raw);
+            const matched = options.find((label) => norm(label) === wanted) || options.find((label) => wanted && norm(label).includes(wanted));
+            if (matched && !selected.includes(matched)) selected.push(matched);
+          }
+          const custom = String(input.custom || '').trim();
+          if (rawSelected.length && !selected.length) return { ok: false, error: `Такого варианта нет. Доступные варианты: ${options.join('; ') || '(нет)'}.` };
+          if (!selected.length && !custom) return { ok: false, error: `Нужно выбрать вариант (${options.join('; ') || 'нет вариантов'}) или дать свободный ответ custom.` };
+          const answers = questions.map((q) => q === target ? { id: String(q.id || 'answer'), selected, ...(custom ? { custom } : {}) } : { id: String(q.id || 'answer'), selected: [] });
+          const response = await fetch(`${bus}/question-answer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000), body: JSON.stringify({ id, answers }) });
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok || !body.ok) return { ok: false, error: body.error === 'unknown or expired question id' ? 'Вопрос уже закрыт или истёк.' : (body.error || `HTTP ${response.status}`) };
+          this.pendingBridgeCache = null;
+          this.logEvent('dsh_question_answered', { id, selected, hasCustom: !!custom, via: 'operator' }, 'operator');
+          this.addOperatorAction('confirm', 'Оператор ответил на вопрос DSH');
+          this.touch(true);
+          return { ok: true, id, answers };
+        } catch (error) {
+          return { ok: false, error: `Не удалось ответить в DSH: ${error instanceof Error ? error.message : String(error)}` };
+        }
+      }
       if (toolName === 'executor_feed') return await this.executorFeedTool(input);
       if (toolName === 'executor_prompt') return await this.executorPromptTool(input);
       if (toolName === 'executor_queue') return await this.executorQueueTool(input);
@@ -2990,6 +3145,70 @@ class VoiceConductor {
       if (toolName === 'list_files') return this.toolListFiles(input);
       if (toolName === 'search_files') return this.toolSearchFiles(input);
       if (toolName === 'write_file') return this.toolWriteFile(input);
+      if (toolName === 'operator_hud') {
+        const action = String(input.action || '').trim().toLowerCase();
+        const map = { collapse: 'collapse_operator_hud', expand: 'expand_operator_hud', hide: 'hide_operator_hud', show: 'show_operator_hud' };
+        if (!map[action]) return { ok: false, error: 'action должен быть collapse, expand, hide или show' };
+        this.voiceUiAction(map[action], JSON.stringify({ source: 'operator' }));
+        this.touch(true);
+        return { ok: true, action, applied: true };
+      }
+      if (toolName === 'request_dsh_restart') {
+        const dir = join(homedir(), '.dsh', 'voice-operator');
+        mkdirSync(dir, { recursive: true });
+        const file = join(dir, 'restart-request.json');
+        let existing = null;
+        try { existing = JSON.parse(readFileSync(file, 'utf8')); } catch { existing = null; }
+        // Ожидающая заявка не истекает по времени: повторный запрос
+        // присоединяется к ней, пока она pending/running.
+        if (existing && ['pending', 'running'].includes(existing.status)) {
+          const callerSession = String(input.session_id || this.currentSessionId() || '');
+          const followers = Array.isArray(existing.additionalSessionIds) ? existing.additionalSessionIds.map(String) : [];
+          if (callerSession && callerSession !== String(existing.sessionId || '') && !followers.includes(callerSession)) {
+            const next = { ...existing, additionalSessionIds: [...followers, callerSession], lastQueuedAt: new Date().toISOString() };
+            const tmp = `${file}.tmp-${process.pid}`;
+            writeFileSync(tmp, JSON.stringify(next, null, 2) + '\n', 'utf8');
+            renameSync(tmp, file);
+            try {
+              const followerFile = join(dir, 'restart-followers.json');
+              const fTmp = `${followerFile}.tmp-${process.pid}`;
+              writeFileSync(fTmp, JSON.stringify({ requestId: String(next.id || ''), sessionIds: next.additionalSessionIds, updatedAt: new Date().toISOString() }, null, 2) + '\n', 'utf8');
+              renameSync(fTmp, followerFile);
+            } catch { /* request file still carries the list */ }
+            trace('host', 'restart-follower-queued', { id: next.id, sessionId: callerSession, position: followers.length + 1 });
+            return { ok: true, queued: true, queued_after: next.id || null, id: next.id || null, position: followers.length + 1, note: 'Сессия добавлена в очередь: откроется и получит сообщение после завершения общего перезапуска.' };
+          }
+          return { ok: true, already_requested: true, id: existing.id || null, status: existing.status };
+        }
+        const request = {
+          id: randomUUID(), status: 'pending', requestedAt: new Date().toISOString(),
+          sessionId: String(input.session_id || this.currentSessionId() || ''), reason: String(input.reason || '').slice(0, 300),
+          requestedBy: 'operator', idleQuietSec: 300, idleTimeoutSec: 0,
+        };
+        try { rmSync(join(dir, 'restart-followers.json'), { force: true }); } catch { /* stale follower queue */ }
+        const tmp = `${file}.tmp-${process.pid}`;
+        writeFileSync(tmp, JSON.stringify(request, null, 2) + '\n', 'utf8');
+        renameSync(tmp, file);
+        trace('host', 'restart-request-created', { id: request.id, sessionId: request.sessionId });
+        return { ok: true, queued: true, id: request.id, note: 'Заявка принята; внешний супервизор выполнит перезапуск после подтверждённого бездействия.' };
+      }
+      if (toolName === 'edit_brief') {
+        const feedback = String(input.feedback || input.text || '').trim();
+        if (!feedback) return { ok: false, error: 'Нужно непустое замечание feedback к брифу.' };
+        const draft = this.state.draft;
+        if (!draft || !['awaiting_owner_confirm', 'confirmed'].includes(this.state.state)) {
+          return { ok: false, error: 'Сейчас нет предложенного брифа, который можно отредактировать.' };
+        }
+        const base = String(draft.ownerRequest || draft.briefText || '').trim();
+        const combined = `${base}\n\nУТОЧНЕНИЕ ХОЗЯИНА (${nowIso()}):\n${feedback}`;
+        const updated = await this.updateDraft(combined);
+        return {
+          ok: true, edited: true, state: updated.state, task_id: updated.taskId,
+          draft_version: updated.draftVersion, brief_sha256: updated.draft?.hash || '',
+          awaiting_owner_confirmation: updated.state === 'awaiting_owner_confirm',
+          note: 'Бриф обновлён без отмены; подтверждение прежней версии сброшено.',
+        };
+      }
       if (toolName === 'research') {
         const question = String(input.question || input.query || input.goal || '').trim();
         if (!question) return { ok: false, error: 'Нужно непустое поле question — что изучить.' };
@@ -3264,6 +3483,7 @@ class VoiceConductor {
     }
     let interruptionNote = typeof host.takePendingInterruption === 'function' ? host.takePendingInterruption() : '';
     const internalNote = internal ? this.buildInternalNote(internal) : '';
+    if (!internal) { try { await this.dshPendingRequests(); } catch { this.pendingBridgeCache = null; } }
     const toolResultMax = Math.max(600, Number(this.config.operator?.toolResultMaxChars) || 16000);
     let toolBudget = Math.max(2000, Math.min(32000, toolResultMax * 2));
     let pendingActionCalls = [];
@@ -3400,12 +3620,24 @@ class VoiceConductor {
       const commitReply = (finalRawText, attachActions = null) => {
         let finalText = limitReplyText(String(finalRawText || '').trim());
         const normFinal = normalizeAnnouncement(finalText);
-        const duplicateAnnouncement = !!(attachActions && attachActions.length && lastAnnouncementNorm && normFinal && normFinal === lastAnnouncementNorm);
+        const hasAttachedActions = !!(attachActions && attachActions.length);
+        const actionSucceeded = !!(lastTool && lastTool.result && lastTool.result.ok);
+        const echoesAnnouncement = !!(lastAnnouncementText && finalText && isRedundantSpeechEcho(finalText, lastAnnouncementText));
+        // До вызова инструмента анонс уже озвучен. После успешного выполнения
+        // короткое подтверждение без новых смысловых слов — то же самое дважды:
+        // снимаем его из очереди речи и ленты, а не повторяем.
+        const duplicateAnnouncement = echoesAnnouncement && (hasAttachedActions || actionSucceeded);
         if (duplicateAnnouncement) {
-          trace('host', 'turn-announcement-duplicate', { scope: this.scopeLabel(), turnId, step, text: finalText, actions: attachActions.map((call) => String(call?.function?.name || call?.name || '')) });
+          trace('host', hasAttachedActions ? 'turn-announcement-duplicate' : 'turn-action-echo-suppressed', {
+            scope: this.scopeLabel(), turnId, step, text: finalText, announced: lastAnnouncementText,
+            actions: (attachActions || []).map((call) => String(call?.function?.name || call?.name || '')),
+            lastTool: lastTool?.name || '',
+          });
           cleanupStreamed();
-          host.appendDialogue({ role: 'assistant', content: '', tool_calls: attachActions });
-          try { if (typeof host.persistDialogue === 'function') host.persistDialogue(); } catch { /* ignore */ }
+          if (hasAttachedActions) {
+            host.appendDialogue({ role: 'assistant', content: '', tool_calls: attachActions });
+            try { if (typeof host.persistDialogue === 'function') host.persistDialogue(); } catch { /* ignore */ }
+          }
           this.touch(true);
           return { finalText, dialogueEntry: null, duplicate: true };
         }
@@ -3610,6 +3842,8 @@ class VoiceConductor {
       kind,
       answer: answer.slice(0, count > 1 ? 12000 : 2400),
       question: String(data.question || ''),
+      taskId: String(data.taskId || this.state.taskId || ''),
+      sessionId: String(data.sessionId || this.state.executorSessionId || this.state.scopeSessionId || ''),
       ...(count > 1 ? { count } : {}),
       artifacts: Array.isArray(data.artifacts) ? data.artifacts.slice(0, 10) : [],
     });
@@ -3685,15 +3919,18 @@ class VoiceConductor {
     }
     if (this.pendingExecutorResults && this.pendingExecutorResults[0] === item) this.pendingExecutorResults.shift();
     const fallback = item.kind === 'research' ? 'Хозяин, исполнитель завершил изучение, но итог получить не удалось.' : 'Хозяин, исполнитель завершил работу, но итог получить не удалось.';
+    const differentTask = !!(item.taskId && this.state.taskId && item.taskId !== this.state.taskId);
     const text = summary || fallback;
     this.dropPendingDetailSpeech();
-    try {
-      if (this.host && typeof this.host.appendDialogue === 'function') this.host.appendDialogue({ role: 'assistant', content: text });
-      if (this.host && typeof this.host.persistDialogue === 'function') this.host.persistDialogue();
-    } catch { /* ignore */ }
-    this.operatorSay(text, { speak: true });
-    trace('host', 'executor-result-delivered', { scope, kind: item.kind, count, text });
+    // A completion is an external event, not the operator's answer to the last
+    // owner utterance. Keep it out of assistant dialogue turns so it cannot
+    // replace the current instruction in the model context.
+    const notice = { text, kind: item.kind, taskId: item.taskId || '', sessionId: item.sessionId || '', at: nowIso(), previousTask: differentTask };
+    this.state.lastCompletionNotice = notice;
+    this.state.completionNotices = [...(Array.isArray(this.state.completionNotices) ? this.state.completionNotices : []), notice].slice(-5);
+    this.operatorSay(differentTask ? `По предыдущей задаче. ${text}` : text, { speak: true });
     this.touch(true);
+    trace('host', 'executor-result-delivered', { scope, kind: item.kind, count, text });
   }
 
   flushDeferredExecutorResults() {
@@ -4077,7 +4314,7 @@ class VoiceConductor {
       const activeTask = ['dispatching', 'running', 'waiting', 'awaiting_review'].includes(this.state.state);
       const tracking = activeTask || this.state.researchActive;
       const detail = !!this.state.options?.detailSpeech;
-      const queueRun = this.operatorQueueRun && this.operatorQueueRun.sessionId === session.id ? this.operatorQueueRun : null;
+      const queueRun = this.operatorQueueRuns ? (this.operatorQueueRuns.get(session.id) || null) : null;
       if (queueRun && !activeTask) {
         if (event.type === 'turn/start') {
           this.executorTurnAssistantText = '';
@@ -4667,11 +4904,45 @@ export class VoiceOperatorService extends TypertRemoteService {
     this.config = config;
     this.runtimes = new Map();
     this.activeSessionId = '';
+    this.sessionActivity = new Map();
+    // Активные compaction/start…compaction/end по полному id сессии.
+    // Нужны HUD/левой панели и как явный барьер для idle-рестарта.
+    this.activeCompactions = new Map();
+    this.sessionActivityFile = join(this.stateDir(), 'session-activity.json');
+    try {
+      const savedActivity = readJson(this.sessionActivityFile, {});
+      for (const [sid, item] of Object.entries(savedActivity || {})) {
+        if (!sid || !item || typeof item !== 'object') continue;
+        const legacyLabel = (text) => {
+          const value = String(text || '');
+          return /^[a-z0-9_.:-]+$/i.test(value) ? describeToolActivity(value, {}) : value;
+        };
+        this.sessionActivity.set(sid, {
+          // version 2: до неё пути из shell/exec ошибочно считались записью.
+          writePaths: new Map(Number(item.version) >= 2 && Array.isArray(item.writePaths) ? item.writePaths : []),
+          version: 2,
+          lastAction: legacyLabel(item.lastAction),
+          lastTool: String(item.lastTool || ''),
+          recentActions: Array.isArray(item.recentActions) ? item.recentActions.slice(-5).map((entry) => ({ ...entry, text: legacyLabel(entry.text) })) : [],
+          updatedAt: Number(item.updatedAt || 0),
+          lastPromptAt: Number(item.lastPromptAt || 0),
+          lastTurnEndAt: Number(item.lastTurnEndAt || 0),
+        });
+      }
+    } catch { /* activity is advisory */ }
+    this.resultNotices = {};
+    this.resultNoticesFile = join(this.stateDir(), 'result-notices.json');
+    try {
+      const savedNotices = readJson(this.resultNoticesFile, {});
+      if (savedNotices && typeof savedNotices === 'object' && !Array.isArray(savedNotices)) this.resultNotices = savedNotices;
+    } catch { this.resultNotices = {}; }
     this.dialogue = [];
     this.dialogueSummary = '';
     this.pendingInterruption = '';
     this.loopbackProc = null;
     this.loadState = null;
+    this.voiceRecoveryFor = '';
+    this.voiceRecoveryTimer = null;
     this.sttWarmAt = 0;
     this.warmSpeechAt = 0;
     this.dialogueFile = join(this.stateDir(), 'dialogue.json');
@@ -4982,7 +5253,220 @@ export class VoiceOperatorService extends TypertRemoteService {
   }
 
   snapshot(scopeId) {
-    return this.withLoadState(this.runtime(scopeId).snapshot());
+    const runtime = this.runtime(scopeId);
+    const snap = this.withLoadState(runtime.snapshot());
+    const sid = String(scopeId || runtime.currentSessionId() || '').trim();
+    const notice = sid ? this.resultNotices[sid] : null;
+    return notice ? { ...snap, unreadResult: notice } : snap;
+  }
+
+  persistResultNotices() {
+    try { writeFileSync(this.resultNoticesFile, JSON.stringify(this.resultNotices, null, 2) + '\n', 'utf8'); } catch { /* best-effort like other operator state */ }
+  }
+
+  markSessionResult(sessionId, summary, stateName = 'done') {
+    const sid = String(sessionId || '').trim();
+    const text = String(summary || '').trim();
+    if (!sid || !text) return;
+    this.resultNotices[sid] = { summary: text.slice(0, 500), state: String(stateName || 'done'), at: new Date().toISOString(), read: false };
+    this.persistResultNotices();
+  }
+
+  getUnreadResult(sessionId) {
+    const notice = this.resultNotices[String(sessionId || '').trim()];
+    return notice && !notice.read ? notice : null;
+  }
+
+  consumeSessionResult(sessionId) {
+    const sid = String(sessionId || '').trim();
+    const notice = this.resultNotices[sid];
+    if (!notice) return null;
+    delete this.resultNotices[sid];
+    this.persistResultNotices();
+    return notice;
+  }
+
+  observeSessionActivity(session, event) {
+    const sid = String(session?.id || '');
+    if (!sid || !event) return;
+    const type = String(event.type || '');
+    if (!['turn/start', 'tool/call', 'turn/end', 'user/message'].includes(type)) return;
+    const prev = this.sessionActivity.get(sid) || { writePaths: new Map(), lastAction: '', lastTool: '', recentActions: [], updatedAt: 0, lastPromptAt: 0, lastTurnEndAt: 0 };
+    const now = Date.now();
+    const rawTime = Number(event.time);
+    const messageAt = Number.isFinite(rawTime) && rawTime > 0 ? rawTime : (Date.parse(String(event.time || '')) || now);
+    prev.lastPromptAt = Number(prev.lastPromptAt || 0);
+    prev.lastTurnEndAt = Number(prev.lastTurnEndAt || 0);
+    // Порядок HUD двигают только промпт владельца и завершение хода.
+    if (type === 'user/message') prev.lastPromptAt = messageAt;
+    if (type === 'turn/end') prev.lastTurnEndAt = messageAt;
+    prev.updatedAt = now;
+    if (type === 'turn/start') { prev.lastAction = 'работает'; prev.recentActions = [...(prev.recentActions || []), { text: 'начат ход', at: now }].slice(-5); }
+    if (type === 'turn/end') { prev.lastAction = 'ход завершён'; prev.recentActions = [...(prev.recentActions || []), { text: 'ход завершён', at: now }].slice(-5); }
+    if (type === 'tool/call') {
+      const data = event.data || {};
+      const name = String(data.name || data.tool || data.toolName || 'tool');
+      const raw = data.arguments !== undefined ? data.arguments : (data.args !== undefined ? data.args : data.input);
+      const description = describeToolActivity(name, raw);
+      prev.lastAction = description;
+      prev.lastTool = name;
+      prev.recentActions = [...(prev.recentActions || []), { text: description, at: now }].slice(-5);
+      {
+        const paths = writtenPathsForCall(name, raw);
+        for (const path of paths) prev.writePaths.set(path, now);
+        for (const [path, at] of prev.writePaths) if (now - at > 20 * 60 * 1000) prev.writePaths.delete(path);
+      }
+    }
+    this.sessionActivity.set(sid, prev);
+    try {
+      const serialized = {};
+      for (const [key, item] of this.sessionActivity) {
+        serialized[key] = { version: 3, writePaths: [...item.writePaths.entries()], lastAction: item.lastAction || '', lastTool: item.lastTool || '', recentActions: Array.isArray(item.recentActions) ? item.recentActions.slice(-5) : [], updatedAt: Number(item.updatedAt || 0), lastPromptAt: Number(item.lastPromptAt || 0), lastTurnEndAt: Number(item.lastTurnEndAt || 0) };
+      }
+      writeFileSync(this.sessionActivityFile, JSON.stringify(serialized, null, 2) + '\n', 'utf8');
+    } catch { /* advisory, must not affect work */ }
+  }
+
+  async overview(activeSessionId) {
+    const runtime = this.runtime('');
+    const activeId = String(activeSessionId || this.activeSessionId || runtime.currentSessionId() || '').trim();
+    const rows = await runtime.sessionCatalog();
+    const recentNow = Date.now();
+    const activeStates = new Set(['confirmed', 'dispatching', 'running', 'waiting', 'awaiting_review']);
+    const isActive = (row) => !!row.running || activeStates.has(row.state?.state);
+    const compactingIds = new Set(compactionPresence(this.activeCompactions)?.sessionIds || []);
+    const mappedSessions = rows
+      .filter((row) => isActive(row) || row.sessionId === activeId || compactingIds.has(row.sessionId) || isWithinRecentHours(row.updatedAt, recentNow, 12))
+      .map((row) => {
+        const activity = this.sessionActivity.get(row.sessionId);
+        const last = this.sessionActivity.get(row.sessionId)?.lastAction || '';
+        const recentHighlight = Array.isArray(row.state?.highlights) && row.state.highlights.length
+          ? row.state.highlights[row.state.highlights.length - 1]?.text : '';
+        return {
+          sessionId: row.sessionId,
+          shortId: row.sessionId.replace(/^session-/, '').slice(0, 8),
+          title: row.title,
+          workspace: row.workspace,
+          running: !!row.running,
+          active: isActive(row),
+          current: row.sessionId === activeId,
+          updatedAt: Number(row.updatedAt || activity?.updatedAt || 0),
+          lastPromptAt: Number(activity?.lastPromptAt || 0),
+          lastTurnEndAt: Number(activity?.lastTurnEndAt || 0),
+          freshnessAt: sessionFreshnessAt(activity, row),
+          unread: !!this.getUnreadResult(row.sessionId),
+          unreadSummary: this.getUnreadResult(row.sessionId)?.summary || '',
+          status: this.getUnreadResult(row.sessionId) ? 'новый результат не просмотрен' : runtime.sessionStatusText(row),
+          action: String(activity?.lastAction || recentHighlight || '').slice(0, 120),
+          recentActions: Array.isArray(activity?.recentActions) && activity.recentActions.length
+            ? activity.recentActions.slice(-5).map((entry) => ({ text: String(entry.text || '').slice(0, 100), at: Number(entry.at || 0) }))
+            : (Array.isArray(row.state?.highlights) ? row.state.highlights.slice(-5).map((entry) => ({ text: String(entry.text || '').slice(0, 100), at: Date.parse(entry.time || '') || 0 })) : []),
+        };
+      });
+    const sessions = sortSessionsByFreshness(mappedSessions);
+    const conflicts = findSessionOverlaps(rows);
+    for (const conflict of conflicts) {
+      const a = this.sessionActivity.get(conflict.a);
+      const b = this.sessionActivity.get(conflict.b);
+      const sharedPaths = a && b ? sharedWritePaths(a.writePaths, b.writePaths) : [];
+      if (sharedPaths.length) { conflict.kind = 'file'; conflict.reason = sharedPaths.join(', '); conflict.severity = 'high'; }
+    }
+    const activeIds = sessions.filter((item) => item.active).map((item) => item.sessionId);
+    for (let i = 0; i < activeIds.length; i += 1) {
+      for (let j = i + 1; j < activeIds.length; j += 1) {
+        const a = activeIds[i]; const b = activeIds[j];
+        if (conflicts.some((item) => (item.a === a && item.b === b) || (item.a === b && item.b === a))) continue;
+        const pa = this.sessionActivity.get(a); const pb = this.sessionActivity.get(b);
+        if (!pa || !pb) continue;
+        const shared = sharedWritePaths(pa.writePaths, pb.writePaths);
+        if (!shared.length) continue;
+        const at = sessions.find((item) => item.sessionId === a); const bt = sessions.find((item) => item.sessionId === b);
+        conflicts.push({ a, b, aTitle: at?.title || a, bTitle: bt?.title || b, kind: 'file', reason: shared.join(', '), similarity: 100, severity: 'high' });
+      }
+    }
+    let quotaSnapshot = null;
+    try {
+      const file = join(runtime.workspaceDir(), 'workspace', 'metrics', 'quota-state.json');
+      if (existsSync(file)) quotaSnapshot = JSON.parse(readFileSync(file, 'utf8'));
+    } catch { /* optional quota snapshot */ }
+    let info = { model: { provider: '', model: '' } };
+    try { const agent = await runtime.resolveExecutorAgent(activeId).catch(() => null); if (agent) info = runtime.liveExecutorInfo(agent.id); } catch { /* optional */ }
+    const operatorModel = String(runtime.state.options?.operatorModel || this.config.operator?.model || '');
+    let voiceReady = false;
+    let operatorModelLoaded = false;
+    try {
+      const modelState = await this.modelStatus(operatorModel);
+      voiceReady = !!modelState.allLoaded;
+      operatorModelLoaded = modelState.modelLoaded === true;
+    } catch { voiceReady = false; operatorModelLoaded = false; }
+    // Глобальные операторские присутствия (ниже приоритетом, чем нативные
+    // статусы сессий и «Печать…»). Это не состояния агентов.
+    let restartInfo = null;
+    try {
+      const request = JSON.parse(readFileSync(join(this.stateDir(), 'restart-request.json'), 'utf8'));
+      if (request && (request.status === 'pending' || request.status === 'running')) {
+        const requestedSession = String(request.sessionId || '');
+        let progress = null;
+        try { progress = JSON.parse(readFileSync(join(this.stateDir(), 'restart-progress.json'), 'utf8')); } catch { /* старый скрипт ещё не пишет прогресс */ }
+        const view = restartPresence(request, progress, Date.now()) || { phase: request.status, label: request.status === 'pending' ? 'Ждёт рестарта' : 'Перезапуск…' };
+        restartInfo = {
+          phase: view.phase,
+          label: view.label,
+          ...(view.remainingSec === undefined ? {} : { remainingSec: view.remainingSec }),
+          sessionId: requestedSession === '__current_view__' ? activeId : requestedSession,
+        };
+      }
+    } catch { /* no active restart request */ }
+    let openSessionRequest = null;
+    try {
+      const focus = JSON.parse(readFileSync(join(this.stateDir(), 'open-session-request.json'), 'utf8'));
+      if (focus && focus.id && focus.sessionId) openSessionRequest = { id: String(focus.id), sessionId: String(focus.sessionId), at: Number(focus.at || 0) };
+    } catch { /* no pending focus */ }
+    let inboxInfo = null;
+    try {
+      const watcherFile = join(runtime.workspaceDir(), 'workspace', 'inbox-watcher', 'service-state.json');
+      const watcher = JSON.parse(readFileSync(watcherFile, 'utf8'));
+      const active = Object.entries(watcher || {}).filter(([, item]) => item && ['running', 'retry_wait'].includes(item.status));
+      if (active.length) {
+        const phases = new Set(active.map(([, item]) => item.status));
+        const sessions = [];
+        for (const [id] of active) {
+          try {
+            const claim = JSON.parse(readFileSync(join(runtime.workspaceDir(), 'workspace', 'inbox-claims', `${id}.json`), 'utf8'));
+            if (claim?.sessionId) sessions.push(String(claim.sessionId));
+          } catch { /* claim may not exist */ }
+        }
+        inboxInfo = {
+          phase: phases.has('running') ? 'running' : 'retry_wait',
+          label: phases.has('running') ? 'Отработка инбокса' : 'Ожидание отработки инбокса',
+          ids: active.map(([id]) => id),
+          sessionIds: sessions.length ? [...new Set(sessions)] : [activeId],
+        };
+      }
+    } catch { /* no watcher state */ }
+    return {
+      at: new Date().toISOString(),
+      activeSessionId: activeId,
+      sessions,
+      conflicts,
+      quota: shortQuota(quotaSnapshot, info?.model?.provider, info?.model?.model),
+      quotaWindows: Array.isArray(quotaSnapshot?.opencode?.windows)
+      ? quotaSnapshot.opencode.windows.map((item) => ({ key: item.key, label: item.label || item.key, remainingPercent: item.remainingPercent, resetsAt: item.resetsAt || null, resetLabel: formatQuotaReset(item.resetsAt, recentNow) }))
+        : [],
+      quotaDeepseek: quotaSnapshot?.deepseek && typeof quotaSnapshot.deepseek === 'object'
+        ? { ok: !!quotaSnapshot.deepseek.ok, available: !!quotaSnapshot.deepseek.available, wallets: Array.isArray(quotaSnapshot.deepseek.wallets) ? quotaSnapshot.deepseek.wallets.slice(0, 3) : [] }
+        : null,
+      quotaOtherProviders: Array.isArray(quotaSnapshot?.otherProviders) ? quotaSnapshot.otherProviders.slice(0, 12) : [],
+      executorModel: info?.model?.ref || info?.model?.model || '',
+      operatorModel,
+      modelLoaded: operatorModelLoaded,
+      voiceReady,
+      operatorPresence: { restart: restartInfo, inbox: inboxInfo, compaction: compactionPresence(this.activeCompactions) },
+      openSessionRequest,
+      contextUsage: operatorModelLoaded
+        ? runtime.snapshot().contextUsage
+        : buildContextUsage(runtime.state.options?.contextTokens, 0),
+    };
   }
 
   poll(activeSessionId) {
@@ -5097,6 +5581,82 @@ export class VoiceOperatorService extends TypertRemoteService {
     return { ok: true };
   }
 
+  /**
+   * Клиент присылает сюда ровно тот снимок uiSession.sessionStatus, по которому
+   * рисует левая панель DSH. Храним только идентификаторы и булевы состояния:
+   * dsh-restart считает сессию занятой при running или pendingInteraction.
+   */
+  reportNativeStatus(statusJson) {
+    try {
+      const raw = typeof statusJson === 'string' ? JSON.parse(statusJson || '{}') : (statusJson || {});
+      const wrapped = !!(raw && raw.statuses && typeof raw.statuses === 'object');
+      const source = wrapped ? raw.statuses : raw;
+      const typingRaw = wrapped && raw.typing && typeof raw.typing === 'object' ? raw.typing : null;
+      const typingDebug = wrapped && raw.typingDebug && typeof raw.typingDebug === 'object' ? raw.typingDebug : null;
+      const autofocusView = wrapped && raw.autofocusView && typeof raw.autofocusView === 'object' ? raw.autofocusView : null;
+      const viewSessionId = wrapped ? String(raw.viewSessionId || '') : '';
+      const statuses = {};
+      for (const [sid, item] of Object.entries(source || {})) {
+        if (!sid || !item || typeof item !== 'object') continue;
+        statuses[String(sid)] = {
+          running: item.running === true,
+          pendingInteraction: item.pendingInteraction ? (typeof item.pendingInteraction === 'string' ? item.pendingInteraction : String(item.pendingInteraction.kind || 'pending')) : null,
+          completionUnread: item.completionUnread === true,
+          completionFailed: item.completionFailed === true,
+        };
+      }
+      const file = join(this.stateDir(), 'native-status.json');
+      const tmp = `${file}.tmp-${process.pid}`;
+      const typing = typingRaw && Number.isFinite(Number(typingRaw.at)) && Number(typingRaw.at) > 0
+        ? { sessionId: String(typingRaw.sessionId || ''), at: Number(typingRaw.at) }
+        : null;
+      const now = Date.now();
+      // Компактирование не отражается в running (ручной /compact — maintenance),
+      // поэтому передаём его вместе с heartbeat для явной блокировки рестарта.
+      const compactions = serializeCompactions(this.activeCompactions);
+      writeFileSync(tmp, JSON.stringify({ at: now, statuses, typing, compactions, typingDebug, autofocusView, viewSessionId }) + '\n', 'utf8');
+      renameSync(tmp, file);
+      if (autofocusView) {
+        try {
+          const serializedFocus = JSON.stringify(autofocusView);
+          if (serializedFocus !== this.lastAutofocusDebugSerialized) {
+            this.lastAutofocusDebugSerialized = serializedFocus;
+            const focusLog = join(this.stateDir(), 'autofocus-debug.log');
+            if (existsSync(focusLog) && statSync(focusLog).size > 4 * 1024 * 1024) renameSync(focusLog, `${focusLog}.1`);
+            appendFileSync(focusLog, JSON.stringify({ hostAt: now, ...autofocusView }) + '\n', 'utf8');
+          }
+        } catch { /* diagnostics must not affect bridge */ }
+      }
+      if (typingDebug) {
+        try {
+          const serializedDebug = JSON.stringify(typingDebug);
+          if (serializedDebug !== this.lastTypingDebugSerialized) {
+            this.lastTypingDebugSerialized = serializedDebug;
+            const debugFile = join(this.stateDir(), 'typing-debug.log');
+            if (existsSync(debugFile) && statSync(debugFile).size > 4 * 1024 * 1024) renameSync(debugFile, `${debugFile}.1`);
+            appendFileSync(debugFile, JSON.stringify({ at: now, ...typingDebug }) + '\n', 'utf8');
+          }
+        } catch { /* diagnostics must not break status bridge */ }
+      }
+      return { ok: true, count: Object.keys(statuses).length };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  /** Подтверждение автооткрытия сессии после рестарта: снимает одноразовый marker. */
+  ackOpenSession(id) {
+    try {
+      const file = join(this.stateDir(), 'open-session-request.json');
+      const focus = JSON.parse(readFileSync(file, 'utf8'));
+      if (!id || String(focus.id) !== String(id)) return { ok: true, stale: true };
+      try { writeFileSync(join(this.stateDir(), 'open-session-ack.json'), JSON.stringify({ id: String(id), sessionId: String(focus.sessionId || ''), at: Date.now() }) + '\n', 'utf8'); } catch { /* acknowledge via marker removal below */ }
+      rmSync(file, { force: true });
+      trace('host', 'post-restart-session-opened', { sessionId: String(focus.sessionId || ''), requestId: String(id) });
+      return { ok: true };
+    } catch { return { ok: true, missing: true }; }
+  }
+
   warmSpeech() {
     if (this.warmSpeechAt && Date.now() - this.warmSpeechAt < 10 * 60 * 1000) return;
     this.warmSpeechAt = Date.now();
@@ -5155,7 +5715,15 @@ export class VoiceOperatorService extends TypertRemoteService {
   }
 
   ackResultNotice(scopeId) {
-    return this.runtime(scopeId).ackResultNotice();
+    const runtime = this.runtime(scopeId);
+    const sid = String(scopeId || runtime.executorSessionId || runtime.currentSessionId() || '').trim();
+    const notice = sid ? this.consumeSessionResult(sid) : null;
+    if (notice) {
+      runtime.state.unreadResult = null;
+      runtime.touch(true);
+      return runtime.snapshot();
+    }
+    return runtime.ackResultNotice();
   }
 
   async unloadAllModels(reason = 'shutdown') {
@@ -5268,11 +5836,14 @@ export class VoiceOperatorService extends TypertRemoteService {
     if (!state) return null;
     return {
       active: !!state.active,
+      cancelling: !!state.cancelling,
+      cancelled: !!state.cancelled,
       ok: state.ok,
       model: state.model || '',
       startedAt: state.startedAt || null,
       finishedAt: state.finishedAt || null,
       percent: Math.max(0, Math.min(100, Number(state.percent) || 0)),
+      indeterminate: state.indeterminate !== false,
       message: state.message || '',
       stage: state.stage || '',
       steps: Array.isArray(state.steps) ? state.steps.map((step) => ({ ...step })) : [],
@@ -5315,17 +5886,101 @@ export class VoiceOperatorService extends TypertRemoteService {
     this.loopbackProc = null;
   }
 
-  async startModelBackend(model) {
+  routerStartConfig() {
+    if (process.env.DSH_ROUTER_START_CMD) {
+      return { command: process.env.DSH_ROUTER_START_CMD, args: [], cwd: process.env.DSH_ROUTER_START_CWD || String(this.config.workspace || process.cwd()), readyTimeoutMs: 90000 };
+    }
+    for (const file of [join(homedir(), '.dsh', 'voice-operator', 'router-autostart.json'), join(String(this.config.workspace || process.cwd()), 'kit', 'operator', 'router-autostart.json')]) {
+      try {
+        if (!existsSync(file)) continue;
+        const raw = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+        const spec = raw && raw.router ? raw.router : raw;
+        if (spec && typeof spec.command === 'string' && spec.command.trim()) {
+          return { command: spec.command.trim(), args: Array.isArray(spec.args) ? spec.args.map(String) : [], cwd: spec.cwd || undefined, env: spec.env && typeof spec.env === 'object' ? spec.env : undefined, readyTimeoutMs: Math.max(5000, Math.min(300000, Number(spec.readyTimeoutMs) || 90000)) };
+        }
+      } catch (error) {
+        trace('host', 'router-autostart-config-error', { file, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    return null;
+  }
+
+  async ensureRouterRunning(onStatus = null, signal = null) {
+    const baseUrl = new URL(normalizeBaseUrl(this.config.operator?.baseUrl || 'http://127.0.0.1:18080/v1'));
+    const healthUrl = `${baseUrl.origin}/health`;
+    const isUp = async () => {
+      try {
+        const response = await fetch(healthUrl, { signal: AbortSignal.timeout(1200) });
+        return response.ok;
+      } catch { return false; }
+    };
+    if (signal && signal.aborted) return { ok: false, cancelled: true, error: 'Загрузка остановлена хозяином' };
+    if (await isUp()) return { ok: true, started: false };
+    if (this.routerStarting) return this.routerStarting;
+    this.routerStarting = (async () => {
+      const spec = this.routerStartConfig();
+      if (!spec) return { ok: false, error: `Локальный роутер ${healthUrl} не запущен. Укажите command/args в ~/.dsh/voice-operator/router-autostart.json (пример: kit/operator/router-autostart.example.json) или переменную DSH_ROUTER_START_CMD.` };
+      if (await isUp()) return { ok: true, started: false };
+      trace('host', 'router-autostart-start', { command: spec.command, args: spec.args, cwd: spec.cwd || '' });
+      if (typeof onStatus === 'function') onStatus({ phase: 'router-starting' });
+      try {
+        const child = spawn(spec.command, spec.args, { cwd: spec.cwd || undefined, env: { ...process.env, ...(spec.env || {}) }, detached: true, stdio: 'ignore', windowsHide: true });
+        child.unref();
+        this.routerProc = child;
+        child.on('error', (error) => trace('host', 'router-autostart-process-error', { error: String(error) }));
+      } catch (error) {
+        trace('host', 'router-autostart-spawn-error', { error: String(error) });
+        return { ok: false, error: `Не удалось запустить локальный роутер: ${error instanceof Error ? error.message : String(error)}` };
+      }
+      const deadline = Date.now() + (spec.readyTimeoutMs || 90000);
+      while (Date.now() < deadline) {
+        await new Promise((resolveWait) => setTimeout(resolveWait, 500));
+        if (signal && signal.aborted) return { ok: false, cancelled: true, error: 'Загрузка остановлена хозяином' };
+        if (typeof onStatus === 'function') onStatus({ phase: 'router-waiting', elapsedMs: Date.now() - (deadline - (spec.readyTimeoutMs || 90000)) });
+        if (await isUp()) {
+          trace('host', 'router-autostart-ready', { ms: spec.readyTimeoutMs - (deadline - Date.now()) });
+          return { ok: true, started: true };
+        }
+      }
+      trace('host', 'router-autostart-timeout', { healthUrl });
+      return { ok: false, error: `Локальный роутер не ответил на ${healthUrl} за ${Math.round((spec.readyTimeoutMs || 90000) / 1000)} с.` };
+    })().finally(() => { this.routerStarting = null; });
+    return this.routerStarting;
+  }
+
+  async startModelBackend(model, onRouterStatus = null, signal = null) {
     const name = String(model || this.config.operator.model || '').trim();
     const baseUrlRaw = this.config.operator.baseUrl;
     if (!name || !isLoopbackUrl(baseUrlRaw)) return { ok: false, error: 'недопустимая модель или адрес роутера' };
     const baseUrl = normalizeBaseUrl(baseUrlRaw);
     try {
       trace('host', 'model-load-start', { model: name });
-      const response = await fetch(`${baseUrl}/chat/completions`, {
+      const router = await this.ensureRouterRunning(onRouterStatus, signal);
+      if (!router.ok) {
+        trace('host', 'model-load-error', { model: name, error: router.error.slice(0, 300) });
+        return { ok: false, error: router.error.slice(0, 500) };
+      }
+      if (signal && signal.aborted) return { ok: false, cancelled: true, error: 'Загрузка остановлена хозяином' };
+      if (typeof onRouterStatus === 'function') onRouterStatus({ phase: 'router-ready', existing: !router.started });
+      const origin = new URL(baseUrl).origin;
+      let pollTimer = null;
+      if (typeof onRouterStatus === 'function') {
+        pollTimer = setInterval(async () => {
+          try {
+            const res = await fetch(`${origin}/status`, { signal: AbortSignal.timeout(900) });
+            if (!res.ok) return;
+            const info = (await res.json())?.models?.[name];
+            if (info) onRouterStatus({ phase: 'model-' + String(info.phase || ''), detail: String(info.detail || ''), elapsedSec: info.elapsedSec, pid: info.pid, port: info.port });
+          } catch { /* router without extended status or busy */ }
+        }, 450);
+      }
+      const response = await (async () => {
+        try {
+          const timeoutSignal = AbortSignal.timeout(Number(this.config.operator?.loadTimeoutMs) || 180000);
+          return await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local' },
-        signal: AbortSignal.timeout(Number(this.config.operator?.loadTimeoutMs) || 180000),
+        signal: signal ? AbortSignal.any([timeoutSignal, signal]) : timeoutSignal,
         body: JSON.stringify({
           model: name,
           messages: [{ role: 'user', content: 'ping' }],
@@ -5335,7 +5990,9 @@ export class VoiceOperatorService extends TypertRemoteService {
           chat_template_kwargs: { enable_thinking: false, reasoning_effort: 'off' },
           stream: false,
         }),
-      });
+          });
+        } finally { if (pollTimer) clearInterval(pollTimer); }
+      })();
       if (!response.ok) {
         let detail = `HTTP ${response.status}`;
         try {
@@ -5349,15 +6006,16 @@ export class VoiceOperatorService extends TypertRemoteService {
       trace('host', 'model-load-done', { model: name });
       return { ok: true, model: name, loaded: true };
     } catch (error) {
+      if (signal && signal.aborted) return { ok: false, cancelled: true, error: 'Загрузка остановлена хозяином' };
       trace('host', 'model-load-error', { model: name, error: error instanceof Error ? error.message : String(error) });
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
     }
   }
 
-  async warmOperatorModel(model) {
+  async warmOperatorModel(model, signal = null) {
     const runtime = this.runtime(this.activeSessionId || '');
     if (runtime && typeof runtime.warmOperatorModel === 'function') {
-      return await runtime.warmOperatorModel(model);
+      return await runtime.warmOperatorModel(model, signal);
     }
     const name = String(model || this.config.operator?.model || '').trim();
     if (!name) return { ok: false, error: 'не задана модель оператора' };
@@ -5414,12 +6072,21 @@ export class VoiceOperatorService extends TypertRemoteService {
     }
   }
 
-  async loadModel(model) {
+  async loadModel(model, options = {}) {
     const name = String(model || this.config.operator.model || '').trim();
     if (!name) return { ok: false, error: 'не выбрана модель оператора' };
     if (this.loadState && this.loadState.active) {
       return { ok: false, error: 'Загрузка уже идёт', model: name, load: this.publicLoadState() };
     }
+    const loadAbort = new AbortController();
+    this.loadAbort = loadAbort;
+    const loadSignal = loadAbort.signal;
+    const stopError = () => {
+      const error = new Error('Загрузка остановлена хозяином');
+      error.code = 'MODEL_LOAD_CANCELLED';
+      return error;
+    };
+    const assertNotCancelled = () => { if (loadSignal.aborted) throw stopError(); };
     // The loaded model is the operator model: persist the choice for every
     // session runtime so the first utterance does not lazily load another model.
     try { if (this.config.operator) this.config.operator.model = name; } catch { /* ignore */ }
@@ -5437,82 +6104,148 @@ export class VoiceOperatorService extends TypertRemoteService {
     const sttLabel = sttEngine === 'gigaam' ? 'GigaAM' : 'Whisper';
     this.loadState = {
       active: true,
+      cancelling: false,
       ok: null,
       model: name,
       startedAt,
       finishedAt: null,
-      percent: 2,
-      stage: 'model',
-      message: `Загрузка: модель ${name}, голос, ${sttLabel}…`,
+      percent: 0,
+      indeterminate: true,
+      stage: 'router',
+      message: `Подготовка: роутер, модель ${name}, голос, ${sttLabel}…`,
       steps: [
+        { id: 'router', label: 'Роутер', detail: '127.0.0.1:18080', status: 'pending' },
         { id: 'model', label: 'Модель', detail: name, status: 'pending' },
         { id: 'voice', label: 'Голос', detail: 'Silero TTS', status: 'pending' },
         { id: 'whisper', label: sttLabel, detail: 'распознавание речи', status: 'pending' },
       ],
     };
     trace('host', 'load-all-start', { model: name, sttEngine });
-    let currentStep = 'model';
+    let currentStep = 'router';
+    const phaseText = {
+      checking_memory: 'проверяю свободную видеопамять и RAM',
+      unloading: 'освобождаю видеокарты под модель',
+      launching: 'запускаю llama-server',
+      waiting_ready: 'llama-server загружает веса модели',
+      ready: 'модель загружена и готова',
+      error: 'ошибка запуска модели',
+    };
+    const onRouterStatus = (info = {}) => {
+      if (!this.loadState || !this.loadState.active) return;
+      const phase = String(info.phase || '');
+      if (phase === 'router-starting') {
+        this.updateLoadState({ stage: 'router', message: 'Запускаю локальный роутер…' }, { id: 'router', status: 'loading', detail: 'старт процесса' });
+      } else if (phase === 'router-waiting') {
+        this.updateLoadState({ stage: 'router', message: `Запускаю локальный роутер… ${Math.ceil((Number(info.elapsedMs) || 0) / 1000)} с` }, { id: 'router', status: 'loading', detail: 'ожидание /health' });
+      } else if (phase === 'router-ready') {
+        this.updateLoadState({ stage: 'model', message: `Роутер готов. Загружаю модель ${name}…` }, { id: 'router', status: 'done', detail: '127.0.0.1:18080 отвечает' });
+      } else if (phase.startsWith('model-')) {
+        const modelPhase = phase.slice(6);
+        const detail = String(info.detail || phaseText[modelPhase] || modelPhase);
+        const measured = Number(info.percent);
+        const hasMeasured = modelPhase === 'waiting_ready' && Number.isFinite(measured) && measured > 0;
+        this.updateLoadState({
+          stage: 'model',
+          percent: hasMeasured ? Math.max(0, Math.min(99, measured)) : 0,
+          indeterminate: !hasMeasured,
+          message: `Модель ${name}: ${detail}${info.elapsedSec !== undefined ? ` (${info.elapsedSec} с)` : ''}`,
+        }, { id: 'model', status: modelPhase === 'error' ? 'error' : (modelPhase === 'ready' ? 'done' : 'loading'), detail });
+      }
+    };
     try {
-      this.updateLoadState({ stage: 'model', percent: 5, message: `Запускаю модель ${name}…` }, { id: 'model', status: 'loading' });
-      const modelRes = await this.startModelBackend(name);
+      this.updateLoadState({ stage: 'router', indeterminate: true, message: 'Проверяю локальный роутер…' }, { id: 'router', status: 'loading' });
+      const modelRes = await this.startModelBackend(name, onRouterStatus, loadSignal);
       if (!modelRes.ok) throw new Error(modelRes.error || 'модель не загрузилась');
-      this.updateLoadState({ stage: 'model', percent: 24, message: `Модель ${name} загружена. Отправляю вводный промпт…` }, { id: 'model', status: 'loading' });
-      const warmRes = await this.warmOperatorModel(name);
+      assertNotCancelled();
+      this.updateLoadState({ stage: 'model', indeterminate: true, message: `Модель ${name} ответила на тестовый запрос. Проверяю готовность…` }, { id: 'router', status: 'done', detail: '127.0.0.1:18080 отвечает' });
+      this.updateLoadState({}, { id: 'model', status: 'loading', detail: 'модель загружена, проверяю ответ' });
+      const warmRes = await this.warmOperatorModel(name, loadSignal);
+      assertNotCancelled();
       if (!warmRes || !warmRes.ok) throw new Error((warmRes && warmRes.error) || 'модель не ответила на вводный промпт');
-      this.updateLoadState({ stage: 'voice', percent: 38, message: `Модель ответила: ${String(warmRes.text || '').slice(0, 80)}. Запускаю голос…` }, { id: 'model', status: 'done', detail: `${name}: ${String(warmRes.text || '').slice(0, 60)}` });
+      this.updateLoadState({ stage: 'voice', message: `Модель ответила: ${String(warmRes.text || '').slice(0, 80)}. Запускаю голос…` }, { id: 'model', status: 'done', detail: `реальный ответ за ${Math.round((Number(warmRes.ms) || 0) / 1000)} с: ${String(warmRes.text || '').slice(0, 45)}` });
 
       currentStep = 'voice';
-      this.updateLoadState({ percent: 42 }, { id: 'voice', status: 'loading' });
+      this.updateLoadState({}, { id: 'voice', status: 'loading', detail: 'запускаю Silero TTS и синтезирую пробную фразу' });
       this.warmSpeechAt = Date.now();
       try { this.ensureLoopback(); } catch { /* loopback is best-effort; TTS still loads */ }
       const voiceRes = await synthesizeSpeech({ config: this.config, text: 'Готова.' });
+      assertNotCancelled();
       if (!voiceRes || !voiceRes.ok || !voiceRes.audioBase64) {
         throw new Error((voiceRes && voiceRes.error) || 'голос не загрузился');
       }
-      this.updateLoadState({ stage: 'whisper', percent: 68, message: `Голос готов. Запускаю ${sttLabel}…` }, { id: 'voice', status: 'done', detail: 'Silero TTS готов' });
+      this.updateLoadState({ stage: 'whisper', message: `Голос готов. Запускаю ${sttLabel}…` }, { id: 'voice', status: 'done', detail: 'Silero TTS синтезировал пробную фразу' });
 
       currentStep = 'whisper';
-      this.updateLoadState({ percent: 72 }, { id: 'whisper', status: 'loading' });
+      this.updateLoadState({}, { id: 'whisper', status: 'loading', detail: `распознаю пробную фразу через ${sttLabel}` });
       const sttRes = await transcribeAudio({
         config: this.config,
         audioData: voiceRes.audioBase64,
         mime: 'audio/wav',
         language: this.config.voice?.language || 'ru',
       });
+      assertNotCancelled();
       if (!sttRes || !sttRes.ok) throw new Error((sttRes && sttRes.error) || `${sttLabel} не загрузился`);
       this.sttWarmAt = Date.now();
       const heard = String(sttRes.text || '').trim();
-      this.updateLoadState({ stage: 'done', percent: 100, message: `Всё загружено: модель, голос и ${sttLabel}.` }, { id: 'whisper', status: 'done', detail: heard ? `услышал: ${heard.slice(0, 60)}` : `${sttLabel} готов` });
-      this.updateLoadState({ active: false, ok: true, finishedAt: nowIso(), percent: 100, stage: 'done', message: `Всё загружено: модель, голос и ${sttLabel}.` });
+      this.updateLoadState({ stage: 'done', message: `Всё загружено: модель, голос и ${sttLabel}.` }, { id: 'whisper', status: 'done', detail: heard ? `распознал пробную фразу: ${heard.slice(0, 60)}` : `${sttLabel} ответил` });
+      this.updateLoadState({ active: false, ok: true, finishedAt: nowIso(), percent: 100, indeterminate: false, stage: 'done', message: `Всё загружено: модель, голос и ${sttLabel}.` });
       this.scheduleLoadStateClear();
       trace('host', 'load-all-done', { model: name, sttEngine, heard: heard.slice(0, 80), statusBarHideMs: 5000 });
       const greetingText = limitReplyText(String((warmRes && warmRes.text) || 'Готова к работе, хозяин.').trim()) || 'Готова к работе, хозяин.';
-      try {
-        const target = this.runtime(this.activeSessionId || '');
-        for (const rt of this.runtimes.values()) {
-          if (rt.state.speechQueue && rt.state.speechQueue.length) {
-            rt.state.speechQueue = [];
-            rt.touch(true);
+      if (!options?.quiet) {
+        try {
+          const target = this.runtime(this.activeSessionId || '');
+          for (const rt of this.runtimes.values()) {
+            if (rt.state.speechQueue && rt.state.speechQueue.length) {
+              rt.state.speechQueue = [];
+              rt.touch(true);
+            }
           }
+          target.operatorSay(greetingText, { speak: true });
+          if (target.host && typeof target.host.appendDialogue === 'function') {
+            target.host.appendDialogue({ role: 'assistant', content: greetingText });
+            if (typeof target.host.persistDialogue === 'function') target.host.persistDialogue();
+          }
+          target.touch(true);
+          trace('host', 'load-greeting-queued', { model: name, text: greetingText.slice(0, 160) });
+        } catch (error) {
+          trace('host', 'load-greeting-error', { model: name, error: error instanceof Error ? error.message : String(error) });
         }
-        target.operatorSay(greetingText, { speak: true });
-        if (target.host && typeof target.host.appendDialogue === 'function') {
-          target.host.appendDialogue({ role: 'assistant', content: greetingText });
-          if (typeof target.host.persistDialogue === 'function') target.host.persistDialogue();
-        }
-        target.touch(true);
-        trace('host', 'load-greeting-queued', { model: name, text: greetingText.slice(0, 160) });
-      } catch (error) {
-        trace('host', 'load-greeting-error', { model: name, error: error instanceof Error ? error.message : String(error) });
+      } else {
+        trace('host', 'model-voice-recovered-silently', { model: name });
       }
-      return { ok: true, model: name, loaded: true, allLoaded: true, load: this.publicLoadState(), greeting: greetingText };
+      if (this.loadAbort === loadAbort) this.loadAbort = null;
+      return { ok: true, model: name, loaded: true, allLoaded: true, load: this.publicLoadState(), greeting: options?.quiet ? '' : greetingText };
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
-      this.updateLoadState({ active: false, ok: false, finishedAt: nowIso(), message: `Ошибка загрузки: ${detail.slice(0, 240)}`, stage: currentStep }, { id: currentStep, status: 'error', detail: detail.slice(0, 200) });
+      const cancelled = loadSignal.aborted || error?.code === 'MODEL_LOAD_CANCELLED';
+      if (this.loadAbort === loadAbort) this.loadAbort = null;
+      if (cancelled) {
+        this.updateLoadState({ active: false, ok: null, cancelled: true, cancelling: false, finishedAt: nowIso(), indeterminate: false, message: 'Загрузка остановлена хозяином.' });
+        this.scheduleLoadStateClear();
+        trace('host', 'load-all-cancelled', { model: name, stage: currentStep });
+        return { ok: false, cancelled: true, error: 'Загрузка остановлена хозяином', model: name, loaded: false, allLoaded: false, load: this.publicLoadState() };
+      }
+      this.updateLoadState({ active: false, ok: false, finishedAt: nowIso(), indeterminate: false, message: `Ошибка загрузки: ${detail.slice(0, 240)}`, stage: currentStep }, { id: currentStep, status: 'error', detail: detail.slice(0, 200) });
       if (currentStep === 'voice') this.warmSpeechAt = 0;
       trace('host', 'load-all-error', { model: name, stage: currentStep, error: detail });
       return { ok: false, error: detail, model: name, loaded: false, load: this.publicLoadState() };
     }
+  }
+
+  async cancelLoadModel() {
+    const state = this.loadState;
+    if (!state || !state.active) return { ok: false, error: 'Загрузка модели сейчас не выполняется', load: this.publicLoadState() };
+    state.cancelling = true;
+    state.indeterminate = true;
+    state.message = 'Останавливаю загрузку модели…';
+    try {
+      const baseUrl = new URL(normalizeBaseUrl(this.config.operator?.baseUrl || 'http://127.0.0.1:18080/v1'));
+      await fetch(`${baseUrl.origin}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(2500), body: JSON.stringify({ alias: state.model || '' }) }).catch(() => null);
+    } catch { /* abort below is authoritative */ }
+    trace('host', 'load-cancel-requested', { model: state.model || '' });
+    try { this.loadAbort?.abort(); } catch { /* ignore */ }
+    return { ok: true, cancelling: true, message: 'Останавливаю загрузку модели…', load: this.publicLoadState() };
   }
 
   async modelStatus(model) {
@@ -5538,13 +6271,45 @@ export class VoiceOperatorService extends TypertRemoteService {
       const running = Array.isArray(body?.running) ? body.running.map((item) => String(item)) : [];
       const modelLoaded = running.includes(name);
       const voiceLoaded = await this.checkSileroHealth();
-      const whisperLoaded = !!this.sttWarmAt;
-      const allLoaded = modelLoaded && voiceLoaded && whisperLoaded;
+      const sttEngine = String(this.config.voice?.stt?.engine || 'whisper').toLowerCase();
+      const loadingNow = !!(this.loadState && this.loadState.active);
+      // Readiness is final only after loadModel has actually completed the STT
+      // warm-up. A merely listening GigaAM/Whisper service or a poll made during
+      // active loading must never enable the microphone early.
+      let whisperLoaded = !loadingNow && !!this.sttWarmAt && (sttEngine === 'gigaam' ? await checkGigaamHealth(this.config) : true);
+      // После перезапуска DSH роутер и GigaAM могут остаться загруженными, а
+      // память host обнуляется. Принимаем уже реально загруженный GigaAM
+      // (health.loaded=true), но никогда — во время активной загрузки.
+      if (!loadingNow && !whisperLoaded && modelLoaded && voiceLoaded && sttEngine === 'gigaam') {
+        try {
+          await ensureGigaamServer(this.config);
+          if (await checkGigaamHealth(this.config)) {
+            this.sttWarmAt = Date.now();
+            whisperLoaded = true;
+            trace('host', 'gigaam-existing-adopted', { model: name });
+          }
+        } catch (error) {
+          trace('host', 'gigaam-existing-probe-failed', { error: error instanceof Error ? error.message : String(error) });
+        }
+      }
+      const allLoaded = !loadingNow && modelLoaded && voiceLoaded && whisperLoaded;
       const anyLoaded = modelLoaded || voiceLoaded || whisperLoaded;
+      this.lastOperatorModelLoaded = modelLoaded;
       const statusKey = `${name}|${modelLoaded}|${voiceLoaded}|${whisperLoaded}|${running.join(',')}`;
       if (this.lastModelStatusKey !== statusKey) {
         this.lastModelStatusKey = statusKey;
         trace('host', 'model-status', { model: name, modelLoaded, voiceLoaded, whisperLoaded, anyLoaded, allLoaded, running });
+      }
+      if (!loadingNow && modelLoaded && !allLoaded && this.voiceRecoveryFor !== name) {
+        // DSH перезапустился, а роутер сохранил модель: один раз мягко
+        // поднимаем только голосовой контур, без выгрузки и повторной загрузки весов.
+        this.voiceRecoveryFor = name;
+        trace('host', 'model-voice-recovery-scheduled', { model: name, voiceLoaded, whisperLoaded });
+        this.voiceRecoveryTimer = setTimeout(() => {
+          this.voiceRecoveryTimer = null;
+          void this.loadModel(name, { quiet: true }).catch((error) => trace('host', 'model-voice-recovery-error', { model: name, error: error instanceof Error ? error.message : String(error) }));
+        }, 150);
+        if (typeof this.voiceRecoveryTimer?.unref === 'function') this.voiceRecoveryTimer.unref();
       }
       return {
         ok: true,
@@ -5568,6 +6333,8 @@ export class VoiceOperatorService extends TypertRemoteService {
     const name = String(model || this.config.operator.model || '').trim();
     const baseUrlRaw = this.config.operator.baseUrl;
     const sttLabel = String(this.config.voice?.stt?.engine || 'whisper').toLowerCase() === 'gigaam' ? 'GigaAM' : 'Whisper';
+    if (this.voiceRecoveryTimer) { clearTimeout(this.voiceRecoveryTimer); this.voiceRecoveryTimer = null; }
+    this.voiceRecoveryFor = '';
     const stoppedSteps = this.loadState && Array.isArray(this.loadState.steps)
       ? this.loadState.steps.map((step) => ({ ...step, status: 'pending' }))
       : [
@@ -5672,6 +6439,10 @@ export class VoiceOperatorService extends TypertRemoteService {
       trace('host', 'service-session-event-invalid', { hasSession: !!session, hasEvent: !!event });
       return;
     }
+    // До маршрутизации в runtime: компактирование относится ко всей сессии,
+    // а не только к активной задаче оператора.
+    applyCompactionEvent(this.activeCompactions, session.id, event);
+    this.observeSessionActivity(session, event);
     const sid = String(session.id || '').slice(0, 8);
     const type = String(event.type || '');
     const scopes = [...this.runtimes.keys()].map((key) => String(key || '').slice(0, 8));

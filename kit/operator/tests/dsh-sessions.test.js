@@ -13,6 +13,10 @@ import {
   newestLogAge,
   parseSseChunk,
   makeState,
+  nativeBusyFromSnapshot,
+  nativeCompactingFromSnapshot,
+  inboxWatcherPending,
+  typingHoldUntilFromSnapshot,
 } from '../tools/dsh-sessions.js';
 
 const S1 = 'session-aaaa1111-0000-0000-0000-000000000000';
@@ -70,7 +74,26 @@ test('activitySummary: idle только когда нет busy и журнал�
   assert.equal(out.idle, false, 'журнал ещё свежий');
   out = activitySummary(s, { sessions, queues: {}, logAgeMs: 400000, quietMs: 300000 });
   assert.equal(out.idle, true, 'сессий в работе нет, журналы молчат');
+  assert.equal(out.busyNow, false);
+  assert.equal(out.quietRemainingMs, 0);
   assert.match(formatSnapshot(out), /нет активной работы/);
+});
+
+test('activitySummary отдаёт остаток тишины для обратного отсчёта в HUD', () => {
+  let out = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: false, updatedAt: 1 }],
+    logAgeMs: 100000, quietMs: 300000, hubActivityAgeMs: 250000, now: 1000000,
+  });
+  assert.equal(out.busyNow, false);
+  assert.equal(out.idle, false);
+  assert.equal(out.quietRemainingMs, 200000);
+  out = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: true, updatedAt: 1 }],
+    logAgeMs: 1000, quietMs: 300000, hubActivityAgeMs: 1000, now: 1000000,
+  });
+  assert.equal(out.busyNow, true);
+  assert.equal(out.quietRemainingMs, 0);
+  assert.equal(out.idle, false);
 });
 
 test('очередь показывается по shortId сессии', () => {
@@ -78,6 +101,111 @@ test('очередь показывается по shortId сессии', () => 
   const out = activitySummary(s, { sessions: [{ id: S2, updatedAt: 1 }], queues: { bbbb2222: 2 } });
   assert.equal(out.rows[0].queue, 2);
   assert.equal(out.rows[0].shortId, 'bbbb2222');
+});
+
+test('любая сессия с непустой очередью блокирует общий idle-перезапуск', () => {
+  const s = makeState();
+  const out = activitySummary(s, {
+    sessions: [
+      { id: S1, running: false, updatedAt: 2 },
+      { id: S2, running: false, updatedAt: 1 },
+    ],
+    queues: { aaaa1111: 0, bbbb2222: 1 },
+    logAgeMs: 400000,
+    quietMs: 300000,
+  });
+  assert.equal(out.busyCount, 1);
+  assert.deepEqual(out.busyIds, [S2]);
+  assert.equal(out.idle, false);
+});
+
+test('нативный running/pendingInteraction из uiSession.sessionStatus блокирует idle-перезапуск', () => {
+  const out = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: false, updatedAt: 1 }],
+    nativeBusyIds: [S2],
+    logAgeMs: 400000,
+    quietMs: 300000,
+  });
+  assert.equal(out.busyCount, 1);
+  assert.equal(out.busyIds.includes(S2), true);
+  assert.equal(out.idle, false);
+});
+
+test('активное компактирование из native-status блокирует idle-рестарт независимо от running', () => {
+  const snapshot = {
+    at: 100000,
+    statuses: { [S1]: { running: false } },
+    compactions: { [S1]: { id: 'c1', turn: null, startedAt: 95000 } },
+  };
+  assert.deepEqual(nativeCompactingFromSnapshot(snapshot, 100000), [S1]);
+  assert.deepEqual(nativeBusyFromSnapshot(snapshot, 100000), [S1]);
+  assert.deepEqual(nativeCompactingFromSnapshot(snapshot, 130001), [], 'устаревший heartbeat игнорируется');
+  assert.deepEqual(nativeBusyFromSnapshot({ ...snapshot, at: 60000 }, 100000), []);
+  assert.deepEqual(nativeCompactingFromSnapshot({ at: 100000, statuses: {} }, 100000), []);
+  assert.deepEqual(nativeCompactingFromSnapshot({ at: 100000, compactions: { [S1]: {}, [S2]: {} } }, 100000).sort(), [S1, S2].sort());
+
+  let out = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: false, updatedAt: 1 }],
+    nativeBusyIds: nativeBusyFromSnapshot(snapshot, 100000),
+    nativeCompactionIds: nativeCompactingFromSnapshot(snapshot, 100000),
+    logAgeMs: 400000, quietMs: 300000, hubActivityAgeMs: 400000, now: 100000,
+  });
+  assert.equal(out.compactionBusy, true);
+  assert.deepEqual(out.compactionBusyIds, [S1]);
+  assert.equal(out.busyCount, 1);
+  assert.equal(out.idle, false);
+  assert.match(formatSnapshot(out), /идёт компактирование/);
+
+  out = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: false, updatedAt: 1 }],
+    nativeBusyIds: nativeBusyFromSnapshot({ at: 100000, statuses: {} }, 100000),
+    nativeCompactionIds: nativeCompactingFromSnapshot({ at: 100000, statuses: {} }, 100000),
+    logAgeMs: 400000, quietMs: 300000, hubActivityAgeMs: 400000, now: 100000,
+  });
+  assert.equal(out.compactionBusy, false);
+  assert.deepEqual(out.compactionBusyIds, []);
+  assert.equal(out.idle, true);
+});
+
+test('активная печать удерживает idle-рестарт ровно 10 секунд', () => {
+  const snapshot = { at: 100000, statuses: { [S1]: { running: false }, [S2]: { running: true } }, typing: { sessionId: S1, at: 95000 } };
+  assert.deepEqual(nativeBusyFromSnapshot(snapshot, 100000).sort(), [S1, S2].sort());
+  assert.equal(nativeBusyFromSnapshot(snapshot, 105001).includes(S1), false);
+  assert.deepEqual(nativeBusyFromSnapshot({ ...snapshot, at: 60000 }, 100000), []);
+  const pending = { at: 100000, statuses: { [S1]: { running: false, pendingInteraction: 'approval' } } };
+  assert.deepEqual(nativeBusyFromSnapshot(pending, 100000), [S1]);
+  const completed = { at: 100000, statuses: { [S1]: { running: false, completionUnread: true } } };
+  assert.deepEqual(nativeBusyFromSnapshot(completed, 100000), []);
+});
+
+test('окно тишины для рестарта начинается после окончания статуса Печать…', () => {
+  const saved = { at: 100000, statuses: {}, typing: { sessionId: S1, at: 95000 } };
+  const typingEndsAt = typingHoldUntilFromSnapshot(saved);
+  assert.equal(typingEndsAt, 105000);
+  // quietMs=20 c: пока статус печати ещё идёт и затем 20 с после него — рестарт запрещён.
+  let out = activitySummary(makeState(), { logAgeMs: 500000, quietMs: 20000, hubActivityAgeMs: 500000, nativeTypingUntilMs: typingEndsAt, now: 104000 });
+  assert.equal(out.typingQuietRemainingMs, 21000);
+  assert.equal(out.idle, false);
+  out = activitySummary(makeState(), { logAgeMs: 500000, quietMs: 20000, hubActivityAgeMs: 500000, nativeTypingUntilMs: typingEndsAt, now: 124999 });
+  assert.equal(out.typingQuietRemainingMs, 1);
+  assert.equal(out.idle, false);
+  out = activitySummary(makeState(), { logAgeMs: 500000, quietMs: 20000, hubActivityAgeMs: 500000, nativeTypingUntilMs: typingEndsAt, now: 125000 });
+  assert.equal(out.typingQuietRemainingMs, 0);
+  assert.equal(out.idle, true);
+});
+
+test('отработка инбокса и ожидание её повтора блокируют idle-рестарт', () => {
+  assert.equal(inboxWatcherPending({ a: { status: 'running' }, b: { status: 'ready' } }), true);
+  assert.equal(inboxWatcherPending({ a: { status: 'retry_wait' } }), true);
+  assert.equal(inboxWatcherPending({ a: { status: 'ready' }, b: { status: 'needs_human' } }), false);
+  for (const status of ['running', 'retry_wait']) {
+    const out = activitySummary(makeState(), { logAgeMs: 500000, quietMs: 20000, hubActivityAgeMs: 500000, inboxPending: inboxWatcherPending({ req: { status } }), now: 1000000 });
+    assert.equal(out.inboxBusy, true);
+    assert.equal(out.idle, false, status);
+  }
+  const free = activitySummary(makeState(), { logAgeMs: 500000, quietMs: 20000, hubActivityAgeMs: 500000, inboxPending: false, now: 1000000 });
+  assert.equal(free.inboxBusy, false);
+  assert.equal(free.idle, true);
 });
 
 test('running из /sessions — прямой статус DSH, даже без событий', () => {

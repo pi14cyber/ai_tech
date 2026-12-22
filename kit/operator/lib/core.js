@@ -30,7 +30,7 @@ export const OPERATOR_TOOL_NAMES = Object.freeze([
 ]);
 
 export const TIERS = Object.freeze(['L0', 'L1', 'L2', 'L3']);
-export const UI_ACTIONS = Object.freeze(['open_operator_panel', 'open_session', 'open_file', 'show_brief_details']);
+export const UI_ACTIONS = Object.freeze(['open_operator_panel', 'open_session', 'open_file', 'show_brief_details', 'collapse_operator_hud', 'expand_operator_hud', 'hide_operator_hud', 'show_operator_hud']);
 
 export const BRIEF_PROTOCOL = 'dsh-voice-operator/brief@1';
 export const RESULT_PROTOCOL = 'result@1';
@@ -454,6 +454,35 @@ export function verbalizeNumbersRussian(text) {
   return s.replace(/\s+/g, ' ').trim();
 }
 
+function splitLongSpokenSentence(sentence, maxWords = 25) {
+  const words = String(sentence).trim().split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return String(sentence).trim();
+  const out = [];
+  let part = [];
+  for (const word of words) {
+    part.push(word);
+    if (part.length >= maxWords) {
+      out.push(part.join(' ').replace(/[,;:]$/, '') + '.');
+      part = [];
+    }
+  }
+  if (part.length) out.push(part.join(' ').replace(/[,;:]$/, '') + '.');
+  return out.join(' ');
+}
+
+export function voiceStyleIssues(text) {
+  const s = String(text || '').trim();
+  const issues = [];
+  if (!s) return issues;
+  if (/[;()]/.test(s)) issues.push('punctuation');
+  if (/[*_#`|>]|\[[^\]]+\]\([^)]+\)/.test(s)) issues.push('markup');
+  for (const sentence of s.split(/(?<=[.!?…])\s+/)) {
+    const count = sentence.split(/\s+/).filter(Boolean).length;
+    if (count > 25) { issues.push('long_sentence'); break; }
+  }
+  return issues;
+}
+
 export function cleanSpeechText(text, maxChars = 4000) {
   let s = String(text ?? '');
   s = s.replace(/```[\s\S]*?```/g, ' ');
@@ -465,9 +494,44 @@ export function cleanSpeechText(text, maxChars = 4000) {
   s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ');
   s = s.replace(/^\s*[-•]\s+/gm, ' ');
   s = verbalizeNumbersRussian(s);
+  s = s.replace(/;/g, '. ').replace(/[()]/g, ' ');
+  s = s.split(/(?<=[.!?…])\s+/).map((sentence) => splitLongSpokenSentence(sentence)).join(' ');
   s = s.replace(/\s+/g, ' ').trim();
   if (s.length > maxChars) s = `${s.slice(0, maxChars - 1).trimEnd()}…`;
   return s;
+}
+
+// Служебные слова подтверждения не считаются новым содержанием ответа.
+// Это общий словарь для сравнения озвученных реплик, а не шаблоны фраз.
+const SPEECH_ECHO_FILLERS = new Set([
+  'хорошо', 'ладно', 'ок', 'окей', 'отлично', 'готово', 'сейчас', 'уже', 'уже',
+  'я', 'мы', 'ты', 'тебе', 'вам', 'мне', 'это', 'это', 'всё', 'все', 'вот', 'просто',
+  'понял', 'поняла', 'поняли', 'ага', 'угу', 'да', 'так', 'ну', 'быстро',
+  'ok', 'okay', 'well', 'alright', 'done', 'ready', 'now', 'already', 'just', 'it', 'i', 'have', 'will',
+]);
+
+/** Основы значимых слов реплики: первые пять букв, без пунктуации и служебных слов. */
+export function speechEchoStems(text) {
+  const words = String(text || '').toLowerCase().replace(/ё/g, 'е').match(/[\p{L}\p{N}]+/gu) || [];
+  return words
+    .filter((word) => word.length > 2 && !SPEECH_ECHO_FILLERS.has(word))
+    .map((word) => Array.from(word).slice(0, 5).join(''));
+}
+
+/**
+ * Финальное эхо уже озвученного анонса: в новой реплике нет ни одной
+ * смысловой основы, которой не было в анонсе (например, «передам» → «передал»).
+ * Любое новое слово — причина, ошибка, деталь — делает реплику значимой.
+ */
+export function isRedundantSpeechEcho(candidate, earlier) {
+  const next = String(candidate || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
+  const prev = String(earlier || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
+  if (!next || !prev) return false;
+  if (next.replace(/[\s.,!?…;:—–-]+/g, '') === prev.replace(/[\s.,!?…;:—–-]+/g, '')) return true;
+  const nextStems = [...new Set(speechEchoStems(candidate))];
+  const prevStems = new Set(speechEchoStems(earlier));
+  if (!nextStems.length || !prevStems.size) return false;
+  return nextStems.every((stem) => prevStems.has(stem));
 }
 
 /**

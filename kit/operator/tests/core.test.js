@@ -25,6 +25,7 @@ import {
   isCancelPhrase,
   isDetailedSpeechKind,
   isExplicitConfirmation,
+  isRedundantSpeechEcho,
   isOperatorAgent,
   isRepeatPhrase,
   isStatusPhrase,
@@ -39,6 +40,7 @@ import {
   speechPriority,
   spokenHistoryEntry,
   spokenPrefix,
+  speechEchoStems,
   tierForModel,
   validateControl,
   validateResult,
@@ -376,4 +378,17 @@ test('speech queue assigns priorities/order and drops detailed lines before oper
   enqueueSpeech(state, 'Читает: README.md', 'read', 5);
   pruneSpeechQueue(state, 1);
   assert.equal(state.speechQueue.every((item) => item.kind === 'operator'), true);
+});
+
+test('short action acknowledgement echo is suppressed by semantic stems, not phrase patterns', () => {
+  // Same action verb in future/past tense plus acknowledgement fillers.
+  assert.equal(isRedundantSpeechEcho('Хорошо, я передал.', 'Хорошо, я передам.'), true);
+  assert.equal(isRedundantSpeechEcho('Готово, передал это поручение.', 'Сейчас передам это поручение.'), true);
+  assert.equal(isRedundantSpeechEcho('Отправил.', 'Сейчас отправлю.'), true);
+  // Any new content word means the reply carries information and must be spoken.
+  assert.equal(isRedundantSpeechEcho('Передал, но произошла ошибка.', 'Хорошо, я передам.'), false);
+  assert.equal(isRedundantSpeechEcho('Передал в сессию Квота интерфейс.', 'Сейчас передам.'), false);
+  assert.equal(isRedundantSpeechEcho('Проверил файл, там три ошибки.', 'Сейчас проверю файл.'), false);
+  assert.deepEqual(speechEchoStems('Хорошо, я передам.'), ['перед']);
+  assert.deepEqual(speechEchoStems('Готово, передал.'), ['перед']);
 });

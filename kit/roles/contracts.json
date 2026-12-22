@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "description": "Машиночитаемые контракты шести ролей ai_tech. ROLE.md остаётся человеческим паспортом; здесь перечислены полномочия, которые проверяет verify_roles.py.",
+  "independence": {
+    "I0": {
+      "label": "самопроверка",
+      "acceptance_allowed": false,
+      "meaning": "тот же автор и тот же контекст; допустимо только как self_check до независимой проверки"
+    },
+    "I1": {
+      "label": "свежий контекст",
+      "acceptance_allowed": true,
+      "meaning": "другой экземпляр без истории генерации автора; модель может быть той же"
+    },
+    "I2": {
+      "label": "другая модель или технический контур",
+      "acceptance_allowed": true,
+      "meaning": "свежий контекст и другое семейство моделей либо отдельный детерминированный контур"
+    },
+    "I3": {
+      "label": "человек или внешняя проверка",
+      "acceptance_allowed": true,
+      "meaning": "человек-владелец либо внешний валидатор"
+    }
+  },
+  "roles": [
+    {
+      "id": "owner",
+      "title": "Владелец",
+      "kind": "human",
+      "optional": false,
+      "question": "Какую цель, цену, риск и доступ я принимаю и что подписываю?",
+      "may": ["decide", "approve", "sign", "grant_access", "change_canon", "accept_result"],
+      "forbids": ["delegate_signature", "impersonate_agent"],
+      "write_scope": "owner_decisions",
+      "cannot_review_own": false,
+      "requires_fresh_context_for_review": false
+    },
+    {
+      "id": "operator",
+      "title": "Оператор",
+      "kind": "agent_or_human",
+      "optional": true,
+      "question": "Правильно ли понято намерение владельца и можно ли передавать задачу исполнителю?",
+      "may": ["clarify", "route", "report_status", "request_approval"],
+      "forbids": ["execute", "review", "audit", "test", "approve", "sign", "change_canon"],
+      "write_scope": "operator_state_only",
+      "cannot_review_own": false,
+      "requires_fresh_context_for_review": false
+    },
+    {
+      "id": "executor",
+      "title": "Исполнитель",
+      "kind": "agent",
+      "optional": false,
+      "question": "Что нужно сделать по контракту задачи и оставить в проверяемом состоянии?",
+      "may": ["execute", "self_check"],
+      "forbids": ["approve", "sign", "change_canon", "report_verdict", "research_external"],
+      "write_scope": "working_zones",
+      "cannot_review_own": true,
+      "requires_fresh_context_for_review": false
+    },
+    {
+      "id": "evaluator",
+      "title": "Независимый оценщик",
+      "kind": "agent_or_human",
+      "optional": true,
+      "question": "Соответствует ли готовый объект заранее зафиксированным критериям и можно ли его принимать?",
+      "may": ["review", "audit", "test", "request_revision", "report_verdict"],
+      "forbids": ["execute", "approve", "sign", "change_canon", "change_criteria_after_freeze"],
+      "write_scope": "evaluation_reports_only",
+      "cannot_review_own": true,
+      "requires_fresh_context_for_review": true
+    },
+    {
+      "id": "methodologist",
+      "title": "Методолог",
+      "kind": "agent_or_human",
+      "optional": true,
+      "question": "Что и почему стоит изменить в методике, структуре или доступе и какими источниками это подтверждается?",
+      "may": ["analyze", "propose", "research_external", "report_progress"],
+      "forbids": ["execute", "approve", "sign", "change_canon", "review_own_proposal", "delete"],
+      "write_scope": "inbox_proposals_only",
+      "cannot_review_own": true,
+      "requires_fresh_context_for_review": false
+    },
+    {
+      "id": "external-validator",
+      "title": "Внешний валидатор",
+      "kind": "external",
+      "optional": true,
+      "question": "Какие внешние источники существуют по узкому вопросу и какие ограничения и белые пятна они фиксируют?",
+      "may": ["research_external", "answer_with_sources"],
+      "forbids": ["execute", "review", "audit", "test", "propose", "approve", "sign", "change_canon"],
+      "write_scope": "inbox_answers_only",
+      "cannot_review_own": false,
+      "requires_fresh_context_for_review": false
+    }
+  ]
+}

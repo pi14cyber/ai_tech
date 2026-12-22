@@ -37,6 +37,7 @@ export const BUS_URL = (process.env.TG_BUS_URL || 'http://127.0.0.1:8082').repla
 export const MODULE_URL = (process.env.TG_MODULE_URL || 'http://127.0.0.1:8083').replace(/\/+$/, '');
 export const RELAY_URL = (process.env.TG_RELAY_URL || 'http://127.0.0.1:8081').replace(/\/+$/, '');
 export const DSH_HOME = process.env.DSH_HOME || join(homedir(), '.dsh');
+export const NATIVE_STATUS_FILE = join(DSH_HOME, 'voice-operator', 'native-status.json');
 export const STATE_FILE = process.env.OPERATOR_ACTIVITY_FILE
   || fileURLToPath(new URL('../../../workspace/voice-operator/dsh-sessions.json', import.meta.url));
 export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -117,13 +118,15 @@ export function findSessionLog(sessionId, root = sessionsLogDir()) {
 
 /**
  * Проверка сессии, которая инициировала перезапуск DSH.
- * Вызывать сразу после подъёма DSH: шина отвечает, сессия на месте, агент жив,
+ * Вызывать сразу после подъёма DSH: шина отвечает, сессия есть в каталоге,
  * патч running загружен, журнал сессии существует, профиль указывает на kit/operator.
+ * Агент после рестарта может быть холодным: его поднимают открытие сессии и POST /inject.
  */
 export async function postRestartCheck(sessionId = process.env.DSH_SESSION_ID) {
   const checks = [];
+  const notes = [];
   const add = (name, pass, detail = '') => checks.push({ name, pass: Boolean(pass), detail: String(detail) });
-  if (!sessionId) { add('id сессии-инициатора известен', false, 'DSH_SESSION_ID пуст'); return { ok: false, sessionId: null, checks }; }
+  if (!sessionId) { add('id сессии-инициатора известен', false, 'DSH_SESSION_ID пуст'); return { ok: false, sessionId: null, checks, notes }; }
 
   try {
     const profileFile = join(DSH_HOME, 'profiles', 'desktop', 'package.json');
@@ -142,7 +145,8 @@ export async function postRestartCheck(sessionId = process.env.DSH_SESSION_ID) {
     const s = sessions.find((x) => String(x.id) === String(sessionId));
     add('сессия-инициатор есть в списке DSH', Boolean(s), s ? (s.title || '') : sessionId);
     if (s) {
-      add('агент сессии жив (hasAgent)', s.hasAgent === true);
+      if (s.hasAgent === true) add('агент сессии уже жив (hasAgent)', true);
+      else notes.push('агент сессии ещё холодный (hasAgent=false) — его разбудят открытие и /inject');
       add('в /sessions есть поле running (патч tg-bus загружен)', typeof s.running === 'boolean', String(s.running));
       if (s.cwd) add('cwd сессии — ai_tech', String(s.cwd).replace(/\\/g, '/').toLowerCase() === REPO_ROOT.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase(), s.cwd);
     }
@@ -154,7 +158,7 @@ export async function postRestartCheck(sessionId = process.env.DSH_SESSION_ID) {
     catch (e) { add('журнал сессии читается', false, e.message || e); }
   } else { add('журнал сессии на месте', false, 'файл не найден'); }
 
-  return { ok: checks.every((c) => c.pass), sessionId, checks };
+  return { ok: checks.every((c) => c.pass), sessionId, checks, notes };
 }
 
 /** Свежесть файлов workspace/research/<id>/ — признак идущей отработки инбокса hub. */
@@ -183,8 +187,61 @@ export function hubInboxProcessIds() {
   } catch { return []; }
 }
 
-/** Итог для снимка: статус + кто активен. */
-export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [] } = {}) {
+/** Активные компактирования из свежего снимка native-status.json (ключи объекта compactions). */
+export function nativeCompactingFromSnapshot(saved, now = Date.now(), maxAgeMs = 30000) {
+  if (!saved || !Number.isFinite(Number(saved.at)) || now - Number(saved.at) > maxAgeMs) return [];
+  const raw = saved.compactions;
+  if (Array.isArray(raw)) return [...new Set(raw.map((item) => String(item?.sessionId ?? item ?? '').trim()).filter(Boolean))];
+  if (!raw || typeof raw !== 'object') return [];
+  return Object.keys(raw).map((id) => String(id || '').trim()).filter(Boolean);
+}
+
+export function nativeCompactingSessionIds(now = Date.now(), maxAgeMs = 30000) {
+  try { return nativeCompactingFromSnapshot(JSON.parse(readFileSync(NATIVE_STATUS_FILE, 'utf8')), now, maxAgeMs); } catch { return []; }
+}
+
+/** Итог для снимка: статус + кто активен. Свежий снимок uiSession.sessionStatus: busy = running, pendingInteraction, typing или компактирование. */
+export function nativeBusyFromSnapshot(saved, now = Date.now(), maxAgeMs = 30000, typingHoldMs = 10000) {
+  if (!saved || !Number.isFinite(Number(saved.at)) || now - Number(saved.at) > maxAgeMs) return [];
+  const ids = new Set(Object.entries(saved.statuses || {})
+    .filter(([, value]) => value && (value.running === true || !!value.pendingInteraction))
+    .map(([id]) => String(id)));
+  for (const id of nativeCompactingFromSnapshot(saved, now, maxAgeMs)) ids.add(id);
+  // Набор текста владельцем — тоже занятость: не перезапускать под руками.
+  const typing = saved.typing;
+  if (typing && typing.sessionId && Number.isFinite(Number(typing.at)) && now - Number(typing.at) < typingHoldMs) ids.add(String(typing.sessionId));
+  return [...ids];
+}
+
+export function nativeBusySessionIds(now = Date.now(), maxAgeMs = 30000) {
+  try { return nativeBusyFromSnapshot(JSON.parse(readFileSync(NATIVE_STATUS_FILE, 'utf8')), now, maxAgeMs); } catch { return []; }
+}
+
+/** Момент окончания статуса «Печать…»: последняя вставка + 10 секунд. */
+export function typingHoldUntilFromSnapshot(saved, holdMs = 10000) {
+  const typing = saved && saved.typing;
+  if (!typing || !typing.sessionId || !Number.isFinite(Number(typing.at)) || Number(typing.at) <= 0) return 0;
+  return Number(typing.at) + Math.max(0, Number(holdMs) || 0);
+}
+
+export function nativeTypingUntil(now = Date.now(), maxAgeMs = 30000) {
+  try {
+    const saved = JSON.parse(readFileSync(NATIVE_STATUS_FILE, 'utf8'));
+    if (!saved || !Number.isFinite(Number(saved.at)) || now - Number(saved.at) > maxAgeMs) return 0;
+    return typingHoldUntilFromSnapshot(saved);
+  } catch { return 0; }
+}
+
+/** Отработка инбокса: воркер запущен или ждёт автоматического повтора. */
+export function inboxWatcherPending(state) {
+  return Object.values(state && typeof state === 'object' ? state : {}).some((item) => item && ['running', 'retry_wait'].includes(item.status));
+}
+
+export function inboxWatcherBusy() {
+  try { return inboxWatcherPending(JSON.parse(readFileSync(join(REPO_ROOT, 'workspace', 'inbox-watcher', 'service-state.json'), 'utf8'))); } catch { return false; }
+}
+
+export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [], nativeBusyIds = [], nativeCompactionIds = [], nativeTypingUntilMs = 0, inboxPending = false, now = Date.now() } = {}) {
   const rows = sessions.map((raw) => {
     const id = String(raw.id);
     const st = state.sessions[id] || {};
@@ -210,19 +267,41 @@ export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = 
     };
   });
   rows.sort((a, b) => (b.state === 'running' ? 1 : 0) - (a.state === 'running' ? 1 : 0) || b.updatedAt - a.updatedAt);
-  const busyIds = new Set(rows.filter((r) => r.state === 'running' || r.state === 'waiting').map((r) => r.id));
+  // Бездействие — это отсутствие работы ВО ВСЕХ сессиях: активный или
+  // ожидающий ход, а также непустая очередь сообщений любой сессии.
+  const busyIds = new Set(rows.filter((r) => r.state === 'running' || r.state === 'waiting' || r.queue > 0).map((r) => r.id));
   // Сессии, о которых знает только поток событий (их ещё нет в /sessions), тоже считаем.
   for (const s of busySessions(state)) if (!rows.some((r) => r.id === s.id)) busyIds.add(s.id);
+  // Тот же смысл занятости, что у нативной левой панели DSH: running или
+  // pendingInteraction. Снимок присылает клиент; устаревший (>30 с) игнорируем.
+  for (const id of Array.isArray(nativeBusyIds) ? nativeBusyIds : []) busyIds.add(String(id));
+  // Компактирование — отдельная явная занятость: ручной /compact DSH отдаёт
+  // как idle, поэтому только running/pendingInteraction его не поймают.
+  const compactionBusyIds = [...new Set((Array.isArray(nativeCompactionIds) ? nativeCompactionIds : []).map((id) => String(id || '').trim()).filter(Boolean))];
+  for (const id of compactionBusyIds) busyIds.add(id);
+  const compactionBusy = compactionBusyIds.length > 0;
   const busyCount = busyIds.size;
   const hubBusy = hubPids.length > 0;
-  const idle = busyCount === 0 && !hubBusy && logAgeMs >= quietMs && hubActivityAgeMs >= quietMs;
-  return { busyCount, idle, rows, busyIds: [...busyIds], logAgeMs, hubBusy, hubPids, hubActivityAgeMs };
+  // Окно тишины после печати начинается только когда статус «Печать…» уже
+  // закончился (lastKey + 10 с), и длится полный quietMs.
+  const typingQuietRemainingMs = nativeTypingUntilMs > 0 ? Math.max(0, nativeTypingUntilMs + quietMs - now) : 0;
+  // Ожидание/выполнение отработки инбокса — тоже занятость: рестарт запрещён.
+  const inboxBusy = !!inboxPending;
+  // Для HUD: пока идёт работа, отсчёт ещё не начался; после её окончания
+  // показываем остаток тишины по тому же расчёту, что и разрешение рестарта.
+  const busyNow = busyCount > 0 || hubBusy || inboxBusy || compactionBusy || nativeTypingUntilMs > now;
+  const logQuietRemainingMs = Number.isFinite(logAgeMs) ? Math.max(0, quietMs - logAgeMs) : 0;
+  const hubQuietRemainingMs = Number.isFinite(hubActivityAgeMs) ? Math.max(0, quietMs - hubActivityAgeMs) : 0;
+  const quietRemainingMs = busyNow ? 0 : Math.max(logQuietRemainingMs, hubQuietRemainingMs, typingQuietRemainingMs);
+  const idle = !busyNow && quietRemainingMs === 0;
+  return { busyCount, idle, rows, busyIds: [...busyIds], logAgeMs, hubBusy, hubPids, hubActivityAgeMs, inboxBusy, compactionBusy, compactionBusyIds, nativeTypingUntilMs, typingQuietRemainingMs, busyNow, quietRemainingMs };
 }
 
 /** Короткий человекочитаемый отчёт для --снимок. */
 export function formatSnapshot(summary) {
   const lines = [];
   const active = summary.rows.filter((r) => r.state === 'running' || r.state === 'waiting');
+  if (summary.compactionBusy) lines.push(`идёт компактирование: ${(summary.compactionBusyIds || []).join(', ')}`);
   const tail = summary.busyCount > 0
     ? 'в DSH есть активность'
     : summary.idle
@@ -348,7 +427,7 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
           }
           const age = newestLogAge(sessionsLogDir(), now);
           const hubAge = newestHubActivityAge(join(REPO_ROOT, 'workspace', 'research'), now);
-          const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs, hubActivityAgeMs: hubAge, hubPids });
+          const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), now });
           if (summary.idle && state.idleSince === null) {
             // Тишина уже длится logAge мс: порог — это время с последней активности.
             state.idleSince = now - (Number.isFinite(age) ? Math.min(age, quietMs) : quietMs);
@@ -392,12 +471,26 @@ async function main() {
   const quietArg = args.find((a) => a.startsWith('--порог-тишины='));
   const quietMs = quietArg ? Math.max(5, Number(quietArg.split('=')[1]) || 300) * 1000 : 300000;
 
+  if (args.includes('--уведомить-телеграм')) {
+    const text = process.env.DSH_TG_NOTIFY_TEXT || args.filter((a) => a !== '--уведомить-телеграм').join(' ');
+    if (!String(text || '').trim()) { console.error('пустой текст уведомления'); return 2; }
+    let result = { ok: false, reason: 'не отправлено' };
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      result = await notifyTelegram(text);
+      if (result.ok) break;
+      await new Promise((resolveWait) => setTimeout(resolveWait, 700 * attempt));
+    }
+    console.log(`уведомление в Телеграм: ${result.ok ? 'отправлено' : `не отправлено (${result.reason})`}`);
+    return result.ok ? 0 : 1;
+  }
+
   const checkArg = args.find((a) => a === '--проверка-сессии' || a.startsWith('--проверка-сессии='));
   if (checkArg) {
     const id = checkArg.includes('=') ? checkArg.split('=').slice(1).join('=') : process.env.DSH_SESSION_ID;
     const result = await postRestartCheck(id);
     console.log(`проверка сессии после перезапуска: ${result.sessionId || '—'}`);
     for (const c of result.checks) console.log(`${c.pass ? '✓' : '✗'} ${c.name}${c.detail ? ' — ' + c.detail : ''}`);
+    for (const note of result.notes || []) console.log(`• ${note}`);
     console.log(`ИТОГ: ${result.ok ? 'OK — сессия в порядке' : 'ЕСТЬ ПРОБЛЕМЫ'}`);
     return result.ok ? 0 : 1;
   }
@@ -416,7 +509,8 @@ async function main() {
   const sessions = bus?.sessions || [];
   const hubAge = newestHubActivityAge(join(REPO_ROOT, 'workspace', 'research'));
   const hubPids = hubInboxProcessIds();
-  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids });
+  const now = Date.now();
+  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), now });
   if (json) console.log(JSON.stringify({ ...summary, state: { seq: state.seq, idleSince: state.idleSince } }, null, 2));
   else console.log(formatSnapshot(summary));
   return bus ? (summary.busyCount ? 3 : 0) : 1;

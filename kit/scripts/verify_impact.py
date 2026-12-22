@@ -20,6 +20,9 @@ HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent
 FACTS = ROOT / "kit" / "knowledge" / "facts.yaml"
 SOURCES = ROOT / "kit" / "knowledge" / "sources.yaml"
+if str(HERE.parent) not in sys.path:
+    sys.path.insert(0, str(HERE.parent))
+import review_claims
 CUTOFF = "2026-12-15"
 IMPACT = re.compile(r"\*\*Импакт[^*]*:\*\*\s*(.+)")
 DATE = re.compile(r"\*\*(?:Дата получения|Дата ответа|Дата):\*\*\s*(\d{2}\.\d{2}\.\d{4}|\d{4}-\d{2}-\d{2})")
@@ -65,6 +68,15 @@ def check() -> list[str]:
         if status and any(word in status for word in ("в работе", "ждёт", "ожидает", "получен", "на проверке")):
             # Пока ответ в работе/на проверке, импакт ещё не может быть объявлен.
             # Проверяем его только у принятого или отклонённого ответа.
+            continue
+        rid = path.name[:-len(".answer.md")]
+        manifest = review_claims.manifest_path(ROOT, rid)
+        if review_claims.review_required(ROOT, rid) or manifest.exists():
+            # Новый контракт: импакт сверяется не только с существованием ID,
+            # но и с разбором всех утверждений и решений по ссылкам.
+            review_problems, _ = review_claims.validate_review(
+                ROOT, rid, answer=path, manifest=manifest)
+            problems.extend("%s: %s" % (rel, item) for item in review_problems)
             continue
         dates = DATE.findall(text[:1500])
         if dates and iso_date(dates[0]) < CUTOFF:

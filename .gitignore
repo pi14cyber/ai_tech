@@ -27,6 +27,10 @@ kit/scripts/_selftest*/
 kit/voice-operator/
 kit/workspace/
 
+# Runtime-данные локального роутера (логи и измеренная калибровка)
+kit/operator/tools/local-router/logs/
+kit/operator/tools/local-router/calibration.json
+
 # Служебное
 .DS_Store
 *.log

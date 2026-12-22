@@ -44,6 +44,7 @@ function descriptor(method, parameters = []) {
 
 export const VOICE_INVOCATIONS = Object.freeze([
   descriptor('snapshot', [param('scopeId')]),
+  descriptor('overview', [param('activeSessionId')]),
   descriptor('ownerMessage', [param('text'), param('scopeId')]),
   descriptor('transcribe', [param('audioData'), param('mime'), param('language')]),
   descriptor('synthesize', [param('text')]),
@@ -60,6 +61,7 @@ export const VOICE_INVOCATIONS = Object.freeze([
   descriptor('selectExecutor', [param('sessionId'), param('scopeId')]),
   descriptor('updateOptions', [param('optionsJson'), param('scopeId')]),
   descriptor('loadModel', [param('model')]),
+  descriptor('cancelLoadModel', []),
   descriptor('modelStatus', [param('model')]),
   descriptor('unloadModel', [param('model')]),
   descriptor('ackUiAction', [param('id')]),
@@ -68,6 +70,8 @@ export const VOICE_INVOCATIONS = Object.freeze([
   descriptor('ensureLoopback', []),
   descriptor('poll', [param('activeSessionId')]),
   descriptor('clientTrace', [param('entryJson'), param('scopeId')]),
+  descriptor('reportNativeStatus', [param('statusJson')]),
+  descriptor('ackOpenSession', [param('id')]),
 ]);
 
 export const VOICE_REMOTE = Object.freeze({

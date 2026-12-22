@@ -3,4 +3,11 @@
 # goal_id ссылается на O-NNN из workspace/strategy/objectives.json,
 # evidence_facts — на F-NNN из kit/knowledge/facts.yaml.
 
-hypotheses: []
+hypotheses:
+  - id: H-001
+    statement: "Если отделить в недельном мониторе контекст и кэш браузерного профиля от аномалий, то здоровый снимок не будет требовать дорогого LLM-разбора, а высокая доля ошибок и повторов сохранят срабатывание."
+    status: testing
+    metric: "На здоровом снимке review_reasons пуст и needs_llm_review=false; синтетические high_tool_error_rate и many_retries дают review_reasons; temporary_files игнорирует .hub-profile и ловит реальный .tmp."
+    due: 2026-12-28
+    goal_id: O-001
+    evidence_facts: ""

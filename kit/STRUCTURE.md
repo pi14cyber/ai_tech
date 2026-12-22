@@ -154,13 +154,15 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/scripts/verify_strategy.py` | проверка workspace/strategy|plans|briefs: реестры, ссылки, доказательства, блоки сводки |
 | `kit/scripts/verify_hub_archive.py` | строгая проверка архива первоисточников hub (docId=sha256 PDF, хэши PDF/TXT, манифест↔index↔проекция, сироты) и снимка реестров watcher |
 | `kit/scripts/verify_hypotheses.py` | H-реестр `kit/knowledge/hypotheses.yaml`: H-NNN ↔ O-NNN, статусы, сроки, evidence_facts F-ID |
+| `kit/scripts/role_assignments.py` | проверка записей назначения ролей в `workspace/role-assignments`: автор/оценщик, модель, контекст, замороженные критерии, хеши, права, I1–I3; `--self-test` |
 | `kit/scripts/find.py` | локальный поиск по F/S, карточкам, навыкам и клонам (кэш в workspace/.cache) |
 | `kit/scripts/turn.py` | детерминированный движок хода по таблице m2 |
 | `kit/scripts/inbox.py` | пайплайн инбокса: журнал, зоны, приём единицы, запрос, закрытие, проверка (механика 77K) |
 | `kit/scripts/inbox_owner.py` | владелец запроса: закрепить за сессией, ждать «ответ записан», показать ДОКАЧКУ/импакт, закрыть только свои |
+| `kit/scripts/review_claims.py` | обязательный разбор ответа: все существенные утверждения, решения по ссылкам, F/S и импакт; `init` / `refresh` / `check` / `--self-test` |
 | `kit/scripts/pair_rules.py` | правила пары «запрос — заготовка», ворота и самопроверка (Q-полнота) |
 | `kit/scripts/new_request.py` | создание пары запрос→заготовка и строки журнала с precheck (парность 77K) |
-| `kit/CHECKS.md` | сгенерированный список 22 блоков приёмки из `kit/rules/canon.json` |
+| `kit/CHECKS.md` | сгенерированный список 26 блоков приёмки из `kit/rules/canon.json` |
 | `kit/REFERENCE.md` | справочник: таблица возможностей оболочки и границы (вынесено из AGENTS §16) |
 | `kit/scripts/gen_registry_md.py` | сборка реестров `REGISTRY-FACTS.md` и `REGISTRY-SOURCES.md` из YAML, `--check` |
 | `kit/scripts/inbox_to_txt.py` | TXT-first: копии тяжёлых файлов инбокса и архива, реестр TXT |

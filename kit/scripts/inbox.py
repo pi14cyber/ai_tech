@@ -281,6 +281,17 @@ def close_pair(args, request: Path, answer: Path) -> int:
     if not (status.startswith("принят") or status.startswith("отклон")):
         print("ИТОГ: 1 — ответ без закрытого статуса «принят»/«отклонён»: %s (статус: %r)" % (args.id, status))
         return 1
+    # Закрытие пары — ворота депозита: непрошедший разбор не уезжает в кейс.
+    if str(HERE.parent) not in sys.path:
+        sys.path.insert(0, str(HERE.parent))
+    from review_claims import validate_review
+    review_problems, _ = validate_review(ROOT, args.id, answer=answer)
+    if review_problems:
+        print("ИТОГ: 1 — разбор ответа не принят, закрывать рано:")
+        for problem in review_problems:
+            print("  - %s" % problem)
+        print("  исправить и проверить: python kit/scripts/review_claims.py check %s" % args.id)
+        return 1
     dest = Path(args.выехал) if args.выехал else CASES / datetime.date.today().strftime("%Y-%m") / args.id
     if not dest.is_absolute():
         dest = ROOT / dest
@@ -322,6 +333,57 @@ def cmd_close(args) -> int:
     if request.exists() and answer.exists():
         return close_pair(args, request, answer)
     return close_unit(args)
+
+
+def cmd_reopen(args) -> int:
+    """Вернуть разобранную пару из кейса в инбокс для повторного разбора.
+
+    Ничего не перезаписывает: если файл с тем же именем уже есть в инбоксе,
+    команда останавливается. Прежний каталог кейса и причина повторного
+    открытия сохраняются в заявке владельца (`inbox_owner.py переоткрыть`).
+    """
+    request = INBOX / "requests" / (args.id + ".md")
+    answer = INBOX / "answers" / (args.id + ".answer.md")
+    if request.exists() or answer.exists():
+        print("ИТОГ: 1 — пара уже открыта в инбоксе: %s" % args.id)
+        return 1
+    row = find_row(request.name)
+    if row is None:
+        print("ИТОГ: 2 — нет строки журнала для %s" % request.name)
+        return 2
+    status = row["cells"][COLUMNS.index("Статус")]
+    if status != "разобрано":
+        print("ИТОГ: 2 — %s не разобран (статус: %r)" % (args.id, status))
+        return 2
+    dest = row["cells"][COLUMNS.index("Куда выехал")].strip(" `")
+    if not dest:
+        print("ИТОГ: 2 — у %s не указано, куда выехала пара" % args.id)
+        return 2
+    case_dir = (ROOT / dest).resolve()
+    try:
+        case_dir.relative_to(ROOT.resolve())
+    except ValueError:
+        print("ИТОГ: 2 — каталог кейса вне рабочей папки: %s" % dest)
+        return 2
+    if not case_dir.is_dir():
+        print("ИТОГ: 2 — каталог кейса не существует: %s" % dest)
+        return 2
+    pairs = ((case_dir / request.name, request), (case_dir / answer.name, answer))
+    missing = [str(source.relative_to(ROOT)) for source, _ in pairs if not source.is_file()]
+    if missing:
+        print("ИТОГ: 2 — в кейсе нет файлов пары: %s" % ", ".join(missing))
+        return 2
+    occupied = [str(target.relative_to(ROOT)) for _, target in pairs if target.exists()]
+    if occupied:
+        print("ИТОГ: 1 — цель уже существует, перезапись запрещена: %s" % ", ".join(occupied))
+        return 1
+    for source, target in pairs:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(source, target)
+        print("возвращено: %s → %s" % (rel(source), rel(target)))
+    update_row(request.name, **{"Куда выехал": "", "Статус": "в работе", "Депозит": ""})
+    print("пара открыта для повторного разбора: %s" % args.id)
+    return 0
 
 
 def cmd_status(_args) -> int:
@@ -485,6 +547,8 @@ def main(argv=None) -> int:
     close = sub.add_parser("закрыть")
     close.add_argument("id")
     close.add_argument("--выехал", default="")
+    reopen = sub.add_parser("переоткрыть")
+    reopen.add_argument("id")
     args = parser.parse_args(argv)
     return {
         "статус": cmd_status,
@@ -492,6 +556,7 @@ def main(argv=None) -> int:
         "новая": cmd_new,
         "запрос": cmd_request,
         "закрыть": cmd_close,
+        "переоткрыть": cmd_reopen,
     }[args.cmd](args)
 
 

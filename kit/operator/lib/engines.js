@@ -48,7 +48,9 @@ export async function checkGigaamHealth(config) {
     const response = await fetch(`http://${g.host}:${g.port}/health`, { signal: AbortSignal.timeout(1500) });
     if (!response.ok) return false;
     const body = await response.json().catch(() => ({}));
-    return !!(body && body.ok);
+    // GigaAM отвечает ok уже во время инициализации; loaded=true означает,
+    // что веса приняты и сервер действительно готов распознавать.
+    return !!(body && body.ok && body.loaded !== false);
   } catch {
     return false;
   }

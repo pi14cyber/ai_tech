@@ -43,6 +43,7 @@ const СПРАВКА = `Печать страницы в PDF через Chrome.
   --без-тегов            не строить размеченный PDF
   --без-закладок         не строить закладки из заголовков
   --окно                 видимый Chrome: нужен сайтам за Cloudflare
+  --проверить-заголовок  прочитать DOM-заголовок/OG/h1 и отсеять страницы ошибок
 
   Коды возврата: 0 — файл записан, 2 — неверные ключи, 3 — защита сайта,
   4 — страница не загрузилась или не напечаталась.`;
@@ -64,6 +65,7 @@ function разобратьАргументы(аргументы) {
     окно: false,
     ждать: 0,
     таймаут: 5000,
+    проверитьЗаголовок: false,
   };
 
   for (const аргумент of аргументы) {
@@ -89,6 +91,7 @@ function разобратьАргументы(аргументы) {
       case 'замер': итог.замер = true; break;
       case 'а4': итог.а4 = true; break;
       case 'окно': итог.окно = true; break;
+      case 'проверить-заголовок': итог.проверитьЗаголовок = true; break;
       case 'ждать': итог.ждать = Number(значение); break;
       case 'таймаут': итог.таймаут = Number(значение); break;
       case 'справка': case 'h': итог.справка = true; break;
@@ -100,7 +103,7 @@ function разобратьАргументы(аргументы) {
   if (итог.адрес && !/^https?:\/\//i.test(итог.адрес)) throw new Error(`адрес должен начинаться с http(s): ${итог.адрес}`);
   if (!Number.isFinite(итог.масштаб) || итог.масштаб < 0.5 || итог.масштаб > 2) throw new Error('--масштаб: от 0.5 до 2');
   if (!Number.isFinite(итог.таймаут) || итог.таймаут < 1000) throw new Error('--таймаут: не меньше 1000 мс');
-  итог.медленный = итог.окно || итог.замер || итог.а4 || итог.медиа !== 'печать' || итог.масштаб !== 1
+  итог.медленный = итог.проверитьЗаголовок || итог.окно || итог.замер || итог.а4 || итог.медиа !== 'печать' || итог.масштаб !== 1
     || итог.своиРазмеры || !итог.теги || !итог.закладки || итог.ждать > 0;
   return итог;
 }
@@ -303,16 +306,30 @@ function погасить(процесс) {
   }
 }
 
-function записатьМанифест({ файл, адрес, итоговыйАдрес, статус, путьПечати, медиа, масштаб, бумага, запуск }) {
+function чистойЗаголовок(значение) {
+  return String(значение ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function заголовокПохожНаОшибку(значение) {
+  const текст = чистойЗаголовок(значение);
+  if (!текст) return false;
+  return /(?:^|[-–—|:]\s*)(?:error(?=\s*[:.\-–—]|\s*$)|ошибка(?=\s*(?:[:.\-–—]|\d)|\s*$)|403|404|500|502|503|access\s+denied|access\s+forbidden|forbidden|not\s+found|page\s+not\s+found|temporarily\s+unavailable|service\s+unavailable|too\s+many\s+requests|request\s+could\s+not\s+be\s+satisfied|just\s+a\s+moment|attention\s+required|verify\s+you\s+are\s+human|checking\s+your\s+browser|доступ\s+ограничен|подозрительная\s+активность|проверка\s+запроса|не\s+уда[её]тся\s+дать\s+ответ|не\s+уда[её]тся\s+получить\s+доступ\s+к\s+сайту|этот\s+сайт\s+не\s+работает|this\s+site\s+can(?:'|’)?t\s+be\s+reached|this\s+page\s+isn(?:'|’)?t\s+working)(?=$|[\s.:;!?—–|-])/iu.test(текст);
+}
+
+function записатьМанифест({ файл, адрес, итоговыйАдрес, статус, путьПечати, медиа, масштаб, бумага, запуск,
+  title, titleSource, titleCandidates }) {
   const буфер = fs.readFileSync(файл);
   if (!буфер.subarray(0, 5).equals(Buffer.from('%PDF-'))) {
     throw new Error('Chrome записал не PDF');
   }
+  const заголовокИзДом = чистойЗаголовок(title);
   const папка = path.dirname(файл);
   const манифест = {
     url: адрес,
     finalUrl: итоговыйАдрес || адрес,
-    title: заголовокИзПдф(буфер),
+    title: заголовокИзДом || заголовокИзПдф(буфер),
+    titleSource: заголовокИзДом ? (titleSource || 'dom') : 'pdf-meta',
+    ...(titleCandidates ? { titleCandidates } : {}),
     status: статус ?? null,
     printedAt: new Date().toISOString(),
     path: путьПечати,
@@ -520,9 +537,41 @@ async function напечататьЧерезБраузер(настройки) 
     await загрузка;
     учестьЗапрос();
 
-    const заголовок = await выполнить('document.title');
-    const началоТекста = await выполнить('(document.body?.innerText || "").slice(0, 600)');
-    if (/just a moment|один момент|attention required|verify you are human|checking your browser|доступ ограничен/i.test(`${заголовок}\n${началоТекста}`)) {
+    const страница = await выполнить(`(() => {
+      const чисто = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
+      const мета = (sel) => document.querySelector(sel)?.getAttribute('content') || '';
+      const h1 = [...document.querySelectorAll('h1')].find((e) => чисто(e.innerText));
+      return {
+        finalUrl: location.href,
+        documentTitle: чисто(document.title),
+        ogTitle: чисто(мета('meta[property="og:title"]')),
+        twitterTitle: чисто(мета('meta[name="twitter:title"]')),
+        h1: чисто(h1?.innerText || ''),
+        началоТекста: чисто(document.body?.innerText || '').slice(0, 600),
+        ошибкаЗагрузки: Boolean(document.querySelector('#main-frame-error, #sub-frame-error, .error-code')),
+      };
+    })()`);
+    const titleCandidates = {
+      documentTitle: страница.documentTitle,
+      ogTitle: страница.ogTitle,
+      twitterTitle: страница.twitterTitle,
+      h1: страница.h1,
+    };
+    const выбранныйЗаголовок = [
+      ['og:title', страница.ogTitle],
+      ['twitter:title', страница.twitterTitle],
+      ['h1', страница.h1],
+      ['document.title', страница.documentTitle],
+    ].find(([, значение]) => значение && значение.length <= 500) || [null, ''];
+    const заголовок = выбранныйЗаголовок[1];
+    const titleSource = выбранныйЗаголовок[0];
+    const ошибкаВЗаголовке = Object.values(titleCandidates).find(заголовокПохожНаОшибку);
+    if (ошибкаВЗаголовке) return { код: 3, сообщение: `страница ошибки/заглушка: ${ошибкаВЗаголовке}` };
+    if (страница.ошибкаЗагрузки) return { код: 4, сообщение: `браузер не загрузил страницу: ${заголовок || 'без заголовка'}` };
+    if (настройки.проверитьЗаголовок && !заголовок) {
+      return { код: 4, сообщение: 'не найден заголовок страницы (document.title, OG, twitter:title, h1)' };
+    }
+    if (/just a moment|один момент|attention required|verify you are human|checking your browser|доступ ограничен/i.test(`${заголовок}\n${страница.началоТекста}`)) {
       return { код: 3, сообщение: `сайт отдал проверку браузера (${заголовок || 'без заголовка'}); повторите с --окно` };
     }
     if (статус && статус >= 400) return { код: 3, сообщение: `страница ответила HTTP ${статус}` };
@@ -554,10 +603,10 @@ async function напечататьЧерезБраузер(настройки) 
         generateTaggedPdf: настройки.теги,
         generateDocumentOutline: настройки.закладки,
         transferMode: 'ReturnAsBase64',
-      }, 15000));
+      }, Math.max(15000, настройки.таймаут)));
     } catch (ошибка) {
       if (/нет ответа за/.test(ошибка.message)) {
-        throw new Error(`страница не напечаталась через браузер за 15 с (${размеры?.высота ?? '?'} px); для длинных страниц вызывайте без --а4 и без смены стилей — быстрый путь печатает их за секунды`);
+        throw new Error(`страница не напечаталась через браузер за ${Math.round(Math.max(15000, настройки.таймаут) / 1000)} с (${размеры?.высота ?? '?'} px); для длинных страниц вызывайте без --а4 и без смены стилей — быстрый путь печатает их за секунды`);
       }
       throw ошибка;
     }
@@ -570,7 +619,10 @@ async function напечататьЧерезБраузер(настройки) 
     const манифест = записатьМанифест({
       файл,
       адрес: настройки.адрес,
-      итоговыйАдрес: настройки.адрес,
+      итоговыйАдрес: страница.finalUrl || настройки.адрес,
+      title: заголовок,
+      titleSource,
+      titleCandidates,
       статус,
       путьПечати: 'браузер',
       медиа: настройки.медиа,
@@ -625,4 +677,6 @@ async function main() {
   }
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { чистойЗаголовок, заголовокПохожНаОшибку, разобратьАргументы };

@@ -1,0 +1,205 @@
+[
+  {
+    "alias": "qwen4-35b",
+    "model": "C:\\llama\\models\\Qwen4-35B-A3B-Uncensored-AD-IQ4_XS-00001-of-00002.gguf",
+    "lora": "C:\\llama\\models\\Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf",
+    "ctx": 131072,
+    "port": 8080,
+    "peak_mb": 38000,
+    "allow_spill": true,
+    "args": [
+      "-ngl",
+      "99",
+      "-ts",
+      "14000,10500",
+      "--main-gpu",
+      "1",
+      "-np",
+      "1",
+      "--temp",
+      "1.0",
+      "--top-p",
+      "0.95",
+      "--top-k",
+      "20",
+      "--min-p",
+      "0"
+    ]
+  },
+  {
+    "alias": "qwen3.8-27b",
+    "model": "C:\\Models\\Qwen3.8-27B\\Qwen3.8-27B-EfficientThink-SimPO-Q4-LynnStyle.gguf",
+    "mmproj": "C:\\Models\\Qwen3.8-27B\\mmproj-Qwen3.8-27B-Q6_K.gguf",
+    "ctx": 65536,
+    "port": 8093,
+    "peak_mb": 21000,
+    "args": [
+      "-ngl",
+      "99"
+    ]
+  },
+  {
+    "alias": "qwen3-vl-8b",
+    "model": "F:\\Models\\qwen3-vl-8b\\Qwen3-VL-8B-Instruct-Q4_K_M.gguf",
+    "mmproj": "F:\\Models\\qwen3-vl-8b\\mmproj-Qwen3-VL-8B-Instruct-Q8_0.gguf",
+    "ctx": 32768,
+    "port": 8091,
+    "peak_mb": 7000,
+    "args": [
+      "-ngl",
+      "99"
+    ]
+  },
+  {
+    "alias": "qianfan-ocr",
+    "model": "F:\\Models\\qianfan-ocr\\Qianfan-OCR-Q8_0.gguf",
+    "mmproj": "F:\\Models\\qianfan-ocr\\mmproj-Qianfan-OCR-Q8_0.gguf",
+    "ctx": 8192,
+    "port": 8092,
+    "peak_mb": 6000,
+    "args": [
+      "-ngl",
+      "99"
+    ]
+  },
+  {
+    "alias": "qwen3.8-9b",
+    "model": "F:\\Models\\тест-связок\\Qwen3.8-9B-Distill\\Qwen3.8-9B-Q4_K_M.gguf",
+    "ctx": 32768,
+    "port": 8094,
+    "peak_mb": 7000,
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "1"
+    },
+    "args": [
+      "-ngl",
+      "99",
+      "-np",
+      "1"
+    ]
+  },
+  {
+    "alias": "minicpm5-15b",
+    "model": "F:\\Models\\тест-связок\\MiniCPM5-15B-A2.5B\\MiniCPM5-15B-A2.5B-Q5_K_M.gguf",
+    "ctx": 32768,
+    "port": 8095,
+    "peak_mb": 13000,
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "0"
+    },
+    "args": [
+      "-ngl",
+      "99",
+      "-np",
+      "1"
+    ]
+  },
+  {
+    "alias": "ornith-1.5-35b",
+    "model": "F:\\Models\\тест-связок\\Ornith-1.5-35B-A3B-GGUF\\Ornith-1.5-35B-A3B-AD-Q4_K-IQ4_XS.gguf",
+    "ctx": 262144,
+    "port": 8101,
+    "peak_mb": 26000,
+    "allow_spill": true,
+    "args": [
+      "-ngl",
+      "99",
+      "-ts",
+      "14000,10500",
+      "--main-gpu",
+      "1",
+      "-np",
+      "1",
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0"
+    ]
+  },
+  {
+    "alias": "qwen4-ud-iq3xxs",
+    "model": "F:\\Models\\тест-связок\\Qwen4-35B-A3B-GGUF\\Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf",
+    "ctx": 262144,
+    "port": 8102,
+    "peak_mb": 30000,
+    "allow_spill": true,
+    "args": [
+      "-ngl",
+      "99",
+      "-lzm",
+      "on",
+      "-ot",
+      "per_layer_token_embd=CPU",
+      "-ts",
+      "14000,10500",
+      "--main-gpu",
+      "1",
+      "-np",
+      "1",
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0"
+    ]
+  },
+  {
+    "alias": "swift-qwen4-gsq-iq3xxs",
+    "model": "F:\\Models\\тест-связок\\Swift-Qwen4-35B-A3B-GSQ-RCO\\Swift-Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+    "ctx": 262144,
+    "port": 8103,
+    "peak_mb": 36000,
+    "allow_spill": true,
+    "args": [
+      "-ngl",
+      "99",
+      "-lzm",
+      "off",
+      "-ot",
+      "per_layer_token_embd=CPU",
+      "-ts",
+      "14000,10500",
+      "--main-gpu",
+      "1",
+      "-np",
+      "1",
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0"
+    ]
+  },
+  {
+    "alias": "swift-qwen4-q4ks",
+    "model": "F:\\Models\\тест-связок\\Swift-Qwen4-35B-A3B-Q4_K_S\\Swift-Qwen4-35B-A3B-Q4_K_S-00001-of-00002.gguf",
+    "ctx": 262144,
+    "port": 8104,
+    "peak_mb": 36000,
+    "allow_spill": true,
+    "args": [
+      "-ngl",
+      "99",
+      "-lzm",
+      "off",
+      "-ot",
+      "per_layer_token_embd=CPU",
+      "-ts",
+      "14000,10500",
+      "--main-gpu",
+      "1",
+      "-np",
+      "1",
+      "-fa",
+      "on",
+      "-ctk",
+      "q8_0",
+      "-ctv",
+      "q8_0"
+    ]
+  }
+]

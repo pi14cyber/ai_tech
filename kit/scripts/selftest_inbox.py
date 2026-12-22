@@ -17,6 +17,8 @@ import os
 import shutil
 import subprocess
 import sys
+import hashlib
+import json
 from pathlib import Path
 
 try:
@@ -48,7 +50,11 @@ def write(path: Path, text: str) -> None:
 def build(box: Path) -> None:
     write(box / "kit" / "scripts" / "inbox.py", INBOX_SCRIPT.read_text(encoding="utf-8"))
     write(box / "kit" / "scripts" / "pair_rules.py", PAIR_SCRIPT.read_text(encoding="utf-8"))
+    write(box / "kit" / "scripts" / "review_claims.py",
+          (HERE.parent / "review_claims.py").read_text(encoding="utf-8"))
     write(box / "kit" / "templates" / "case.md", CASE_TEMPLATE.read_text(encoding="utf-8"))
+    write(box / "kit" / "knowledge" / "facts.yaml", "facts:\n")
+    write(box / "kit" / "knowledge" / "sources.yaml", "sources:\n")
     for zone in ("questions", "requests", "answers"):
         write(box / "inbox" / zone / "README.md", "# зона %s\n" % zone)
     write(box / "inbox" / "README.md", JOURNAL)
@@ -151,8 +157,10 @@ def main() -> int:
         request = box / "inbox" / "requests" / "req_01_test.md"
         answer = box / "inbox" / "answers" / "req_01_test.answer.md"
         request.write_text("# Запрос\n\n### Q1.1. Вопрос\n\n- тест\n", encoding="utf-8")
-        answer.write_text("# Ответ\n\n### Q1.1. Вопрос\n\n- https://example.org, 2026-12-15\n\n"
-                          "**Статус обработки:** принят\n\nЧего найти не удалось: нет\n", encoding="utf-8")
+        answer.write_text("# Ответ\n\n### Q1.1. Вопрос\n\n- тест\n\n"
+                          "**Статус обработки:** принят\n\n"
+                          "**Импакт:** нет — новое знание не добавлено.\n\n"
+                          "Чего найти не удалось: нет\n", encoding="utf-8")
         write(box / "inbox" / "README.md",
               (box / "inbox" / "README.md").read_text(encoding="utf-8") +
               "| 14.12.2026 | req_01_test.md | внешний запрос | | | | ждёт-ответа |\n")
@@ -161,6 +169,18 @@ def main() -> int:
             problems.append("статус ждёт-ответа не покрасил приёмку")
         pair_case = box / "workspace" / "cases" / "2026-12" / "req_01_test"
         pair_case.mkdir(parents=True, exist_ok=True)
+        code, out = run_out(box, "закрыть", "req_01_test", "--выехал", "workspace/cases/2026-12/req_01_test")
+        if not (code == 1 and "разбор ответа не принят" in out):
+            problems.append("пара без разбора ответа закрылась")
+        review = box / "workspace" / "research" / "req_01_test" / "разбор-ответа.json"
+        write(review, json.dumps({
+            "schema": 1, "requestId": "req_01_test",
+            "answerSha256": hashlib.sha256(answer.read_bytes()).hexdigest(),
+            "reviewedAt": "2026-12-14T18:00:00Z",
+            "claims": [{"id": "C-01", "quote": "новое знание не добавлено",
+                        "decision": "no_change", "reason": "Синтетический ответ без нового знания."}],
+            "links": [],
+        }, ensure_ascii=False))
         if run(box, "закрыть", "req_01_test", "--выехал", "workspace/cases/2026-12/req_01_test") != 0:
             problems.append("принятая пара не закрылась")
         set_row(box, "req_01_test.md", pair_case.relative_to(box).as_posix(),

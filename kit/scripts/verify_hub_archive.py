@@ -147,7 +147,14 @@ def check_archive(root: Path) -> tuple[list[str], dict]:
                 problems.append("%s — captures[%d] без project/source" % (mf.name, i))
                 continue
             for url_field in ("url", "finalUrl"):
-                if not str(cap.get(url_field) or "").startswith("https://"):
+                значение = str(cap.get(url_field) or "")
+                if url_field == "finalUrl" and status == "failed":
+                    # У отклонённой страницы-ошибки Chrome законно бывает
+                    # chrome-error://…: это свидетельство сбоя, а не источник.
+                    if not значение:
+                        problems.append("%s — captures[%d].finalUrl пуст" % (mf.name, i))
+                    continue
+                if not значение.startswith("https://"):
                     problems.append("%s — captures[%d].%s не https" % (mf.name, i, url_field))
             if cap.get("capturedAt") and not iso_ok(cap["capturedAt"]):
                 problems.append("%s — captures[%d].capturedAt не ISO-дата" % (mf.name, i))

@@ -36,6 +36,9 @@ REQUEST_DIR = INBOX / "requests"
 ANSWER_DIR = INBOX / "answers"
 RESEARCH_DIR = ROOT / "workspace" / "research"
 CLAIMS_DIR = ROOT / "workspace" / "inbox-claims"
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import review_claims
 
 
 def now_iso() -> str:
@@ -77,7 +80,7 @@ def claim_request(rid: str, session_id: str) -> dict:
             title = line.lstrip("# ").strip()
             break
     claim = {"requestId": rid, "sessionId": session_id, "title": title,
-             "claimedAt": now_iso(), "status": "waiting"}
+             "claimedAt": now_iso(), "status": "waiting", "reviewContract": 1}
     write_claim(claim)
     return claim
 
@@ -95,7 +98,8 @@ def source_followup(rid: str) -> dict:
     """Что известно о первоисточниках: отчёт автосохранения, очередь и список на докачку."""
     base = RESEARCH_DIR / rid
     out = {"queue": None, "queueCount": 0, "report": None, "saved": 0,
-           "needOcr": 0, "blocked": 0, "failed": 0, "retry": []}
+           "needOcr": 0, "blocked": 0, "failed": 0, "retry": [],
+           "autosave": "unknown", "candidates": []}
     queue = base / "очередь-первоисточников.jsonl"
     links = []
     if queue.exists():
@@ -113,6 +117,7 @@ def source_followup(rid: str) -> dict:
         out["queueCount"] = len(links)
     report = base / "первоисточники-отчёт.json"
     if report.exists():
+        out["autosave"] = "запускалось"
         out["report"] = str(report.relative_to(ROOT)).replace("\\", "/")
         try:
             data = json.loads(report.read_text(encoding="utf-8", errors="replace").replace("\ufeff", ""))
@@ -134,10 +139,10 @@ def source_followup(rid: str) -> dict:
                     "kind": r.get("kind") or None,
                 })
     elif links:
-        # Автосохранение не запускалось: все ссылки очереди — кандидаты на докачку.
-        for url in links:
-            out["retry"].append({"url": url, "status": "не запускалось",
-                                 "reason": "автосохранение первоисточников не запускалось"})
+        # Это только кандидаты. Заказчик сначала разбирает ответ и выбирает
+        # важные утверждения/источники, а не качает всю очередь.
+        out["autosave"] = "не запускалось"
+        out["candidates"] = links
     return out
 
 
@@ -186,6 +191,18 @@ def describe(rid: str) -> dict:
         else:
             out["state"] = "working"
     out["primary"] = source_followup(rid)
+    review_file = review_claims.manifest_path(ROOT, rid)
+    out["review"] = {
+        "required": review_claims.review_required(ROOT, rid),
+        "present": review_file.is_file(),
+        "valid": False,
+        "problems": [],
+    }
+    if answer.exists() and (out["review"]["required"] or review_file.is_file()):
+        review_problems, review_summary = review_claims.validate_review(
+            ROOT, rid, answer=answer, manifest=review_file)
+        out["review"].update(valid=not review_problems, problems=review_problems,
+                             summary=review_summary)
     return out
 
 
@@ -231,11 +248,13 @@ def report_done(rid: str) -> None:
     if st.get("manifest"):
         print("  манифест: %s (статус: ответ записан)" % st["manifest"])
     prim = st.get("primary") or {}
-    print("  первоисточники: в очереди %s, сохранено %s, нужен OCR %s, отказов %s, ошибок %s" % (
-        prim.get("queueCount", 0), prim.get("saved", 0), prim.get("needOcr", 0),
-        prim.get("blocked", 0), prim.get("failed", 0)))
     if prim.get("report"):
+        print("  первоисточники: в очереди %s, сохранено %s, нужен OCR %s, отказов %s, ошибок %s" % (
+            prim.get("queueCount", 0), prim.get("saved", 0), prim.get("needOcr", 0),
+            prim.get("blocked", 0), prim.get("failed", 0)))
         print("  отчёт по первоисточникам: %s" % prim["report"])
+    else:
+        print("  первоисточники: автосохранение не запускалось; кандидатов в очереди %s — отобрать важные после разбора ответа" % prim.get("queueCount", 0))
     retry = prim.get("retry") or []
     if retry:
         print("  ДОКАЧКА (%d):" % len(retry))
@@ -246,15 +265,29 @@ def report_done(rid: str) -> None:
             print("    - %s — %s%s" % (item.get("url"), item.get("status"), tail))
             if item.get("reason"):
                 print("      причина: %s" % item["reason"])
-    elif prim.get("queueCount"):
+    elif prim.get("report") and prim.get("queueCount"):
         print("  ДОКАЧКА: не требуется")
-    else:
+    elif prim.get("report"):
         print("  ДОКАЧКА: первоисточников нет — в ответе не найдено разрешённых HTTPS-ссылок")
     if st.get("impactFilled"):
         print("  импакт: заполнен — %s" % st.get("impact"))
     else:
         print("  импакт: НЕ заполнен — разобрать ответ и заполнить **Импакт:**")
-    print("  дальше: разобрать ответ, заполнить импакт и депозит, затем")
+    review = st.get("review") or {}
+    if not review.get("present"):
+        print("  разбор ответа: НЕ создан — python kit/scripts/review_claims.py init %s" % rid)
+    elif review.get("valid"):
+        sm = review.get("summary") or {}
+        print("  разбор ответа: принят — утверждений %s, deposit %s, без изменений %s, не проверено %s; выбрано ссылок %s" % (
+            sm.get("claims", 0), sm.get("deposit", 0), sm.get("noChange", 0),
+            sm.get("unverified", 0), sm.get("selected", 0)))
+    else:
+        print("  разбор ответа: НЕ принят (%s нарушений) — python kit/scripts/review_claims.py check %s" % (
+            len(review.get("problems") or []), rid))
+        for problem in (review.get("problems") or [])[:3]:
+            print("    - %s" % problem)
+    print("  дальше: разобрать ответ; выбрать важные утверждения и их первоисточники;")
+    print("    заполнить разбор ответа и импакт; выкачать только selected (см. kit/INBOX-PIPELINE.md); затем")
     print("    python kit/scripts/inbox_owner.py закрыть %s" % rid)
 
 
@@ -274,11 +307,16 @@ def cmd_wait(args) -> int:
         print("жду завершения: %s" % ", ".join(args.ids), flush=True)
     while True:
         states = {rid: describe(rid) for rid in args.ids}
+        # «сбой»/«отложен» — промежуточный статус hub. Ждать нужно до
+        # «ответ записан» (или до таймаута/закрытия): иначе сессия теряет
+        # фоновый ожидатель после первой же неудачной попытки и готовый
+        # позже ответ уже не приходит ей уведомлением.
         failed = {rid: st for rid, st in states.items() if st["state"] in ("failed", "error")}
-        if failed:
-            for rid, st in failed.items():
-                print("ОШИБКА: %s — %s" % (rid, st.get("detail") or st.get("manifestStatus") or "ошибка"))
-            return 1
+        for rid, st in failed.items():
+            if last.get(rid) != st["state"]:
+                print("промежуточная ошибка %s — %s; продолжаю ждать" % (
+                    rid, st.get("detail") or st.get("manifestStatus") or "ошибка"))
+            last[rid] = st["state"]
         if all(st["state"] in ("done", "closed") for st in states.values()):
             for rid in args.ids:
                 claim = load_claim(rid)
@@ -328,6 +366,18 @@ def cmd_close(args) -> int:
             print("ОШИБКА: %s завершился с ошибкой — сначала разобраться" % rid)
             bad += 1
             continue
+        if st["state"] == "closed" or not (REQUEST_DIR / (rid + ".md")).exists():
+            claims[rid] = claim
+            continue
+        review_problems, _ = review_claims.validate_review(
+            ROOT, rid, answer=ANSWER_DIR / (rid + ".answer.md"))
+        if review_problems:
+            print("ОШИБКА: %s нельзя закрыть — разбор ответа не принят:" % rid)
+            for problem in review_problems:
+                print("  - %s" % problem)
+            print("  исправить и проверить: python kit/scripts/review_claims.py check %s" % rid)
+            bad += 1
+            continue
         claims[rid] = claim
     if bad:
         return 1
@@ -348,6 +398,55 @@ def cmd_close(args) -> int:
         claim["caseDir"] = args.выехал or str(Path("workspace") / "cases" / datetime.now().strftime("%Y-%m") / rid).replace("\\", "/")
         write_claim(claim)
     return 0
+
+
+def cmd_reopen(args) -> int:
+    """Вернуть только свой закрытый запрос в инбокс и сохранить историю причины."""
+    sid = args.session_id or os.environ.get("DSH_SESSION_ID", "").strip()
+    if not sid:
+        print("ОШИБКА: нет DSH_SESSION_ID (или --session): нечем подтвердить владение.")
+        return 2
+    bad = 0
+    for rid in args.ids:
+        claim = require_owner(rid, sid)
+        if claim is None:
+            bad += 1
+            continue
+        if claim.get("status") != "closed":
+            print("ОШИБКА: %s не закрыт в заявке (%s) — переоткрывать нечего" % (rid, claim.get("status")))
+            bad += 1
+            continue
+        st = describe(rid)
+        already_open = (REQUEST_DIR / (rid + ".md")).exists() and (ANSWER_DIR / (rid + ".answer.md")).exists()
+        # Если прошлый вызов успел вернуть файлы, но не успел обновить заявку,
+        # повторный запуск завершает операцию без второго перемещения.
+        if st["state"] != "closed" and not already_open:
+            print("ОШИБКА: %s не закрыт (%s) — переоткрывать нечего" % (rid, st["state"]))
+            bad += 1
+            continue
+        if not already_open:
+            done = subprocess.run([sys.executable, str(ROOT / "kit" / "scripts" / "inbox.py"),
+                                   "переоткрыть", rid])
+            if done.returncode != 0:
+                print("ИТОГ: 1 — inbox.py переоткрыть вернул %s для %s" % (done.returncode, rid))
+                return 1
+        history = claim.get("reopenHistory")
+        if not isinstance(history, list):
+            history = []
+        history.append({
+            "reopenedAt": now_iso(),
+            "previousClosedAt": claim.get("closedAt"),
+            "previousCaseDir": claim.get("caseDir"),
+            "reason": args.причина or "",
+        })
+        claim["reopenHistory"] = history
+        # После переоткрытия старый ответ уже не считается разобранным.
+        claim["reviewContract"] = 1
+        for key in ("closedAt", "caseDir"):
+            claim.pop(key, None)
+        claim["status"] = "waiting"
+        write_claim(claim)
+    return 1 if bad else 0
 
 
 def cmd_status(args) -> int:
@@ -404,6 +503,12 @@ def main(argv=None) -> int:
     p.add_argument("--выехал", default="")
     add_common(p)
     p.set_defaults(func=cmd_close)
+
+    p = sub.add_parser("переоткрыть", help="вернуть свой закрытый запрос в инбокс для повторного разбора")
+    p.add_argument("ids", nargs="+")
+    p.add_argument("--причина", default="", help="причина повторного разбора (в заявку владельца)")
+    add_common(p)
+    p.set_defaults(func=cmd_reopen)
 
     p = sub.add_parser("статус", help="показать свои закреплённые запросы")
     p.add_argument("--json", action="store_true")

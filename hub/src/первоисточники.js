@@ -52,10 +52,13 @@ function docIdИзSha(ша) {
 /** Число страниц из PDF без внешних библиотек; при отсутствии — null. */
 function числоPdfСтраниц(буфер) {
   const текст = Buffer.from(буфер).toString('latin1');
+  // /Count встречается и вне дерева страниц (например, в закладках) и может
+  // быть больше фактического числа страниц. Сначала считаем листья Page.
+  const страницы = (текст.match(/\/Type\s*\/Page(?!s)/g) || []).length;
+  if (страницы) return страницы;
   const счётчики = [...текст.matchAll(/\/Count\s+(\d+)/g)].map((м) => Number(м[1]));
   if (счётчики.length) return Math.max(...счётчики);
-  const страницы = (текст.match(/\/Type\s*\/Page(?!s)/g) || []).length;
-  return страницы || null;
+  return null;
 }
 
 function проверитьИмена(проект, источник) {
@@ -372,6 +375,8 @@ function сохранитьPdf(параметры) {
     url,
     finalUrl,
     title,
+    titleSource = null,
+    titleCandidates = null,
     kind,
     проект,
     источник,
@@ -470,9 +475,12 @@ function сохранитьPdf(параметры) {
     причина = существующийМанифест.reason || null;
   }
 
-  const страницPDF = числоPdfСтраниц(буфер)
+  // Экстрактор (PyMuPDF/pdftotext) знает фактическое число страниц. Грубый
+  // подсчёт по байтам PDF — только запасной путь, а не источник истины.
+  const страницPDF = (Number.isFinite(Number(текстМета?.pages)) && Number(текстМета.pages) > 0
+    ? Number(текстМета.pages) : null)
     || (Number.isFinite(Number(существующийМанифест?.pdf?.pages)) ? Number(существующийМанифест.pdf.pages) : null)
-    || (Number.isFinite(Number(текстМета?.pages)) ? Number(текстМета.pages) : null);
+    || числоPdfСтраниц(буфер);
 
   if (статус === 'ok' && текст) {
     const нужноПисать = !fs.existsSync(txtFile)
@@ -494,6 +502,8 @@ function сохранитьPdf(параметры) {
     url: urlПроверен.toString(),
     finalUrl: finalUrl || urlПроверен.toString(),
     title: заголовок,
+    titleSource: titleSource || null,
+    titleCandidates: titleCandidates || null,
     capturedAt: now,
   };
   const захваты = [...существующиеЗахваты];
@@ -533,6 +543,7 @@ function сохранитьPdf(параметры) {
     url: захват.url,
     finalUrl: захват.finalUrl,
     title: захват.title,
+    titleSource: захват.titleSource || null,
     kind,
     project: проект,
     source: источник,
@@ -571,6 +582,7 @@ function сохранитьPdf(параметры) {
     chars: текстМета?.chars ?? 0,
     extractor: указатель.extractor,
     title: захват.title,
+    titleSource: захват.titleSource || null,
     url: захват.url,
     kind,
     statusText: статус === 'no-text' ? 'нужен OCR' : статус,
