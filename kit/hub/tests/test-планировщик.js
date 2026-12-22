@@ -7,6 +7,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-test-'));
 process.env.HUB_DATA = path.join(tempRoot, 'hub-data');
@@ -131,6 +132,65 @@ function newBox(name, settings = {}, random = () => 0.5) {
       ok('успешный GET возвращает тело и считает запрос', res.статус === 200 && res.тело === 'ok' && сеть.сколькоЗаЧас() === 1);
     } finally {
       global.fetch = originalFetch;
+    }
+  }
+
+  console.log('\nпроверка backoff без сна и пакетный обход заблокированного хоста');
+  {
+    const b = newBox('deferred-check', { интервалХостаМс: 0, джиттерХостаМс: 0, базаBackoffМс: 10000, максBackoffМс: 60000, джиттерBackoffМс: 0 }, () => 0);
+    await b.sched.ожидатьСлот('https://blocked.example/a');
+    await b.sched.зафиксироватьИсход('https://blocked.example/a', { ok: false, status: 403 });
+    const before = b.sched.сколькоЗаЧас();
+    const check = b.sched.проверитьBackoff('https://blocked.example/b');
+    ok('активный backoff виден без ожидания и не тратит слот', check.отложен === true && check.waitMs > 0 && b.sched.сколькоЗаЧас() === before);
+    ok('другой хост не отложен', b.sched.проверитьBackoff('https://clean.example/b').отложен === false);
+    b.advance(check.waitMs + 1);
+    ok('после истечения backoff хост снова доступен', b.sched.проверитьBackoff('https://blocked.example/b').отложен === false);
+  }
+  {
+    const box = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-batch-'));
+    try {
+      const data = path.join(box, 'hubdata');
+      const stateDir = path.join(data, 'state');
+      fs.mkdirSync(stateDir, { recursive: true });
+      fs.writeFileSync(path.join(stateDir, 'планировщик-сети.json'), JSON.stringify({
+        version: 1, запросы: [], хосты: {
+          'example.org': { lastAt: 0, failures: 1, backoffUntil: Date.now() + 10 * 60 * 1000 },
+        },
+      }), 'utf8');
+      const queue = path.join(box, 'queue.json');
+      fs.writeFileSync(queue, JSON.stringify([
+        { url: 'https://example.org/blocked.pdf' },
+        { url: 'https://127.0.0.1:1/second.pdf' },
+      ]), 'utf8');
+      const report = path.join(box, 'report.json');
+      const started = Date.now();
+      const res = spawnSync(process.execPath, [
+        path.join(__dirname, '..', 'tools', 'первоисточник.js'),
+        `--из=${queue}`, '--проект=ai_tech', '--источник=test_defer', '--вид=авто',
+        `--корень=${data}`, `--архив=${path.join(data, 'archive')}`, `--отчёт=${report}`,
+      ], { encoding: 'utf8', timeout: 15000, env: { ...process.env, HUB_DATA: data, HUB_ARCHIVE: path.join(data, 'archive') } });
+      const elapsed = Date.now() - started;
+      const reportData = JSON.parse(fs.readFileSync(report, 'utf8'));
+      const retryFile = `${report}.отложенные.json`;
+      const retryList = JSON.parse(fs.readFileSync(retryFile, 'utf8'));
+      ok('заблокированный URL отложен и не ждёт 10 минут backoff',
+        reportData.deferredCount === 1 && reportData.deferred[0].url === 'https://example.org/blocked.pdf' && elapsed < 8000);
+      ok('остальные URL пачки обработаны', reportData.results.length === 1 && reportData.results[0].url === 'https://127.0.0.1:1/second.pdf');
+      ok('отдельный список на повтор записан и содержит URL', Array.isArray(retryList) && retryList.length === 1 && retryList[0].url === 'https://example.org/blocked.pdf' && reportData.retryQueue === retryFile);
+      ok('код возврата сообщает о неполной пачке (4: ошибка второго URL)', res.status === 4 && !res.error);
+      const onlyQueue = path.join(box, 'only-blocked.json');
+      const onlyReport = path.join(box, 'only-report.json');
+      fs.writeFileSync(onlyQueue, JSON.stringify([{ url: 'https://example.org/blocked.pdf' }]), 'utf8');
+      const onlyRes = spawnSync(process.execPath, [
+        path.join(__dirname, '..', 'tools', 'первоисточник.js'),
+        `--из=${onlyQueue}`, '--проект=ai_tech', '--источник=test_defer', '--вид=авто',
+        `--корень=${data}`, `--архив=${path.join(data, 'archive')}`, `--отчёт=${onlyReport}`,
+      ], { encoding: 'utf8', timeout: 15000, env: { ...process.env, HUB_DATA: data, HUB_ARCHIVE: path.join(data, 'archive') } });
+      const onlyData = JSON.parse(fs.readFileSync(onlyReport, 'utf8'));
+      ok('пачка только из отложенных даёт код 5 и не ждёт backoff', onlyRes.status === 5 && onlyData.deferredCount === 1 && onlyData.results.length === 0);
+    } finally {
+      fs.rmSync(box, { recursive: true, force: true });
     }
   }
 

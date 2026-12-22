@@ -58,7 +58,8 @@ TXT (PyMuPDF, запасной pdftotext) и пишет манифесты. В �
 Для сканов и пустых PDF статус no-text/«нужен OCR», TXT не создаётся.
 
 Коды возврата: 0 — сохранено (ok или no-text); 1 — в пакете были ошибки/отказы;
-2 — неверные ключи; 3 — отказ robots/защита сайта; 4 — не удалось сохранить/извлечь.`;
+2 — неверные ключи; 3 — отказ robots/защита сайта; 4 — не удалось сохранить/извлечь;
+5 — часть URL отложена из-за backoff хоста (повторите позже по retryQueue).`;
 
 function аргументы(список) {
   const итог = {
@@ -371,20 +372,12 @@ async function main() {
 
   const начало = new Date().toISOString();
   const результаты = [];
+  const отложенные = [];
   let былиОшибки = false;
   let былиОтказы = false;
-  for (const url of urls) {
-    let вид;
-    try {
-      вид = первоисточники.определитьВид(url, арг.вид);
-    } catch (ошибка) {
-      былиОшибки = true;
-      const результат = { url, kind: null, status: 'failed', reason: ошибка.message };
-      результаты.push(результат);
-      вывестиРезультат(результат);
-      continue;
-    }
-    const kind = вид === 'документ' ? 'linked-pdf' : 'page-pdf';
+  const папкаАрхива = первоисточники.папкаАрхива(арг.корень, арг.архив);
+
+  async function выполнитьОдин(url, вид, kind) {
     try {
       const результат = await выполнитьЗадачу(url, вид, арг);
       const запись = { url, kind, ...результат };
@@ -392,7 +385,7 @@ async function main() {
       вывестиРезультат(запись);
       if (!результат.ok) {
         былиОшибки = true;
-        первоисточники.записатьОшибку(первоисточники.папкаАрхива(арг.корень, арг.архив), {
+        первоисточники.записатьОшибку(папкаАрхива, {
           url, kind, status: результат.status, reason: результат.reason,
         });
       }
@@ -413,9 +406,75 @@ async function main() {
       const результат = { url, kind, status: статус, reason: ошибка.message };
       результаты.push(результат);
       вывестиРезультат(результат);
-      первоисточники.записатьОшибку(первоисточники.папкаАрхива(арг.корень, арг.архив), {
+      первоисточники.записатьОшибку(папкаАрхива, {
         url, kind, status: статус, reason: ошибка.message,
       });
+    }
+  }
+
+  const очередь = [];
+  for (const url of urls) {
+    let вид;
+    try {
+      вид = первоисточники.определитьВид(url, арг.вид);
+    } catch (ошибка) {
+      былиОшибки = true;
+      const результат = { url, kind: null, status: 'failed', reason: ошибка.message };
+      результаты.push(результат);
+      вывестиРезультат(результат);
+      continue;
+    }
+    очередь.push({ url, вид, kind: вид === 'документ' ? 'linked-pdf' : 'page-pdf' });
+  }
+
+  // Сначала обрабатываем доступные хосты. URL хоста с активным backoff не
+  // спит в общем последовательном цикле, а откладывается в отдельный список;
+  // после прохода отложенные проверяются ещё раз на случай истечения backoff.
+  let кОбработке = очередь;
+  while (кОбработке.length) {
+    const отложить = [];
+    let обработано = 0;
+    for (const пункт of кОбработке) {
+      let проверка;
+      try {
+        проверка = планировщик.проверитьBackoff(пункт.url);
+      } catch (ошибка) {
+        былиОшибки = true;
+        const результат = { url: пункт.url, kind: пункт.kind, status: 'failed', reason: ошибка.message };
+        результаты.push(результат);
+        вывестиРезультат(результат);
+        continue;
+      }
+      if (проверка.отложен) {
+        отложить.push({ пункт, проверка });
+        continue;
+      }
+      await выполнитьОдин(пункт.url, пункт.вид, пункт.kind);
+      обработано += 1;
+    }
+    if (!отложить.length) break;
+    if (обработано === 0) {
+      for (const { пункт, проверка } of отложить) {
+        const запись = {
+          url: пункт.url, kind: пункт.kind, host: проверка.host,
+          reason: проверка.reason, until: проверка.untilIso,
+          untilMs: проверка.until, waitMs: проверка.waitMs,
+        };
+        отложенные.push(запись);
+        console.log(`отложено: ${пункт.url} [${пункт.kind}] — ${проверка.host} в backoff до ${проверка.untilIso} (${Math.ceil(проверка.waitMs / 1000)} с); повторить позже`);
+      }
+      break;
+    }
+    кОбработке = отложить.map((x) => x.пункт);
+  }
+  let файлПовтора = null;
+  if (отложенные.length && арг.отчёт) {
+    файлПовтора = `${арг.отчёт}.отложенные.json`;
+    try {
+      записатьОтчёт(файлПовтора, отложенные);
+    } catch (ошибка) {
+      файлПовтора = null;
+      console.error(`не записан список отложенных: ${ошибка.message}`);
     }
   }
 
@@ -424,22 +483,26 @@ async function main() {
     finishedAt: new Date().toISOString(),
     project: арг.проект,
     source: арг.источник,
-    archive: первоисточники.папкаАрхива(арг.корень, арг.архив),
+    archive: папкаАрхива,
     total: результаты.length,
     saved: результаты.filter((р) => р.status === 'ok').length,
     needOcr: результаты.filter((р) => р.status === 'no-text').length,
     blocked: результаты.filter((р) => р.status === 'blocked').length,
     failed: результаты.filter((р) => ['failed', 'ошибка'].includes(р.status) || !р.status).length,
+    deferredCount: отложенные.length,
+    deferred: отложенные,
+    retryQueue: файлПовтора,
     results: результаты,
   };
   if (арг.отчёт) {
     try { записатьОтчёт(арг.отчёт, отчёт); } catch (ошибка) { console.error(`не записан отчёт: ${ошибка.message}`); }
   }
-  if (результаты.length > 1) {
-    console.log(`итог: всего ${отчёт.total}, сохранено ${отчёт.saved}, нужен OCR ${отчёт.needOcr}, отказов ${отчёт.blocked}, ошибок ${отчёт.total - отчёт.saved - отчёт.needOcr - отчёт.blocked}${арг.отчёт ? `; отчёт: ${арг.отчёт}` : ''}`);
+  if (результаты.length > 1 || отложенные.length) {
+    console.log(`итог: обработано ${отчёт.total}, сохранено ${отчёт.saved}, нужен OCR ${отчёт.needOcr}, отказов ${отчёт.blocked}, ошибок ${отчёт.total - отчёт.saved - отчёт.needOcr - отчёт.blocked}, отложено ${отложенные.length}${арг.отчёт ? `; отчёт: ${арг.отчёт}` : ''}`);
   }
   if (былиОшибки) process.exitCode = результаты.length === 1 ? (былиОтказы ? 3 : 4) : 1;
   else if (былиОтказы) process.exitCode = результаты.length === 1 ? 3 : 1;
+  else if (отложенные.length) process.exitCode = 5;
 }
 
 if (require.main === module) {

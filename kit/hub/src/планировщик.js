@@ -200,6 +200,26 @@ function создатьПланировщик({
     return результат;
   }
 
+  /** Неблокирующая проверка: хост ещё в backoff — URL откладывается, слот не тратится. */
+  function проверитьBackoff(адрес) {
+    const url = new URL(адрес);
+    if (url.protocol !== 'https:') throw new Error(`только https: ${адрес}`);
+    const now = сейчас();
+    const state = прочитать();
+    const until = Number(state.хосты[url.host]?.backoffUntil) || 0;
+    if (until > now) {
+      return {
+        отложен: true,
+        host: url.host,
+        reason: 'backoff',
+        until,
+        untilIso: new Date(until).toISOString(),
+        waitMs: until - now,
+      };
+    }
+    return { отложен: false, host: url.host };
+  }
+
   function сколькоЗаЧас() {
     const now = сейчас();
     const state = прочитать();
@@ -216,6 +236,7 @@ function создатьПланировщик({
     настройки: опции,
     ожидатьСлот,
     зафиксироватьИсход,
+    проверитьBackoff,
     сколькоЗаЧас,
     сброситьСчётчики,
     состояние: () => прочитать(),
@@ -231,6 +252,7 @@ module.exports = {
   настройки: поУмолчанию.настройки,
   ожидатьСлот: поУмолчанию.ожидатьСлот,
   зафиксироватьИсход: поУмолчанию.зафиксироватьИсход,
+  проверитьBackoff: поУмолчанию.проверитьBackoff,
   сколькоЗаЧас: поУмолчанию.сколькоЗаЧас,
   сброситьСчётчики: поУмолчанию.сброситьСчётчики,
 };
