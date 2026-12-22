@@ -136,5 +136,17 @@
 | S-130 | repo | Aider — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req38_aider/первоисточники/160019dae2ec9376.txt | Apache-2.0 | проверено |
 | S-131 | repo | OpenCode (anomalyco) — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req37_opencode/первоисточники/7454f864b57e4f6c.txt | MIT | проверено |
 | S-132 | repo | OpenHands — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req39_openhands/первоисточники/8b6c4c3aabee9821.txt | MIT | проверено |
+| S-133 | repo | OpenAI Agents SDK (Python) — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req42_openai_agents_sdk/первоисточники/58b41f4ac54444fe.txt | MIT | проверено |
+| S-134 | documentation | SWE-agent official documentation — Getting Started | workspace/hub/проекты/ai_tech/стор/req40_swe_agent/первоисточники/2cbff51e14115304.txt | unknown | проверено |
+| S-135 | repo | Deep Agents — official GitHub repository | workspace/hub/проекты/ai_tech/стор/req41_deep_agents/первоисточники/6ec93be8d0c90dd3.txt | MIT | проверено |
+| S-136 | documentation | Inspect AI — official documentation, Welcome | workspace/hub/проекты/ai_tech/стор/req43_inspect_ai/первоисточники/b05e0922b943f81e.txt | unknown | проверено |
+| S-137 | guidance | NIST AI 600-1 — Generative Artificial Intelligence Profile | workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/6e73620ab6b64e90.txt | unknown | проверено |
+| S-138 | guidance | NIST AI RMF 1.0 (NIST AI 100-1) | workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/7576edb531d98488.txt | unknown | проверено |
+| S-139 | paper | The Instruction Hierarchy: Training LLMs to Prioritize Privileged Instructions (arXiv:2404.13208) | workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/0fcecec118be91c9.txt | unknown | проверено |
+| S-140 | paper | AgentSpec: Customizable Runtime Enforcement for Safe and Reliable LLM Agents (arXiv:2503.18666, ICSE 2026) | workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/2cb5d6d82c0fc766.txt | unknown | проверено |
+| S-141 | paper | GuardAgent: Safeguard LLM Agents by a Guard Agent via Knowledge-Enabled Reasoning (arXiv:2406.09187, ICML 2025) | workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/706ac8a1d0124513.txt | unknown | проверено |
+| S-142 | paper | Identifying the Risks of LM Agents with an LM-Emulated Sandbox (ToolEmu, arXiv:2309.15817) | workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/697f5dc6e63dac11.txt | unknown | проверено |
+| S-143 | paper | Multi-IF: Benchmarking LLMs on Multi-Turn and Multilingual Instructions Following (arXiv:2410.15553) | workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/ed26fb8542f8d77c.txt | unknown | проверено |
+| S-144 | specification | Agent Skills — Specification | workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/48e45d392445d17f.txt | unknown | проверено |
 
-Источников: 132.
+Источников: 144.

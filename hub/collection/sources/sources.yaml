@@ -1192,3 +1192,111 @@ sources:
     date: 2026-12-22
     license: "MIT"
     status: "проверено"
+  - id: S-133
+    kind: "repo"
+    title: "OpenAI Agents SDK (Python) — official GitHub repository"
+    url: "https://github.com/openai/openai-agents-python"
+    local: "workspace/hub/проекты/ai_tech/стор/req42_openai_agents_sdk/первоисточники/58b41f4ac54444fe.txt"
+    author: "OpenAI"
+    date: 2026-12-22
+    license: "MIT"
+    status: "проверено"
+  - id: S-134
+    kind: "documentation"
+    title: "SWE-agent official documentation — Getting Started"
+    url: "https://swe-agent.com/latest/"
+    local: "workspace/hub/проекты/ai_tech/стор/req40_swe_agent/первоисточники/2cbff51e14115304.txt"
+    author: "Princeton University / Stanford University"
+    date: 2026-12-22
+    license: "unknown"
+    status: "проверено"
+  - id: S-135
+    kind: "repo"
+    title: "Deep Agents — official GitHub repository"
+    url: "https://github.com/langchain-ai/deepagents"
+    local: "workspace/hub/проекты/ai_tech/стор/req41_deep_agents/первоисточники/6ec93be8d0c90dd3.txt"
+    author: "LangChain"
+    date: 2026-12-22
+    license: "MIT"
+    status: "проверено"
+  - id: S-136
+    kind: "documentation"
+    title: "Inspect AI — official documentation, Welcome"
+    url: "https://inspect.aisi.org.uk/"
+    local: "workspace/hub/проекты/ai_tech/стор/req43_inspect_ai/первоисточники/b05e0922b943f81e.txt"
+    author: "UK AI Security Institute / Meridian Labs"
+    date: 2026-12-22
+    license: "unknown"
+    status: "проверено"
+  - id: S-137
+    kind: "guidance"
+    title: "NIST AI 600-1 — Generative Artificial Intelligence Profile"
+    url: "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/6e73620ab6b64e90.txt"
+    author: "NIST"
+    date: 2026-12-22
+    license: unknown
+    status: "проверено"
+  - id: S-138
+    kind: "guidance"
+    title: "NIST AI RMF 1.0 (NIST AI 100-1)"
+    url: "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
+    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/7576edb531d98488.txt"
+    author: "NIST"
+    date: 2026-12-22
+    license: unknown
+    status: "проверено"
+  - id: S-139
+    kind: "paper"
+    title: "The Instruction Hierarchy: Training LLMs to Prioritize Privileged Instructions (arXiv:2404.13208)"
+    url: "https://arxiv.org/abs/2404.13208"
+    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/0fcecec118be91c9.txt"
+    author: "Eric Wallace et al."
+    date: 2026-12-22
+    license: unknown
+    status: "проверено"
+  - id: S-140
+    kind: "paper"
+    title: "AgentSpec: Customizable Runtime Enforcement for Safe and Reliable LLM Agents (arXiv:2503.18666, ICSE 2026)"
+    url: "https://arxiv.org/abs/2503.18666"
+    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/2cb5d6d82c0fc766.txt"
+    author: "Haoyu Wang, Christopher M. Poskitt, Jun Sun"
+    date: 2026-12-22
+    license: unknown
+    status: "проверено"
+  - id: S-141
+    kind: "paper"
+    title: "GuardAgent: Safeguard LLM Agents by a Guard Agent via Knowledge-Enabled Reasoning (arXiv:2406.09187, ICML 2025)"
+    url: "https://arxiv.org/abs/2406.09187"
+    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/706ac8a1d0124513.txt"
+    author: "Zhen Xiang et al."
+    date: 2026-12-22
+    license: unknown
+    status: "проверено"
+  - id: S-142
+    kind: "paper"
+    title: "Identifying the Risks of LM Agents with an LM-Emulated Sandbox (ToolEmu, arXiv:2309.15817)"
+    url: "https://arxiv.org/abs/2309.15817"
+    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/697f5dc6e63dac11.txt"
+    author: "Yangjun Ruan et al."
+    date: 2026-12-22
+    license: unknown
+    status: "проверено"
+  - id: S-143
+    kind: "paper"
+    title: "Multi-IF: Benchmarking LLMs on Multi-Turn and Multilingual Instructions Following (arXiv:2410.15553)"
+    url: "https://arxiv.org/abs/2410.15553"
+    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/ed26fb8542f8d77c.txt"
+    author: "Yun He et al."
+    date: 2026-12-22
+    license: unknown
+    status: "проверено"
+  - id: S-144
+    kind: "specification"
+    title: "Agent Skills — Specification"
+    url: "https://agentskills.io/specification"
+    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/48e45d392445d17f.txt"
+    author: "Agent Skills"
+    date: 2026-12-22
+    license: unknown
+    status: "проверено"
