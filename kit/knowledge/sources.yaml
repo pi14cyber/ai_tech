@@ -1165,3 +1165,12 @@ sources:
     date: 2026-12-22
     license: "Apache-2.0"
     status: "проверено"
+  - id: S-130
+    kind: "repo"
+    title: "Aider — official GitHub repository"
+    url: "https://github.com/Aider-AI/aider"
+    local: "workspace/hub/проекты/ai_tech/стор/req38_aider/первоисточники/160019dae2ec9376.txt"
+    author: "Aider-AI"
+    date: 2026-12-22
+    license: "Apache-2.0"
+    status: "проверено"

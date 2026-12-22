@@ -963,3 +963,10 @@ facts:
     status: "подтверждён"
     verified: 2026-12-22
     tags: [Goose, repo, Apache-2.0, agent harness]
+  - id: F-138
+    claim: "Страница официального репозитория Aider-AI/aider на 22.12.2026 описывает Aider как AI pair programming в терминале; указана лицензия Apache-2.0, а README говорит, что Aider позволяет парно программировать с LLM для нового или существующего проекта. На момент снимка GitHub показывает 50.6k звёзд и 5.2k форков."
+    source: "S-130"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-22
+    tags: [Aider, repo, Apache-2.0, pair programming]
