@@ -976,3 +976,66 @@ sources:
     date: 2026-12-22
     license: unknown
     status: проверено
+  - id: S-109
+    kind: guidance
+    title: "NIST SP 800-12 Rev. 1 — An Introduction to Information Security, §5.1"
+    url: "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-12r1.pdf"
+    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/1baa0b89fc554c15.txt"
+    author: "National Institute of Standards and Technology"
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-110
+    kind: specification
+    title: "RFC 2119 — Key words for use in RFCs to Indicate Requirement Levels"
+    url: "https://www.rfc-editor.org/rfc/rfc2119"
+    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/c24230f4fd95d584.txt"
+    author: "Scott Bradner (IETF)"
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-111
+    kind: specification
+    title: "RFC 8174 — Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"
+    url: "https://www.rfc-editor.org/info/rfc8174"
+    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/83e1413208140c63.txt"
+    author: "IETF"
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-112
+    kind: documentation
+    title: "HashiCorp Sentinel — Enforcement Levels"
+    url: "https://developer.hashicorp.com/sentinel/docs/concepts/enforcement-levels"
+    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/c77d22785a360311.txt"
+    author: "HashiCorp"
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-113
+    kind: preprint
+    title: "How Many Instructions Can LLMs Follow at Once? (IFScale, arXiv:2507.11538v1)"
+    url: "https://arxiv.org/abs/2507.11538"
+    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/78c2f4d44f915761.txt"
+    author: "Daniel Jaroslawicz, Brendan Whiting, Parth Shah, Karime Maamari"
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-114
+    kind: guidance
+    title: "NASA NPD 7120.6A — Knowledge Policy for Programs and Projects"
+    url: "https://nodis3.gsfc.nasa.gov/displayDir.cfm?t=NPD&c=7120&s=6A"
+    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/9793c1eaf2141cce.txt"
+    author: "NASA"
+    date: 2026-12-22
+    license: unknown
+    status: проверено
+  - id: S-115
+    kind: documentation
+    title: "OSCAL — the Open Security Controls Assessment Language (official NIST portal)"
+    url: "https://pages.nist.gov/OSCAL/"
+    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/3708471baff247cb.txt"
+    author: "NIST"
+    date: 2026-12-22
+    license: unknown
+    status: проверено

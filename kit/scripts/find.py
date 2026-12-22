@@ -27,7 +27,7 @@ ROOT = HERE.parent.parent.parent
 KIT = ROOT / "kit"
 CACHE = ROOT / "workspace" / ".cache" / "find-index.json"
 TTL = 24 * 3600
-CATS = ("facts", "sources", "cards", "skills", "clones")
+CATS = ("facts", "sources", "cards", "skills", "clones", "laws", "standards", "principles", "practices")
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -115,6 +115,27 @@ def build_index() -> list[dict]:
             entries.append({"cat": "clones", "id": name, "title": (str(name) + ": " + str(desc))[:140],
                             "text": str(name) + " " + str(desc),
                             "path": skill.relative_to(ROOT).as_posix()})
+    for cat, rel, key, fields in (
+        ("laws", "rules/laws.json", "laws", ("id", "title", "scope", "gap")),
+        ("standards", "rules/standards.json", "standards", ("id", "name", "dimension", "definition", "metric")),
+        ("principles", "rules/principles.json", "principles", ("id", "title", "statement", "boundary")),
+        ("practices", "knowledge/03_practices/registry.json", "practices", ("id", "name", "summary", "triggers", "when_to_use")),
+    ):
+        path = KIT / rel
+        if not path.is_file():
+            continue
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        for item in doc.get(key) or []:
+            if not isinstance(item, dict):
+                continue
+            title = item.get("title") or item.get("name") or ""
+            entries.append({"cat": cat, "id": str(item.get("id") or ""),
+                            "title": str(title)[:160],
+                            "text": " ".join(str(item.get(f, "")) for f in fields),
+                            "path": path.relative_to(ROOT).as_posix()})
     return entries
 
 

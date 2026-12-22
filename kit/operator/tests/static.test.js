@@ -281,6 +281,14 @@ test('session-scoped remote methods carry scopeId and client forwards panel sess
   assert.match(client, /\.dvo-islandRow\.current \{ background:color-mix/);
   assert.match(client, /className: 'dvo-islandRow' \+ \(isOpenNow \? ' current' : ''\)/);
   assert.match(client, /useOperatorOverview\(api, '', 800\)/);
+  assert.match(client, /const hudRootRef = useRef\(null\)/);
+  assert.match(client, /ref: hudRootRef, className: 'dvo-island'/);
+  assert.match(client, /const hudVisible = !!overview && mode !== 'hidden'/);
+  assert.match(client, /Math\.ceil\(rootRect\.bottom - chosen\.rect\.top \+ 12\)/);
+  assert.match(client, /scroller\.style\.marginTop = nextValue \|\| originalMarginTop/);
+  assert.match(client, /scroller\.style\.marginTop = originalMarginTop/);
+  assert.match(client, /new ResizeObserver\(schedule\)/);
+  assert.match(client, /restore\(\);\s*\};/);
   assert.match(client, /useSessions\(\(snapshot\) => snapshot\)/);
   assert.match(client, /retainedBy\?\.mainView/);
   assert.match(client, /document\.visibilityState === 'hidden'/);

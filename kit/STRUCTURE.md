@@ -36,18 +36,25 @@
 hard skills, soft skills, права и запреты, типичные ошибки, метрики
 качества. Роли: `owner`, `operator`, `executor`, `evaluator`,
 `methodologist`, `external-validator`. Общие навыки остаются в
-`kit/skills/`; копировать их в роли запрещено. Профиль — декларация, не
-принуждение: права обеспечиваются allowlist/sandbox/hooks.
+`kit/skills/`; копировать их в роли запрещено. `kit/roles/contracts.json` —
+машиночитаемые полномочия, запреты, области записи и уровни независимости.
+Профиль — декларация, не принуждение: права обеспечиваются
+allowlist/sandbox/hooks.
 | `kit/GLOSSARY.md` | словарь: наши слова в обычной речи значат другое |
 | `kit/STRUCTURE.md` | эта карта: структура файлов и правила её поддержки |
 | `kit/CHANGELOG.md` | история версий; версия ставится тегом на коммит |
 
-## `kit/rules/` — канон чисел и статусов
+## `kit/rules/` — канон чисел, статусов и законов агента
 
 | Файл | Назначение |
 |---|---|
 | `kit/rules/canon.json` | единственный источник чисел, лимитов, статусов, словарей и запрещённых формулировок |
 | `kit/rules/check_hashes.json` | манифест sha256 проверок: подмена тела проверки видна, обновляется `python kit/scripts/verify_canon.py --write-hashes` |
+| `kit/rules/agent-laws.md` | обязательный краткий свод законов агента; CUA — только по лицензии и явному разрешению на каждый вызов |
+| `kit/rules/laws.json` | реестр L-01…L-10: область, статус enforced/partial/declared, исполнительный механизм или честный gap |
+| `kit/rules/standards.json` | реестр STD-NNN показателей качества: определение, метрика, baseline, цель, владелец, частота пересмотра |
+| `kit/rules/principles.md` | рамки толкования ниже законов; PR-01: ясную задачу или ошибку делать и исправлять, не обходя ворота |
+| `kit/rules/principles.json` | машиночитаемые PR-NN: утверждение и граница принципа; проверяется `verify_governance.py` |
 
 Менять числа и статусы можно только здесь; остальные файлы сверяются с каноном (`verify_canon.py`).
 
@@ -155,14 +162,16 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/scripts/verify_hub_archive.py` | строгая проверка архива первоисточников hub (docId=sha256 PDF, хэши PDF/TXT, манифест↔index↔проекция, сироты) и снимка реестров watcher |
 | `kit/scripts/verify_hypotheses.py` | H-реестр `kit/knowledge/hypotheses.yaml`: H-NNN ↔ O-NNN, статусы, сроки, evidence_facts F-ID |
 | `kit/scripts/role_assignments.py` | проверка записей назначения ролей в `workspace/role-assignments`: автор/оценщик, модель, контекст, замороженные критерии, хеши, права, I1–I3; `--self-test` |
-| `kit/scripts/find.py` | локальный поиск по F/S, карточкам, навыкам и клонам (кэш в workspace/.cache) |
+| `kit/scripts/practice_review.py` | короткий обзор релевантных практик перед задачей по `03_practices/registry.json`; `--task --record` пишет след в metrics |
+| `kit/scripts/verify_governance.py` | проверка реестров законов, стандартов и практик: поля, ID, ссылки на механизмы и факты; `--strict-laws` показывает незрелость |
+| `kit/scripts/find.py` | локальный поиск по F/S, карточкам, навыкам, клонам, законам, стандартам, принципам и практикам (кэш в workspace/.cache) |
 | `kit/scripts/turn.py` | детерминированный движок хода по таблице m2 |
 | `kit/scripts/inbox.py` | пайплайн инбокса: журнал, зоны, приём единицы, запрос, закрытие, проверка (механика 77K) |
 | `kit/scripts/inbox_owner.py` | владелец запроса: закрепить за сессией, ждать «ответ записан», показать ДОКАЧКУ/импакт, закрыть только свои |
 | `kit/scripts/review_claims.py` | обязательный разбор ответа: все существенные утверждения, решения по ссылкам, F/S и импакт; `init` / `refresh` / `check` / `--self-test` |
 | `kit/scripts/pair_rules.py` | правила пары «запрос — заготовка», ворота и самопроверка (Q-полнота) |
 | `kit/scripts/new_request.py` | создание пары запрос→заготовка и строки журнала с precheck (парность 77K) |
-| `kit/CHECKS.md` | сгенерированный список 26 блоков приёмки из `kit/rules/canon.json` |
+| `kit/CHECKS.md` | сгенерированный список 27 блоков приёмки из `kit/rules/canon.json` |
 | `kit/REFERENCE.md` | справочник: таблица возможностей оболочки и границы (вынесено из AGENTS §16) |
 | `kit/scripts/gen_registry_md.py` | сборка реестров `REGISTRY-FACTS.md` и `REGISTRY-SOURCES.md` из YAML, `--check` |
 | `kit/scripts/inbox_to_txt.py` | TXT-first: копии тяжёлых файлов инбокса и архива, реестр TXT |
@@ -170,7 +179,7 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/scripts/sources_status.py` | проверка списка первоисточников «Открыто / Частично / Закрыто» |
 | `kit/scripts/verify_skill_search.py` | формальный триггер «не хватает умения»: поле состояния, журнал поиска скиллов, кандидат |
 | `kit/scripts/verify_impact.py` | импакт ответов на реестры F/S (`**Импакт:** F-…, S-…`) |
-| `kit/scripts/verify_roles.py` | структура шести `ROLE.md`, обязательные разделы, ссылки из `ROLES.md`, отсутствие копий общих навыков |
+| `kit/scripts/verify_roles.py` | структура шести `ROLE.md`, их machine-контракты в `roles/contracts.json`, полномочия и запреты, ссылки из `ROLES.md`, отсутствие копий общих навыков, записи назначений ролей |
 | `kit/scripts/aggregate_trajectories.py` | read-only агрегатор DSH-траекторий в `workspace/metrics/summary.json`: usage, шаги, tool calls, повторы, approvals, compaction; без текстов сообщений |
 | `kit/scripts/weekly_monitor.py` | дешёвый недельный монитор методолога без LLM и сети: сигналы по локальным метрикам, `git log`, временным файлам → `workspace/metrics/weekly-signal.json`; `--self-test` |
 | `kit/scripts/check_application_packs.py` | пакеты заявок: папка только для активного адресата, реестр `APPLICATIONS.md` |
@@ -188,6 +197,7 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/knowledge/facts.yaml` | реестр фактов: F-ID, утверждение, источник, уровень, статус, дата сверки — главный итоговый артефакт |
 | `kit/knowledge/skill_catalogs.yaml` | allowlist каталогов для глобального поиска скиллов (только чтение) |
 | `kit/knowledge/sources.yaml` | реестр источников: S-ID, тип, адрес, локальный путь, лицензия, статус |
+| `kit/knowledge/03_practices/registry.json` | реестр P-NNN: триггеры, применимость, противопоказания, статус candidate/trial/adopted/deprecated, F-ID и источники |
 | `kit/knowledge/hypotheses.yaml` | H-реестр гипотез: H-NNN, goal_id O-NNN, statement, status, metric, due, linked_tasks, evidence_facts |
 | `kit/knowledge/REGISTRY-FACTS.md` | сгенерированное представление реестра фактов |
 | `kit/knowledge/REGISTRY-SOURCES.md` | сгенерированное представление реестра источников |

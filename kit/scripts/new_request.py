@@ -137,10 +137,11 @@ def main(argv=None) -> int:
         questions = ["Вопрос %d по теме «%s»" % (i, args.тема) for i in range(1, args.вопросы + 1)]
         request.write_text(build_request(args.id, args.тема, questions), encoding="utf-8", newline="\n")
         answer.write_text(build_answer(args.id, questions), encoding="utf-8", newline="\n")
-        journal = inbox / "README.md"
-        row = "| %s | %s.md | внешний запрос: %s | | | | ждёт-ответа |\n" % (
-            datetime.date.today().strftime("%d.%m.%Y"), args.id, args.тема)
-        journal.write_text(journal.read_text(encoding="utf-8") + row, encoding="utf-8", newline="\n")
+        inbox_journal = load_module("inbox_journal", KIT / "scripts" / "inbox.py")
+        inbox_journal.add_row([
+            datetime.date.today().strftime("%d.%m.%Y"), args.id + ".md",
+            "внешний запрос: " + args.тема, "", "", "", "ждёт-ответа",
+        ])
         print("создано: %s + заготовка + строка журнала" % request.relative_to(root).as_posix())
         sid = os.environ.get("DSH_SESSION_ID", "").strip()
         if sid and root.resolve() == ROOT:

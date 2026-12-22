@@ -23,6 +23,10 @@
       "kit/scripts/verify_roles.py"
     ],
     [
+      "Управление: законы, стандарты, практики",
+      "kit/scripts/verify_governance.py"
+    ],
+    [
       "Структура запросов",
       "kit/scripts/verify_requests.py"
     ],
@@ -126,7 +130,7 @@
   "counts": {
     "skills": 22,
     "templates": 38,
-    "checks": 26,
+    "checks": 27,
     "stop_conditions": 6
   },
   "escalation": {

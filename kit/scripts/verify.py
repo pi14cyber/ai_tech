@@ -35,6 +35,7 @@ CHECKS = (
     ("Внешнее исследование", "kit/scripts/verify_research.py"),
     ("Импакт ответов", "kit/scripts/verify_impact.py"),
     ("Роли: профили", "kit/scripts/verify_roles.py"),
+    ("Управление: законы, стандарты, практики", "kit/scripts/verify_governance.py"),
     ("Структура запросов", "kit/scripts/verify_requests.py"),
     ("Состояние запросов", "kit/scripts/verify_state.py"),
     ("Навыки: шапка и имена", "kit/scripts/verify_skills.py"),

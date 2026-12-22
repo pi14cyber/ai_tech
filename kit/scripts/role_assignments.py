@@ -22,7 +22,7 @@ import json
 import re
 import sys
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
@@ -38,23 +38,43 @@ HEX = re.compile(r"^[0-9a-f]{64}$")
 ID_RE = re.compile(r"^A-[A-Za-z0-9._-]+$")
 TOP_REQUIRED = ("schema", "assignmentId", "taskId", "roleId", "recordedAt",
                 "recordedBy", "actor")
+ALLOWED_TOP = set(TOP_REQUIRED) | {
+    "startedAt", "author", "context", "criteria", "artifacts", "permissions",
+    "independenceClaim", "risk", "output",
+}
+READ_ONLY_TOOLS = {"read", "grep", "glob", "list", "search", "view", "read_file", "ls"}
+RANKS = {"I1": 1, "I2": 2, "I3": 3}
 
 
 def sha_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def load_contract_doc(root: Path = ROOT) -> dict:
+    return json.loads((root / "kit" / "roles" / "contracts.json").read_text(encoding="utf-8"))
+
+
 def load_contracts(root: Path = ROOT) -> list[dict]:
-    data = json.loads((root / "kit" / "roles" / "contracts.json").read_text(encoding="utf-8"))
-    return data.get("roles") or []
+    return load_contract_doc(root).get("roles") or []
 
 
-def _iso(value: object) -> bool:
+def _dt(value: object) -> datetime | None:
+    """Только полная ISO-дата со временем и часовым поясом."""
+    if not isinstance(value, str) or "T" not in value:
+        return None
     try:
-        datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-        return True
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except (TypeError, ValueError):
-        return False
+        return None
+    return parsed if parsed.tzinfo is not None and parsed.utcoffset() is not None else None
+
+
+def _norm(value: object) -> str:
+    return value.strip().casefold() if isinstance(value, str) else ""
+
+
+def _nonempty_str(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
 
 
 def _inside(root: Path, value: object) -> Path | None:
@@ -70,7 +90,11 @@ def _inside(root: Path, value: object) -> Path | None:
 
 
 def _check_file_field(item: dict, key: str, root: Path, problems: list[str], where: str) -> None:
-    path = _inside(root, item.get(key))
+    value = item.get(key)
+    if not _nonempty_str(value):
+        problems.append("%s: %s должен быть непустой строкой" % (where, key))
+        return
+    path = _inside(root, value)
     if path is None or not path.is_file():
         problems.append("%s: %s отсутствует или выходит за корень: %r" % (where, key, item.get(key)))
         return
@@ -89,34 +113,42 @@ def validate_record(data: dict, root: Path = ROOT) -> list[str]:
     for key in TOP_REQUIRED:
         if key not in data:
             problems.append("нет обязательного поля %s" % key)
-    if data.get("schema") != 1:
+    extra = sorted(set(data) - ALLOWED_TOP)
+    if extra:
+        problems.append("неизвестные поля записи: %s" % extra)
+    if not isinstance(data.get("schema"), int) or isinstance(data.get("schema"), bool) or data.get("schema") != 1:
         problems.append("schema должен быть 1")
-    aid = str(data.get("assignmentId") or "")
-    if not ID_RE.fullmatch(aid):
+    aid = data.get("assignmentId")
+    if not _nonempty_str(aid) or not ID_RE.fullmatch(aid):
         problems.append("assignmentId должен иметь вид A-<...>")
-    if not str(data.get("taskId") or "").strip():
+    if not _nonempty_str(data.get("taskId")):
         problems.append("taskId пуст")
-    if data.get("recordedBy") not in {"runner", "manual"}:
-        problems.append("recordedBy должен быть runner или manual")
-    if not _iso(data.get("recordedAt")):
-        problems.append("recordedAt должен быть ISO-датой")
-    role_ids = {str(r.get("id")) for r in load_contracts(root) if isinstance(r, dict)}
-    role_id = str(data.get("roleId") or "")
-    if role_id not in role_ids:
+    if data.get("recordedBy") != "manual":
+        problems.append("recordedBy в v1 допускает только manual: доверенного раннера и подписи ещё нет")
+    recorded_dt = _dt(data.get("recordedAt"))
+    if recorded_dt is None:
+        problems.append("recordedAt должен быть ISO-датой со временем и часовым поясом")
+    elif recorded_dt > datetime.now(timezone.utc) + timedelta(minutes=5):
+        problems.append("recordedAt лежит в будущем")
+    contract_doc = load_contract_doc(root)
+    role_ids = {str(r.get("id")) for r in (contract_doc.get("roles") or []) if isinstance(r, dict)}
+    role_id = data.get("roleId")
+    if not _nonempty_str(role_id) or role_id not in role_ids:
         problems.append("неизвестная роль %r" % role_id)
 
     actor = data.get("actor") if isinstance(data.get("actor"), dict) else {}
     if not actor:
         problems.append("actor должен быть объектом")
     kind = actor.get("kind")
-    if kind not in {"agent", "human", "external"}:
+    if not isinstance(kind, str) or kind not in {"agent", "human", "external"}:
         problems.append("actor.kind должен быть agent, human или external")
-    if not str(actor.get("sessionId") or "").strip():
+        kind = ""
+    if not _nonempty_str(actor.get("sessionId")):
         problems.append("actor.sessionId пуст")
     if kind == "agent":
         model = actor.get("model") if isinstance(actor.get("model"), dict) else {}
         for key in ("provider", "id", "family"):
-            if not str(model.get(key) or "").strip():
+            if not _nonempty_str(model.get(key)):
                 problems.append("actor.model.%s пуст" % key)
 
     artifacts = data.get("artifacts")
@@ -143,11 +175,11 @@ def validate_record(data: dict, root: Path = ROOT) -> list[str]:
     if not author:
         problems.append("evaluator: нужен блок author")
     author_model = author.get("model") if isinstance(author.get("model"), dict) else {}
-    if not str(author.get("sessionId") or "").strip():
+    if not _nonempty_str(author.get("sessionId")):
         problems.append("evaluator: author.sessionId пуст")
-    if not str(author_model.get("family") or "").strip():
+    if not _nonempty_str(author_model.get("family")):
         problems.append("evaluator: author.model.family пуст")
-    if author and author.get("sessionId") == actor.get("sessionId"):
+    if author and _norm(author.get("sessionId")) == _norm(actor.get("sessionId")):
         problems.append("evaluator: author и evaluator — одна сессия")
 
     context = data.get("context") if isinstance(data.get("context"), dict) else {}
@@ -155,44 +187,57 @@ def validate_record(data: dict, root: Path = ROOT) -> list[str]:
         problems.append("evaluator: context.origin должен быть fresh")
     if context.get("sharesHistoryWithAuthor") is not False:
         problems.append("evaluator: context.sharesHistoryWithAuthor должен быть false")
-    if not _iso(data.get("startedAt")):
-        problems.append("evaluator: startedAt должен быть ISO-датой")
+    started_dt = _dt(data.get("startedAt"))
+    if started_dt is None:
+        problems.append("evaluator: startedAt должен быть ISO-датой со временем и часовым поясом")
+    if recorded_dt is not None and started_dt is not None and recorded_dt < started_dt:
+        problems.append("evaluator: recordedAt раньше startedAt")
 
     criteria = data.get("criteria") if isinstance(data.get("criteria"), dict) else {}
     if not criteria:
         problems.append("evaluator: нужны замороженные criteria")
     else:
         _check_file_field(criteria, "path", root, problems, "criteria")
-        if not _iso(criteria.get("frozenAt")):
-            problems.append("evaluator: criteria.frozenAt должен быть ISO-датой")
-        elif _iso(data.get("startedAt")):
-            try:
-                frozen = datetime.fromisoformat(str(criteria["frozenAt"]).replace("Z", "+00:00"))
-                started = datetime.fromisoformat(str(data["startedAt"]).replace("Z", "+00:00"))
-                if frozen > started:
-                    problems.append("evaluator: criteria заморожены позже старта проверки")
-            except (TypeError, ValueError):
-                pass
+        frozen_dt = _dt(criteria.get("frozenAt"))
+        if frozen_dt is None:
+            problems.append("evaluator: criteria.frozenAt должен быть ISO-датой со временем и часовым поясом")
+        elif started_dt is not None and not frozen_dt < started_dt:
+            problems.append("evaluator: criteria должны быть заморожены строго до старта проверки")
     if not isinstance(artifacts, list) or not artifacts:
         problems.append("evaluator: нужен непустой artifacts[] проверяемого объекта")
     permissions = data.get("permissions") if isinstance(data.get("permissions"), dict) else {}
     if permissions.get("mode") != "read-only":
         problems.append("evaluator: permissions.mode должен быть read-only")
     allowed = permissions.get("allowedTools")
-    if isinstance(allowed, list):
-        mutating = {"write", "edit", "apply_patch", "bash", "shell", "exec", "delete"}
-        if mutating & {str(x).lower() for x in allowed}:
-            problems.append("evaluator: read-only назначение содержит мутирующий инструмент")
+    if kind == "agent":
+        if not isinstance(allowed, list) or not allowed or not all(isinstance(x, str) for x in allowed):
+            problems.append("evaluator: для агента нужен явный непустой allowedTools[]")
+        elif any(_norm(x) not in READ_ONLY_TOOLS for x in allowed):
+            problems.append("evaluator: allowedTools содержит не read-only инструмент: %s" % sorted(
+                {str(x) for x in allowed if _norm(x) not in READ_ONLY_TOOLS}))
+    elif allowed is not None and (not isinstance(allowed, list) or any(_norm(x) not in READ_ONLY_TOOLS for x in allowed)):
+        problems.append("evaluator: allowedTools содержит неизвестный/не read-only инструмент")
 
     claim = data.get("independenceClaim")
-    if claim not in {"I1", "I2", "I3"}:
+    if not isinstance(claim, str) or claim not in {"I1", "I2", "I3"}:
         problems.append("evaluator: independenceClaim должен быть I1, I2 или I3 (I0 не приёмка)")
-    if claim == "I2":
-        actor_model = actor.get("model") if isinstance(actor.get("model"), dict) else {}
-        if str(actor_model.get("family") or "") == str(author_model.get("family") or "") or not actor_model.get("family"):
-            problems.append("evaluator: I2 требует другое семейство моделей, чем у автора")
+        claim = ""
+    if claim in {"I1", "I2"}:
+        if kind != "agent":
+            problems.append("evaluator: %s возможен только для agent; человек/внешний — это I3" % claim)
+        if claim == "I2":
+            actor_model = actor.get("model") if isinstance(actor.get("model"), dict) else {}
+            if not _norm(actor_model.get("family")) or _norm(actor_model.get("family")) == _norm(author_model.get("family")):
+                problems.append("evaluator: I2 требует другое семейство моделей, чем у автора")
     if claim == "I3" and kind not in {"human", "external"}:
         problems.append("evaluator: I3 требует human или external")
+    risk = data.get("risk")
+    minimum = (contract_doc.get("risk_min_independence") or {}).get(risk) if isinstance(risk, str) else None
+    if not minimum:
+        problems.append("evaluator: risk должен быть low, normal или high")
+    elif claim in RANKS and RANKS[claim] < RANKS.get(minimum, 99):
+        problems.append("evaluator: риск %s требует независимость не ниже %s; заявлено %s" % (
+            risk, minimum, claim))
     return problems
 
 
@@ -208,7 +253,11 @@ def scan_dir(root: Path, directory: Path) -> tuple[int, list[str]]:
         except Exception as error:
             problems.append("%s: не читается: %s" % (path, error))
             continue
-        for item in validate_record(data, root):
+        try:
+            found = validate_record(data, root)
+        except Exception as error:
+            found = ["проверка упала на некорректной записи: %s" % error]
+        for item in found:
             problems.append("%s: %s" % (path, item))
     return count, problems
 
@@ -227,7 +276,7 @@ def _selftest() -> int:
         artifact.write_text("Результат\n", encoding="utf-8")
         good = {
             "schema": 1, "assignmentId": "A-001", "taskId": "T-001", "roleId": "evaluator",
-            "recordedAt": "2026-12-22T02:00:00+03:00", "recordedBy": "runner",
+            "recordedAt": "2026-12-22T02:00:00+03:00", "recordedBy": "manual",
             "startedAt": "2026-12-22T01:30:00+03:00",
             "actor": {"kind": "agent", "sessionId": "eval-session",
                       "model": {"provider": "p", "id": "m2", "family": "qwen"}},
@@ -238,17 +287,52 @@ def _selftest() -> int:
             "artifacts": [{"path": "workspace/task/artifact.md", "sha256": sha_file(artifact)}],
             "permissions": {"mode": "read-only", "allowedTools": ["read", "grep"]},
             "independenceClaim": "I2",
+            "risk": "normal",
         }
         if validate_record(good, root):
             failures.append("валидная I2-запись отклонена: %s" % validate_record(good, root))
+        good_i1 = dict(good)
+        good_i1.update(risk="low", independenceClaim="I1",
+                       actor={**good["actor"], "model": {**good["actor"]["model"], "family": "deepseek"}})
+        if validate_record(good_i1, root):
+            failures.append("валидная I1 для low-риска отклонена: %s" % validate_record(good_i1, root))
+        good_i3 = dict(good, risk="high", independenceClaim="I3",
+                       actor={"kind": "human", "sessionId": "owner-human"},
+                       permissions={"mode": "read-only"})
+        if validate_record(good_i3, root):
+            failures.append("валидный I3 человека без allowedTools отклонён: %s" % validate_record(good_i3, root))
         for label, change in [
             ("I0", {"independenceClaim": "I0"}),
             ("та же сессия", {"actor": {**good["actor"], "sessionId": "author-session"}}),
+            ("та же сессия с пробелом", {"author": {**good["author"], "sessionId": "eval-session "}}),
             ("тот же контекст", {"context": {"origin": "same", "sharesHistoryWithAuthor": True}}),
             ("I2 с тем же семейством", {"independenceClaim": "I2", "actor": {**good["actor"],
                                                                     "model": {**good["actor"]["model"], "family": "deepseek"}}}),
+            ("I2 с другим регистром семейства", {"actor": {**good["actor"],
+                                                          "model": {**good["actor"]["model"], "family": "DeepSeek "}}}),
             ("I3 для агента", {"independenceClaim": "I3"}),
+            ("I2 для человека", {"actor": {"kind": "human", "sessionId": "human-session"}}),
             ("права на запись", {"permissions": {"mode": "read-write", "allowedTools": ["write"]}}),
+            ("неизвестный инструмент", {"permissions": {"mode": "read-only", "allowedTools": ["terminal"]}}),
+            ("звёздочка в инструментах", {"permissions": {"mode": "read-only", "allowedTools": ["*"]}}),
+            ("нет allowedTools", {"permissions": {"mode": "read-only"}}),
+            ("allowedTools строкой", {"permissions": {"mode": "read-only", "allowedTools": "write"}}),
+            ("risk normal с I1", {"independenceClaim": "I1"}),
+            ("risk high с I2", {"risk": "high"}),
+            ("risk неизвестен", {"risk": "extreme"}),
+            ("recordedBy runner", {"recordedBy": "runner"}),
+            ("recordedAt раньше старта", {"recordedAt": "2026-12-22T01:00:00+03:00"}),
+            ("frozenAt без времени", {"criteria": {**good["criteria"], "frozenAt": "2099-01-01"}}),
+            ("frozenAt равен старту", {"criteria": {**good["criteria"], "frozenAt": good["startedAt"]}}),
+            ("лишнее поле", {"unknown": True}),
+            ("schema=true", {"schema": True}),
+            ("taskId числом", {"taskId": 5}),
+            ("sessionId списком", {"actor": {**good["actor"], "sessionId": ["author-session"]}}),
+            ("family списком", {"actor": {**good["actor"],
+                                          "model": {**good["actor"]["model"], "family": ["deepseek"]}}}),
+            ("independenceClaim списком", {"independenceClaim": []}),
+            ("risk списком", {"risk": []}),
+            ("kind списком", {"actor": {**good["actor"], "kind": []}}),
         ]:
             bad = dict(good)
             bad.update(change)

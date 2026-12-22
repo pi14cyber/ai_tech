@@ -2547,6 +2547,8 @@ window.__ModuleLoader__.load({
       }, [focusRequestId, focusRequestSession, api]);
       const expanded = mode === 'expanded';
       const [islandBox, setIslandBox] = useState({ top: 136, width: null, left: null });
+      const hudRootRef = useRef(null);
+      const hudVisible = !!overview && mode !== 'hidden';
       useEffect(() => {
         let observed = null;
         let resizeObserver = null;
@@ -2580,6 +2582,75 @@ window.__ModuleLoader__.load({
         const timer = setInterval(measure, 700);
         return () => { window.removeEventListener('resize', measure); clearInterval(timer); if (resizeObserver) resizeObserver.disconnect(); };
       }, []);
+      // HUD живёт в shell.overlay и позиционируется fixed. Сдвигаем сам
+      // scrollport разговора ниже HUD на его фактическую высоту: область
+      // обзора начинается под панелью, поэтому ни верхний контент (включая
+      // субагентов), ни прокручиваемые строки не рисуются за ней.
+      useEffect(() => {
+        if (!hudVisible) return undefined;
+        let scroller = null;
+        let originalMarginTop = '';
+        let lastApplied = '';
+        let frame = 0;
+        const restore = () => {
+          if (!scroller) return;
+          try {
+            scroller.style.marginTop = originalMarginTop;
+          } catch { /* ignore */ }
+          scroller = null;
+          originalMarginTop = '';
+          lastApplied = '';
+        };
+        const apply = () => {
+          try {
+            const root = hudRootRef.current;
+            const visible = [...document.querySelectorAll('[data-conversation-session]')].filter((el) => el.offsetParent !== null);
+            const nodes = visible.map((el) => ({ el, rect: el.getBoundingClientRect() }))
+              .filter((item) => item.rect.width > 240 && item.rect.height > 100)
+              .sort((a, b) => (b.rect.width * b.rect.height) - (a.rect.width * a.rect.height));
+            const chosen = nodes[0];
+            const nextScroller = chosen ? chosen.el.querySelector('[data-conversation-scroll]') : null;
+            if (nextScroller !== scroller) {
+              restore();
+              scroller = nextScroller;
+              if (scroller) {
+                originalMarginTop = scroller.style.marginTop || '';
+              }
+            }
+            if (!root || !scroller || !chosen) return;
+            const rootRect = root.getBoundingClientRect();
+            // Считаем от неподвижной рамки разговора, а не от уже сдвинутого
+            // scrollport, чтобы отступ не осциллировал между тиками.
+            const clearance = Math.max(0, Math.ceil(rootRect.bottom - chosen.rect.top + 12));
+            const nextValue = clearance > 0 ? `${clearance}px` : '';
+            if (nextValue === lastApplied) return;
+            scroller.style.marginTop = nextValue || originalMarginTop;
+            lastApplied = nextValue;
+          } catch { /* layout reservation is best-effort */ }
+        };
+        const schedule = () => {
+          if (frame) return;
+          try { frame = requestAnimationFrame(() => { frame = 0; apply(); }); } catch { apply(); }
+        };
+        apply();
+        const timer = setInterval(schedule, 300);
+        window.addEventListener('resize', schedule);
+        let observer = null;
+        try {
+          const root = hudRootRef.current;
+          if (root && typeof ResizeObserver !== 'undefined') {
+            observer = new ResizeObserver(schedule);
+            observer.observe(root);
+          }
+        } catch { /* ignore */ }
+        return () => {
+          clearInterval(timer);
+          window.removeEventListener('resize', schedule);
+          if (frame) { try { cancelAnimationFrame(frame); } catch { /* ignore */ } }
+          if (observer) { try { observer.disconnect(); } catch { /* ignore */ } }
+          restore();
+        };
+      }, [hudVisible]);
       if (!overview || mode === 'hidden') return null;
       const sessions = Array.isArray(overview.sessions) ? overview.sessions : [];
       const active = sessions.filter((item) => item.active).length;
@@ -2627,7 +2698,7 @@ window.__ModuleLoader__.load({
         hudVoiceStyle['--dvo-grad-pos'] = Math.round(level * 170) + '%';
         hudVoiceStyle['--dvo-hue'] = Math.round(level * 95 + avg * 70) + 'deg';
       }
-      return h('div', { className: 'dvo-island', 'data-dsh-voice-operator-hud': '1', style: { pointerEvents: 'auto', '--dvo-island-top': `${islandBox.top}px`, ...(islandBox.width === null ? {} : { width: `${islandBox.width}px` }), ...(islandBox.left === null ? {} : { left: `${islandBox.left}px` }) } },
+      return h('div', { ref: hudRootRef, className: 'dvo-island', 'data-dsh-voice-operator-hud': '1', style: { pointerEvents: 'auto', '--dvo-island-top': `${islandBox.top}px`, ...(islandBox.width === null ? {} : { width: `${islandBox.width}px` }), ...(islandBox.left === null ? {} : { left: `${islandBox.left}px` }) } },
         h('div', {
           className: 'dvo-islandPill dvo-islandPillInteractive' + (voice.active ? ' voice-active' : '') + (voice.active && voice.voiceSpeaking ? ' voice-speaking' : ''), role: 'button', tabIndex: 0, 'data-active': active > 0 ? 'true' : 'false',
           style: hudVoiceStyle,

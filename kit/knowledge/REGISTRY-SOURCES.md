@@ -112,5 +112,12 @@
 | S-106 | paper | Defending Against Indirect Prompt Injection Attacks With Spotlighting (arXiv:2403.14720v1) | workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/ca7ef0166b285bd0.txt | unknown | проверено |
 | S-107 | preprint | ContextEcho: A Benchmark for Persona Drift in Long Agentic-Coding Sessions (arXiv:2605.24279v3) | workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/eb1145dd5c9787cd.txt | unknown | проверено |
 | S-108 | preprint | Nautilus Compass: Black-box Persona Drift Detection for Production LLM Agents (arXiv:2605.09863v1) | workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/8a255ca9e8a83e90.txt | unknown | проверено |
+| S-109 | guidance | NIST SP 800-12 Rev. 1 — An Introduction to Information Security, §5.1 | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/1baa0b89fc554c15.txt | unknown | проверено |
+| S-110 | specification | RFC 2119 — Key words for use in RFCs to Indicate Requirement Levels | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/c24230f4fd95d584.txt | unknown | проверено |
+| S-111 | specification | RFC 8174 — Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/83e1413208140c63.txt | unknown | проверено |
+| S-112 | documentation | HashiCorp Sentinel — Enforcement Levels | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/c77d22785a360311.txt | unknown | проверено |
+| S-113 | preprint | How Many Instructions Can LLMs Follow at Once? (IFScale, arXiv:2507.11538v1) | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/78c2f4d44f915761.txt | unknown | проверено |
+| S-114 | guidance | NASA NPD 7120.6A — Knowledge Policy for Programs and Projects | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/9793c1eaf2141cce.txt | unknown | проверено |
+| S-115 | documentation | OSCAL — the Open Security Controls Assessment Language (official NIST portal) | workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/3708471baff247cb.txt | unknown | проверено |
 
-Источников: 108.
+Источников: 115.
