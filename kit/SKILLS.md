@@ -202,7 +202,7 @@ commit/хэш, отсутствие секретов и сетевых обра�
   ложные отказы и ложные попытки.
 - При росте каталога до >100 сущностей внешние исследования советуют
   BM25/эмбеддинги и явный negative-class `None`; сейчас лексики достаточно.
-  Основание — `kit/knowledge/02_external/capability_gap_practices_2026.md`.
+  Основание — `hub/knowledge/research/external/capability_gap_practices_2026.md`.
 
 ### 8.2. Искать готовое в разрешённых каталогах
 

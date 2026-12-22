@@ -197,15 +197,15 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/knowledge/facts.yaml` | реестр фактов: F-ID, утверждение, источник, уровень, статус, дата сверки — главный итоговый артефакт |
 | `kit/knowledge/skill_catalogs.yaml` | allowlist каталогов для глобального поиска скиллов (только чтение) |
 | `kit/knowledge/sources.yaml` | реестр источников: S-ID, тип, адрес, локальный путь, лицензия, статус |
-| `kit/knowledge/03_practices/registry.json` | реестр P-NNN: триггеры, применимость, противопоказания, статус candidate/trial/adopted/deprecated, F-ID и источники |
+| `hub/knowledge/organization/practices/registry.json` | реестр P-NNN: триггеры, применимость, противопоказания, статус candidate/trial/adopted/deprecated, F-ID и источники |
 | `kit/knowledge/hypotheses.yaml` | H-реестр гипотез: H-NNN, goal_id O-NNN, statement, status, metric, due, linked_tasks, evidence_facts |
 | `kit/knowledge/REGISTRY-FACTS.md` | сгенерированное представление реестра фактов |
 | `kit/knowledge/REGISTRY-SOURCES.md` | сгенерированное представление реестра источников |
-| `kit/knowledge/INDEX.md` | маршрутизатор: какие карточки нужны какому шагу |
-| `kit/knowledge/01_canon/` | карточки канона: книги и правила метода |
-| `kit/knowledge/02_external/` | внешние факты со ссылками и датой |
-| `kit/knowledge/03_practices/` | приёмы и практики, проверенные по источникам |
-| `kit/knowledge/04_artifacts/` | эталоны артефактов и разборы примеров |
+| `hub/knowledge/INDEX.md` | маршрутизатор: какие карточки нужны какому шагу |
+| `hub/knowledge/organization/canon/` | карточки канона: книги и правила метода |
+| `hub/knowledge/research/external/` | внешние факты со ссылками и датой |
+| `hub/knowledge/organization/practices/` | приёмы и практики, проверенные по источникам |
+| `hub/knowledge/organization/artifacts/` | эталоны артефактов и разборы примеров |
 
 ## Рабочие зоны
 

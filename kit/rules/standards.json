@@ -94,7 +94,7 @@
       "direction": "higher",
       "baseline": null,
       "target": null,
-      "measurement_source": ["kit/scripts/practice_review.py", "kit/knowledge/03_practices/registry.json"],
+      "measurement_source": ["kit/scripts/practice_review.py", "hub/knowledge/organization/practices/registry.json"],
       "evidence_facts": [],
       "owner": "владелец",
       "review_every_days": 90,

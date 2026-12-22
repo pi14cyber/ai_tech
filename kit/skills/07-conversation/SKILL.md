@@ -121,4 +121,4 @@ description: "Шаг 4. Живой разговор: подготовка, во�
 - Не считать комплименты, «интересно» и согласие в ответ на подсказку данными.
 - Не показывать продукт, если разговор о проблеме.
 
-Незнакомые слова — в `kit/GLOSSARY.md`. Правила разговора — `kit/METHODOLOGY.md`, разделы 6.3 и 10; канон — `kit/knowledge/01_canon/fitzpatrick_momtest.md`.
+Незнакомые слова — в `kit/GLOSSARY.md`. Правила разговора — `kit/METHODOLOGY.md`, разделы 6.3 и 10; канон — `hub/knowledge/organization/canon/fitzpatrick_momtest.md`.

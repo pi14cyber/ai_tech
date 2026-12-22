@@ -53,7 +53,7 @@ freshness_ttl: 12m
 
 ## Проверено по первоисточникам (15.12.2026)
 
-После вопроса владельца «ты скачивал?» скачаны и прочитаны 7 репозиториев (beads, goals, Claude-Skills, task-master, gsd-core, objectives-and-key-results, openai-codex-exec-plan) и 5 страниц документации (OpenAI PLANS.md, Claude Code sessions/todo, Gemini CLI, OpenCode); локально уже были dsh-goal, BMAD, Spec Kit и PDF arXiv 2609.00006. Журнал — в `kit/knowledge/02_external/repo_registry.md`, источники S-039…S-057.
+После вопроса владельца «ты скачивал?» скачаны и прочитаны 7 репозиториев (beads, goals, Claude-Skills, task-master, gsd-core, objectives-and-key-results, openai-codex-exec-plan) и 5 страниц документации (OpenAI PLANS.md, Claude Code sessions/todo, Gemini CLI, OpenCode); локально уже были dsh-goal, BMAD, Spec Kit и PDF arXiv 2609.00006. Журнал — в `hub/knowledge/research/external/repo_registry.md`, источники S-039…S-057.
 
 Подтверждено дословно: DSH /goal (одна цель на сессию, ctx.goals, pause/resume/block/clear, лимит раундов, process-local activation; id/revision не раскрываются в UI); PLANS.md (Purpose / Big Picture, Validation and Acceptance); borghei OKR (JSON okr_sets, недельные чек-ины Green/Yellow/Red, контр-метрика); goals (плагин Claude Code/Codex, plain files, PACERS, доказательства и решения); beads (MIT, иерархия эпиков, «Land the Plane»); exec-plan (шаблон PLAN.md + AGENTS.md); Spec Kit (служебный feature.json активной фичи); arXiv 2609.00006 (source-code anatomy of eleven production coding harnesses).
 

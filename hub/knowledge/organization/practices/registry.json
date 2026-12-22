@@ -120,7 +120,7 @@
       "not_for": "Не заменяет проверку смысла и фактов.",
       "status": "adopted",
       "evidence_facts": [],
-      "sources": ["kit/knowledge/03_practices/russian_text.md"],
+      "sources": ["hub/knowledge/organization/practices/russian_text.md"],
       "reviewed_at": "2026-12-22"
     }
   ]

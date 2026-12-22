@@ -7,7 +7,7 @@
 ## 1. На какой теории основана карта
 
 Основа — локально сохранённые первоисточники и их разборы:
-`kit/knowledge/02_external/harness_engineering_papers_2026.md`,
+`hub/knowledge/research/external/harness_engineering_papers_2026.md`,
 `harness_engineering_primary_sources_2026.md`; оригиналы хранятся во
 внутреннем контуре проекта. Это `[внешнее]`: источники прочитаны и
 сохранены, но карта — не сертификация и не доказательство зрелости.

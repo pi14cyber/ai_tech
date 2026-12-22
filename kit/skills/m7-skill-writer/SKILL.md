@@ -77,6 +77,6 @@ description: "Мета-навык создания нового навыка н�
 
 - Форма кандидата — `kit/templates/skill-candidate.md`.
 - Оценка поведения навыка — `kit/templates/skill-eval.md` и `kit/scripts/eval_skills.py`.
-- Поиск готового решения — `m1-repo-search`; реестр — `kit/knowledge/02_external/repo_registry.md`.
+- Поиск готового решения — `m1-repo-search`; реестр — `hub/knowledge/research/external/repo_registry.md`.
 - Правила набора и приёмка — `kit/AGENTS.md`, разделы 1, 5 и 13.
 - Реестр триггеров — `kit/skills/INDEX.md`.

@@ -29,7 +29,7 @@
 Чего не проверяет:
   - код в блоках ``` и в `инлайн-коде` — там прямые кавычки норма;
   - фронтматтер (паспорт карточки, шапка навыка) — это данные, а не проза;
-  - карточку `kit/knowledge/03_practices/russian_text.md`: это справочник, где
+  - карточку `hub/knowledge/organization/practices/russian_text.md`: это справочник, где
     дурные примеры приведены намеренно, иначе правило не объяснить;
   - смысл, стиль, канцелярит и голос — это человеческая проверка.
 
@@ -48,7 +48,7 @@ except Exception:
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 ROOT = os.path.dirname(KIT)
-EXCLUDED = ("kit/knowledge/03_practices/russian_text.md",)
+EXCLUDED = ("hub/knowledge/organization/practices/russian_text.md",)
 TARGET_FILES = (
     "README.md",
     "AGENTS.md",

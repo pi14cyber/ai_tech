@@ -25,8 +25,8 @@ description: "Гипотеза по формуле HADI: дешёвые черн
 | `workspace/field-choice.md` | поле и критерий проверки |
 | `workspace/profile.md` | кому и зачем нужна гипотеза |
 | `workspace/assumptions.md` | риск-допущения, которые надо проверить |
-| `kit/knowledge/01_canon/hadi_cycles.md` | канон: метод, примеры, нормы, типовые ошибки, `[база]` |
-| `kit/knowledge/01_canon/blank_custdev.md` | критерии выхода и границы метода |
+| `hub/knowledge/organization/canon/hadi_cycles.md` | канон: метод, примеры, нормы, типовые ошибки, `[база]` |
+| `hub/knowledge/organization/canon/blank_custdev.md` | критерии выхода и границы метода |
 
 ## Формула
 
@@ -114,4 +114,4 @@ description: "Гипотеза по формуле HADI: дешёвые черн
 - Не считать мнение владельца данными и не менять статус допущения без данных.
 - Не собирать артефакт до того, как критерий назван: получится красивый документ без проверки.
 
-Незнакомые слова — в `kit/GLOSSARY.md`. Метод целиком — `kit/METHODOLOGY.md`, раздел 6; канон метода — `kit/knowledge/01_canon/hadi_cycles.md`.
+Незнакомые слова — в `kit/GLOSSARY.md`. Метод целиком — `kit/METHODOLOGY.md`, раздел 6; канон метода — `hub/knowledge/organization/canon/hadi_cycles.md`.

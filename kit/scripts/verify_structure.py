@@ -11,7 +11,7 @@
  2. Каждый публичный файл корня, файл набора, папка, навык, шаблон и скрипт
     упомянуты в карте.
  3. Каждый путь вида `kit/scripts/x.py`, `kit/skills/x/SKILL.md`,
-    `kit/templates/x.md`, `kit/rules/canon.json`, `kit/knowledge/INDEX.md`
+    `kit/templates/x.md`, `kit/rules/canon.json`, `hub/knowledge/INDEX.md`
     из карты существует на диске (пути считаются от корня репозитория).
 
 Чего не проверяет: смысл описаний и порядок разделов. Папку `inbox/` не требует:

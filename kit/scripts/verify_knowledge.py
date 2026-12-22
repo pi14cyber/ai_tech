@@ -33,11 +33,11 @@ except Exception:
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
 ROOT = os.path.dirname(KIT)
-KB = os.path.join(KIT, "knowledge")
+KB = os.path.join(ROOT, "hub", "knowledge")
 INDEX = os.path.join(KB, "INDEX.md")
 REQUIRED = ("id", "type", "evidence_level", "source_url", "date_verified",
             "used_in_skills", "freshness_ttl")
-ZONES = ("01_canon", "02_external", "03_practices", "04_artifacts")
+ZONES = ("organization/canon", "research/external", "organization/practices", "organization/artifacts")
 PATH_RE = re.compile(r"(%s)/[\w\-.]+\.md" % "|".join(ZONES))
 MAX_LINES = 250
 

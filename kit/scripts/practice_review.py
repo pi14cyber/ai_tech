@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Короткий обзор практик перед задачей.
 
-Ищет по `kit/knowledge/03_practices/registry.json`, показывает кандидатов и
+Ищет по `hub/knowledge/organization/practices/registry.json`, показывает кандидатов и
 подсказывает, что проверить на применимость. Это не приказ применять всё:
 агент обязан рассмотреть кандидатов и записать выбор или причину отказа.
 
@@ -26,7 +26,7 @@ except Exception:
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent
-REGISTRY = ROOT / "kit" / "knowledge" / "03_practices" / "registry.json"
+REGISTRY = ROOT / "hub" / "knowledge" / "organization" / "practices" / "registry.json"
 LOG = ROOT / "workspace" / "metrics" / "practice-reviews.jsonl"
 STOP = {"как", "что", "для", "без", "при", "или", "это", "надо", "нужно", "перед", "после", "агент", "агента"}
 

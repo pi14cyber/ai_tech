@@ -76,7 +76,7 @@ def build_index() -> list[dict]:
             entries.append({"cat": "sources", "id": s.get("id", ""), "title": s.get("title", "")[:160],
                             "text": s.get("title", "") + " " + s.get("kind", "") + " " + s.get("url", "") + " " + s.get("license", ""),
                             "path": "kit/knowledge/sources.yaml"})
-    index = KIT / "knowledge" / "INDEX.md"
+    index = ROOT / "hub" / "knowledge" / "INDEX.md"
     if index.exists():
         for line in index.read_text(encoding="utf-8", errors="replace").splitlines():
             if line.strip().startswith("|") and "`" in line:
@@ -84,7 +84,7 @@ def build_index() -> list[dict]:
                 if len(cells) >= 3:
                     path = cells[0].strip("`")
                     entries.append({"cat": "cards", "id": path, "title": cells[2][:160],
-                                    "text": cells[1] + " " + cells[2], "path": "kit/knowledge/" + path})
+                                    "text": cells[1] + " " + cells[2], "path": "hub/knowledge/" + path})
     skills_index = KIT / "skills" / "INDEX.md"
     skill_rows: list[tuple[str, str]] = []
     if skills_index.exists():
@@ -119,9 +119,9 @@ def build_index() -> list[dict]:
         ("laws", "rules/laws.json", "laws", ("id", "title", "scope", "gap")),
         ("standards", "rules/standards.json", "standards", ("id", "name", "dimension", "definition", "metric")),
         ("principles", "rules/principles.json", "principles", ("id", "title", "statement", "boundary")),
-        ("practices", "knowledge/03_practices/registry.json", "practices", ("id", "name", "summary", "triggers", "when_to_use")),
+        ("practices", "hub/knowledge/organization/practices/registry.json", "practices", ("id", "name", "summary", "triggers", "when_to_use")),
     ):
-        path = KIT / rel
+        path = (ROOT / rel) if rel.startswith("hub/") else (KIT / rel)
         if not path.is_file():
             continue
         try:
