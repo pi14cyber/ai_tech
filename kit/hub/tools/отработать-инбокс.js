@@ -26,7 +26,7 @@ const { spawn, spawnSync, execFileSync } = require('node:child_process');
 const логика = require('../src/inbox-research');
 const уведомления = require('../src/inbox-notify');
 
-const КОРЕНЬ_ХАБА = path.resolve(__dirname, '..', '..');
+const КОРЕНЬ_ХАБА = path.resolve(__dirname, '..', '..', '..');
 const ХРОМ = process.env.CHROME_PATH || [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',

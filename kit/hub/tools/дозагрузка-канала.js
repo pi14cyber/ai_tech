@@ -23,7 +23,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createRequire } = require('node:module');
 
-const КОРЕНЬ = path.resolve(__dirname, '..', '..');
+const КОРЕНЬ = path.resolve(__dirname, '..', '..', '..');
 const пути = require('../config/paths');
 const КАНАЛ_ПО_УМОЛЧАНИЮ = 'ivanov_NS_emotion';
 const МОСТ_ПО_УМОЛЧАНИЮ = 'C:\\Users\\misha\\Documents\\deepseek-harness\\default-workspace\\tg-bridge';

@@ -106,7 +106,7 @@ console.log('совместимость с версией 1');
 
 console.log('образец заявки из репозитория');
 {
-  const образец = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'forms', 'пример-заявки.json'), 'utf8'));
+  const образец = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'hub', 'forms', 'пример-заявки.json'), 'utf8'));
   годная('пример-заявки.json проходит проверку', образец);
 }
 

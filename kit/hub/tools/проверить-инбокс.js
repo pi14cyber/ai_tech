@@ -9,7 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const КОРЕНЬ = path.resolve(__dirname, '..', '..');
+const КОРЕНЬ = path.resolve(__dirname, '..', '..', '..');
 const ИНБОКС = path.join(КОРЕНЬ, 'inbox');
 const ЖУРНАЛ = path.join(ИНБОКС, 'README.md');
 const РАЗРЕШЕНЫ = new Set(['README.md', 'questions', 'requests', 'answers']);

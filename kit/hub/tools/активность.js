@@ -20,7 +20,7 @@ const opt = (name, def) => {
   return i >= 0 ? args[i + 1] : def;
 };
 
-const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..')));
+const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..', '..')));
 const STATE = path.join(ROOT, 'workspace', 'hub', 'state');
 const OUT = path.join(STATE, 'активность.json');
 const BASE = opt('--url', process.env.AW_URL || 'http://127.0.0.1:5600');

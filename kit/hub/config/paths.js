@@ -17,7 +17,7 @@ const path = require('node:path');
 
 const КОРЕНЬ = process.env.HUB_ROOT
   ? path.resolve(process.env.HUB_ROOT)
-  : path.resolve(__dirname, '..', '..');
+  : path.resolve(__dirname, '..', '..', '..');
 const ДАННЫЕ = process.env.HUB_DATA
   ? path.resolve(process.env.HUB_DATA)
   : path.join(КОРЕНЬ, 'workspace', 'hub');

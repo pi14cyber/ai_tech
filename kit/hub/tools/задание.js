@@ -31,7 +31,7 @@ const optAll = (name) => {
   return out;
 };
 
-const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..')));
+const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..', '..')));
 const STATE = path.join(ROOT, 'workspace', 'hub', 'state');
 const PARK = path.join(STATE, 'парк.json');
 const JOURNAL = path.join(STATE, 'outbox_log.ndjson');

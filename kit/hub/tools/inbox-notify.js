@@ -56,7 +56,7 @@ function справка() {
 }
 
 function аргументы(список) {
-  const итог = { корень: path.resolve(__dirname, '..', '..'), id: null, следить: false, один: false, сухо: false, json: false, интервалСек: 15, напомнитьМин: undefined, дубльМин: undefined, повторСек: undefined, шина: process.env.DSH_BUS_URL || '', помощь: false };
+  const итог = { корень: path.resolve(__dirname, '..', '..', '..'), id: null, следить: false, один: false, сухо: false, json: false, интервалСек: 15, напомнитьМин: undefined, дубльМин: undefined, повторСек: undefined, шина: process.env.DSH_BUS_URL || '', помощь: false };
   for (const а of список) {
     if (а === '--следить') итог.следить = true;
     else if (а === '--разослать-готовые') итог.один = true;

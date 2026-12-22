@@ -18,7 +18,7 @@ const opt = (name, def) => {
   return i >= 0 ? args[i + 1] : def;
 };
 
-const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..')));
+const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..', '..')));
 const STATE = path.join(ROOT, 'workspace', 'hub', 'state');
 const KNOW = path.join(ROOT, 'kit', 'knowledge');
 const JSON_OUT = path.join(STATE, 'digest_latest.json');

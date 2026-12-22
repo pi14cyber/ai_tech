@@ -23,7 +23,7 @@ const первоисточники = require('../src/первоисточник�
 const сеть = require('../src/сеть');
 const пути = require('../config/paths');
 
-const КОРЕНЬ_КОДА = path.resolve(__dirname, '..', '..');
+const КОРЕНЬ_КОДА = path.resolve(__dirname, '..', '..', '..');
 const СКРИПТ_ПЕЧАТИ = path.join(КОРЕНЬ_КОДА, '.qwen', 'skills', 'site-parsing', 'scripts', 'сохранить-пдф.js');
 
 const СПРАВКА = `Сохранение первоисточника по URL: PDF + манифест в архив, TXT + указатель в проект.

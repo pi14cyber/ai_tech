@@ -10,7 +10,7 @@
 const assert = require('node:assert');
 const path = require('node:path');
 const { заголовокПохожНаОшибку, разобратьАргументы } = require(path.join(
-  __dirname, '..', '..', '.qwen', 'skills', 'site-parsing', 'scripts', 'сохранить-пдф.js',
+  __dirname, '..', '..', '..', '.qwen', 'skills', 'site-parsing', 'scripts', 'сохранить-пдф.js',
 ));
 
 for (const bad of [
