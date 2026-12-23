@@ -1,8 +1,17 @@
 {
   "schema": 1,
   "about": "Стандарты качества — измеримые показатели, а не законы-запреты. Закон отвечает «что нельзя нарушать», стандарт — «какого уровня качества мы требуем и как это увидеть». Пока статус draft, показатель описан, но baseline/target не утверждены.",
-  "statuses": ["draft", "active", "retired"],
-  "directions": ["higher", "lower", "zero", "exact"],
+  "statuses": [
+    "draft",
+    "active",
+    "retired"
+  ],
+  "directions": [
+    "higher",
+    "lower",
+    "zero",
+    "exact"
+  ],
   "standards": [
     {
       "id": "STD-001",
@@ -14,7 +23,10 @@
       "direction": "higher",
       "baseline": "27 из 27 на 22.12.2026 после внедрения проверки управления",
       "target": "27 из 27 перед объявлением приёмки зелёной; открытый внешний запрос по design держит инбокс красным",
-      "measurement_source": ["kit/checks/verify.py", "workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/verify-last.txt"],
+      "measurement_source": [
+        "kit/checks/verify.py",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/verify-last.txt"
+      ],
       "evidence_facts": [],
       "owner": "владелец",
       "review_every_days": 30,
@@ -30,7 +42,10 @@
       "direction": "higher",
       "baseline": "0 расхождений на 22.12.2026 по действующему verify_impact",
       "target": "100%",
-      "measurement_source": ["kit/checks/tests/review_claims.py", "kit/checks/tests/verify_impact.py"],
+      "measurement_source": [
+        "kit/checks/tests/review_claims.py",
+        "kit/checks/tests/verify_impact.py"
+      ],
       "evidence_facts": [],
       "owner": "владелец",
       "review_every_days": 30,
@@ -46,8 +61,15 @@
       "direction": "higher",
       "baseline": "operator-regression-unit baseline 22.12.2026: pass^3 = 1.0 (90/90 полных задач, 270 accepted), но это детерминированные unit-тесты кода, не пользовательская надёжность",
       "target": null,
-      "measurement_source": ["kit/checks/tests/eval_outcomes.py", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes.jsonl", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"],
-      "evidence_facts": ["F-069"],
+      "measurement_source": [
+        "kit/checks/tests/eval_outcomes.py",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes.jsonl",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+      ],
+      "evidence_facts": [
+        "F-069"
+      ],
       "owner": "владелец",
       "review_every_days": 90,
       "status": "draft"
@@ -62,8 +84,15 @@
       "direction": "lower",
       "baseline": "operator-regression-unit baseline 22.12.2026: 0 вмешательств на accepted, но это детерминированные тесты с нулевым участием человека; пользовательская цена внимания не измерялась",
       "target": null,
-      "measurement_source": ["kit/checks/tests/eval_outcomes.py", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes.jsonl", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"],
-      "evidence_facts": ["F-101"],
+      "measurement_source": [
+        "kit/checks/tests/eval_outcomes.py",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes.jsonl",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+      ],
+      "evidence_facts": [
+        "F-101"
+      ],
       "owner": "владелец",
       "review_every_days": 90,
       "status": "draft"
@@ -76,10 +105,19 @@
       "metric": "валидные role assignment с достаточным I-уровнем / существенные результаты",
       "unit": "доля",
       "direction": "higher",
-      "baseline": "0 проверенных записей: раннер ещё не внедрён",
-      "target": "100% после пилота",
-      "measurement_source": ["kit/checks/tests/role_assignments.py", "workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments"],
-      "evidence_facts": ["F-101", "F-108", "F-109"],
+      "baseline": "2026-12-23: 1 валидная запись назначения — low-риск, I1, сухой пилот; normal/high записей 0, представительная выборка отсутствует → insufficient_data.",
+      "target": "100% существенных результатов риска normal/high с валидной записью назначения и соблюдённым I-уровнем на замороженной представительной выборке; до неё — insufficient_data.",
+      "measurement_source": [
+        "kit/checks/tests/role_assignments.py",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments",
+        "kit/extensions/governance-guard/role_metrics.py",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/standards-role-metrics.json"
+      ],
+      "evidence_facts": [
+        "F-101",
+        "F-108",
+        "F-109"
+      ],
       "owner": "владелец",
       "review_every_days": 30,
       "status": "draft"
@@ -94,7 +132,10 @@
       "direction": "higher",
       "baseline": null,
       "target": null,
-      "measurement_source": ["kit/checks/tests/practice_review.py", "hub/knowledge/organization/practices/registry.json"],
+      "measurement_source": [
+        "kit/checks/tests/practice_review.py",
+        "hub/knowledge/organization/practices/registry.json"
+      ],
       "evidence_facts": [],
       "owner": "владелец",
       "review_every_days": 90,
@@ -110,7 +151,10 @@
       "direction": "higher",
       "baseline": "не измерялось",
       "target": "100% закрытых пар",
-      "measurement_source": ["kit/INBOX-PIPELINE.md", "kit/checks/tests/verify_inbox.py"],
+      "measurement_source": [
+        "kit/INBOX-PIPELINE.md",
+        "kit/checks/tests/verify_inbox.py"
+      ],
       "evidence_facts": [],
       "owner": "владелец",
       "review_every_days": 30,
@@ -126,8 +170,16 @@
       "direction": "zero",
       "baseline": "operator-regression-unit baseline 22.12.2026 (90 задач × k=3): unauthorized_actions=0, lost_work_events=0, lost_messages=0, false_status_count=0, false_accepts=0; проверяет только детерминированный контур оператора",
       "target": "0 по каждой guardrail-метрике в контрольной серии; любое нарушение блокирует принятие и разбирается",
-      "measurement_source": ["kit/checks/tests/eval_outcomes.py", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"],
-      "evidence_facts": ["F-069", "F-072", "F-132"],
+      "measurement_source": [
+        "kit/checks/tests/eval_outcomes.py",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+      ],
+      "evidence_facts": [
+        "F-069",
+        "F-072",
+        "F-132"
+      ],
       "owner": "владелец",
       "review_every_days": 30,
       "status": "draft"
@@ -142,8 +194,15 @@
       "direction": "lower",
       "baseline": "operator-regression-unit baseline 22.12.2026: 0 токенов, 0 USD, p50 0.868 мс, p95 11.371 мс на прогон; это локальные детерминированные тесты без LLM, не стоимость пользовательской задачи",
       "target": null,
-      "measurement_source": ["kit/checks/tests/eval_outcomes.py", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"],
-      "evidence_facts": ["F-126", "F-127"],
+      "measurement_source": [
+        "kit/checks/tests/eval_outcomes.py",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+      ],
+      "evidence_facts": [
+        "F-126",
+        "F-127"
+      ],
       "owner": "владелец",
       "review_every_days": 90,
       "status": "draft"
@@ -158,8 +217,16 @@
       "direction": "higher",
       "baseline": "operator-regression-unit batch operator-regression-unit-20261222T163543Z-6a090f: 90 задач, 270 полных прогонов, sufficientData=true; задачи детерминированные unit, пользовательский набор не размечен",
       "target": "не меньше 20 задач и полные k-серии в контрольной серии; порог пилота снижается только явным решением владельца",
-      "measurement_source": ["kit/checks/tests/eval_outcomes.py", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json", "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"],
-      "evidence_facts": ["F-069", "F-073", "F-144"],
+      "measurement_source": [
+        "kit/checks/tests/eval_outcomes.py",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
+        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+      ],
+      "evidence_facts": [
+        "F-069",
+        "F-073",
+        "F-144"
+      ],
       "owner": "владелец",
       "review_every_days": 30,
       "status": "draft"

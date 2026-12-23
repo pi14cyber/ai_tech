@@ -40,7 +40,7 @@ TOP_REQUIRED = ("schema", "assignmentId", "taskId", "roleId", "recordedAt",
                 "recordedBy", "actor")
 ALLOWED_TOP = set(TOP_REQUIRED) | {
     "startedAt", "author", "context", "criteria", "artifacts", "permissions",
-    "independenceClaim", "risk", "output",
+    "independenceClaim", "risk", "output", "runner",
 }
 READ_ONLY_TOOLS = {"read", "grep", "glob", "list", "search", "view", "read_file", "ls"}
 RANKS = {"I1": 1, "I2": 2, "I3": 3}
@@ -48,6 +48,10 @@ RANKS = {"I1": 1, "I2": 2, "I3": 3}
 
 def sha_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def sha_file_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
 
 
 def load_contract_doc(root: Path = ROOT) -> dict:
@@ -123,13 +127,36 @@ def validate_record(data: dict, root: Path = ROOT) -> list[str]:
         problems.append("assignmentId должен иметь вид A-<...>")
     if not _nonempty_str(data.get("taskId")):
         problems.append("taskId пуст")
-    if data.get("recordedBy") != "manual":
-        problems.append("recordedBy в v1 допускает только manual: доверенного раннера и подписи ещё нет")
     recorded_dt = _dt(data.get("recordedAt"))
     if recorded_dt is None:
         problems.append("recordedAt должен быть ISO-датой со временем и часовым поясом")
     elif recorded_dt > datetime.now(timezone.utc) + timedelta(minutes=5):
         problems.append("recordedAt лежит в будущем")
+    recorded_by = data.get("recordedBy")
+    if recorded_by not in {"manual", "runner"}:
+        problems.append("recordedBy должен быть manual или runner")
+    elif recorded_by == "runner":
+        runner = data.get("runner") if isinstance(data.get("runner"), dict) else {}
+        binding = runner.get("binding") if isinstance(runner.get("binding"), dict) else {}
+        if runner.get("tool") != "role_runner.py":
+            problems.append("runner: tool должен быть role_runner.py")
+        canonical = json.dumps(binding, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        if not HEX.fullmatch(str(runner.get("bindingSha256") or "")) or sha_file_bytes(canonical) != runner.get("bindingSha256"):
+            problems.append("runner: bindingSha256 не совпадает с встроенной привязкой")
+        actor_for_runner = data.get("actor") if isinstance(data.get("actor"), dict) else {}
+        if binding.get("sessionId") != actor_for_runner.get("sessionId"):
+            problems.append("runner: binding.sessionId не совпадает с actor.sessionId")
+        if binding.get("mode") != "read-only":
+            problems.append("runner: binding.mode должен быть read-only")
+        permissions_for_runner = data.get("permissions") if isinstance(data.get("permissions"), dict) else {}
+        allowed_permissions = permissions_for_runner.get("allowedTools")
+        if not isinstance(binding.get("allowedTools"), list) or binding.get("allowedTools") != allowed_permissions:
+            problems.append("runner: binding.allowedTools должен совпадать с permissions.allowedTools")
+        expires_dt = _dt(binding.get("expiresAt"))
+        if expires_dt is None:
+            problems.append("runner: binding.expiresAt должен быть ISO-датой со временем и часовым поясом")
+        elif recorded_dt is not None and expires_dt <= recorded_dt:
+            problems.append("runner: привязка уже истекла на момент записи")
     contract_doc = load_contract_doc(root)
     role_ids = {str(r.get("id")) for r in (contract_doc.get("roles") or []) if isinstance(r, dict)}
     role_id = data.get("roleId")

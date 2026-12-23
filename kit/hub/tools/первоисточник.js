@@ -22,6 +22,7 @@ const { spawnSync } = require('node:child_process');
 const первоисточники = require('../src/archive/первоисточники');
 const сеть = require('../src/collectors/сеть');
 const планировщик = require('../src/collectors/планировщик');
+const блокировка = require('../src/блокировка-загрузки');
 const пути = require('../config/paths');
 
 const КОРЕНЬ_КОДА = path.resolve(__dirname, '..', '..', '..');
@@ -59,7 +60,8 @@ TXT (PyMuPDF, запасной pdftotext) и пишет манифесты. В �
 
 Коды возврата: 0 — сохранено (ok или no-text); 1 — в пакете были ошибки/отказы;
 2 — неверные ключи; 3 — отказ robots/защита сайта; 4 — не удалось сохранить/извлечь;
-5 — часть URL отложена из-за backoff хоста (повторите позже по retryQueue).`;
+5 — часть URL отложена из-за backoff хоста (повторите позже по retryQueue);
+6 — другой загрузчик первоисточников держит эксклюзивную очередь.`;
 
 function аргументы(список) {
   const итог = {
@@ -369,6 +371,20 @@ async function main() {
     }
     return;
   }
+
+  const пределОжидания = process.env.SOURCE_LOCK_WAIT_MS ? Number(process.env.SOURCE_LOCK_WAIT_MS) : 30 * 60 * 1000;
+  let освободитьОчередь;
+  try {
+    освободитьОчередь = await блокировка.взятьБлокировку({
+      владелец: `${арг.проект}/${арг.источник}`,
+      ждатьМс: Number.isFinite(пределОжидания) ? пределОжидания : 30 * 60 * 1000,
+    });
+  } catch (ошибка) {
+    console.error(`ошибка: ${ошибка.message}`);
+    process.exitCode = ошибка.код === 'locked' ? 6 : 4;
+    return;
+  }
+  process.on('exit', освободитьОчередь);
 
   const начало = new Date().toISOString();
   const результаты = [];

@@ -55,10 +55,10 @@
         {
           "kind": "runtime",
           "mechanism": "kit/extensions/governance-guard/index.js",
-          "what": "tools/pre-execute перед мутирующим вызовом копирует git-видимые изменённые и неотслеживаемые файлы в workspace/n0001_ai_tech/n0001_workspace/artifacts/checkpoints/governance-guard с SHA-256 и при ошибке снимка запрещает вызов"
+          "what": "tools/pre-execute копирует git-видимые изменённые/неотслеживаемые файлы, явные цели write/edit/apply_patch и owner-документы (кроме больших архивов/кэшей) перед shell в checkpoints/governance-guard с SHA-256; при ошибке снимка вызов запрещается"
         }
       ],
-      "gap": "Автоснимок покрывает мутирующие вызовы DSH в этом репозитории, git-видимые файлы и явные цели write/edit/apply_patch (включая ignored workspace). Shell-команды снимают только git-видимые файлы; внешние процессы и произвольные ignored-файлы не покрыты, явное решение владельца о необратимых действиях не заменяется."
+      "gap": "Автоснимок покрывает мутирующие вызовы DSH в этом репозитории, git-видимые файлы, явные цели write/edit/apply_patch и small-doc область owner artifacts (reports, strategy, metrics, memory, cases и др.) перед shell. Не покрыты внешние процессы, большие архивы/caches/research/sources/hub и произвольные ignored-файлы вне этой области; явное решение владельца о необратимых действиях не заменяется."
     },
     {
       "id": "L-04",

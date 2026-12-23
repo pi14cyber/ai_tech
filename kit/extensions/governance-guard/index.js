@@ -98,6 +98,33 @@ export function detectDenial(execution) {
   return classifyDenial(execution)?.reason;
 }
 
+const ROLE_BINDINGS = path.join(REPO_ROOT, 'workspace', 'n0001_ai_tech', 'n0001_workspace', 'artifacts', 'role-bindings');
+const READ_ONLY_TOOL_NAMES = new Set(['read', 'grep', 'glob', 'list', 'search', 'view', 'read_file', 'ls']);
+
+export function classifyRoleDenial(execution, bindingsDir = ROLE_BINDINGS) {
+  const sessionId = execution?.agent?.id;
+  if (typeof sessionId !== 'string' || !/^[A-Za-z0-9._-]+$/.test(sessionId)) return undefined;
+  const file = path.join(bindingsDir, sessionId + '.json');
+  if (!fs.existsSync(file)) return undefined;
+  try {
+    const binding = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (binding?.mode !== 'read-only') return undefined;
+    if (binding.expiresAt && Date.parse(binding.expiresAt) < Date.now()) {
+      return { code: 'role-binding-expired', reason: 'L-10 runtime-guard: срок read-only привязки роли истёк; вызов остановлен до решения раннера.' };
+    }
+    const allowed = Array.isArray(binding.allowedTools) ? binding.allowedTools.map((x) => String(x).toLowerCase()) : [];
+    if (allowed.length === 0 || allowed.some((x) => !READ_ONLY_TOOL_NAMES.has(x))) {
+      return { code: 'role-binding-invalid', reason: 'L-10 runtime-guard: read-only привязка роли содержит недопустимый allowlist; вызов остановлен.' };
+    }
+    if (!allowed.includes(String(execution?.name || '').toLowerCase())) {
+      return { code: 'role-readonly', reason: 'L-10 runtime-guard: роли evaluator разрешены только read-only инструменты; вызов отклонён.' };
+    }
+  } catch {
+    return { code: 'role-binding-invalid', reason: 'L-10 runtime-guard: read-only привязка роли повреждена; вызов остановлен.' };
+  }
+  return undefined;
+}
+
 function appendAudit(record) {
   try {
     const dir = path.join(REPO_ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'metrics');
@@ -127,6 +154,32 @@ function explicitTargets(args) {
       if (m) out.push(m[1].trim());
     }
   }
+  return out;
+}
+
+const WORKSPACE_REL = ['workspace', 'n0001_ai_tech', 'n0001_workspace', 'artifacts'];
+const SNAPSHOT_SKIP = new Set([
+  '.cache', '.hub-profile', '.selftest', 'checkpoints', 'hub', 'inbox-archive',
+  'inbox-txt', 'inbox-watcher', 'research', 'sources', 'tools', 'voice-operator',
+]);
+
+// For shell calls git cannot tell us which ignored documents might be touched.
+// Snapshot the small owner-document area (everything except large archives and
+// caches). This covers typical shell edits of reports/state/strategy.
+function collectWorkspaceDocs(cwd) {
+  const artifacts = path.join(cwd, ...WORKSPACE_REL);
+  const out = [];
+  function walk(dir, depth) {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      if (depth === 0 && SNAPSHOT_SKIP.has(entry.name)) continue;
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs, depth + 1);
+      else if (entry.isFile()) out.push(abs);
+    }
+  }
+  walk(artifacts, 0);
   return out;
 }
 
@@ -175,10 +228,12 @@ export function apply(ctx) {
   ctx.effect(
     () => ctx.tools.guard((execution) => {
       const denial = classifyDenial(execution);
-      if (denial) {
-        appendAudit({ kind: 'deny', code: denial.code, tool: execution?.name || '',
+      const roleDenial = denial ? undefined : classifyRoleDenial(execution);
+      if (denial || roleDenial) {
+        const d = denial || roleDenial;
+        appendAudit({ kind: 'deny', code: d.code, tool: execution?.name || '',
           sessionId: execution?.agent?.id || '' });
-        return denial.reason;
+        return d.reason;
       }
       return undefined;
     }),
@@ -188,7 +243,11 @@ export function apply(ctx) {
     if (!MUTATING.test(String(execution?.name || ''))) return next();
     const cwd = execution?.host?.cwd || REPO_ROOT;
     try {
-      const saved = snapshotDirty(cwd, execution.name, explicitTargets(execution.arguments));
+      const extras = explicitTargets(execution.arguments);
+      if (SHELL_NAMES.includes(String(execution?.name || '').toLowerCase())) {
+        extras.push(...collectWorkspaceDocs(cwd));
+      }
+      const saved = snapshotDirty(cwd, execution.name, extras);
       if (saved?.dest) {
         appendAudit({ kind: 'snapshot', tool: execution.name, sessionId: execution?.agent?.id || '',
           files: saved.count, path: path.relative(REPO_ROOT, saved.dest).replace(/\\/g, '/') });
