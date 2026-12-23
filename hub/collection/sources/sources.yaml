@@ -1345,3 +1345,102 @@ sources:
     date: 2026-12-23
     license: "Apache-2.0 (заявлено в ответе, отдельно не проверялось)"
     status: "проверено"
+  - id: S-150
+    kind: documentation
+    title: "urllib3 — src/urllib3/util/retry.py"
+    url: "https://github.com/urllib3/urllib3/blob/main/src/urllib3/util/retry.py"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/d1471c8c18e74f36.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "не проверялось в сохранённом фрагменте"
+    status: "проверено"
+  - id: S-151
+    kind: documentation
+    title: "Requests-Cache 1.4.0 documentation"
+    url: "https://requests-cache.readthedocs.io/"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/c47872ba5d4c1f00.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "не проверялось в сохранённом фрагменте"
+    status: "проверено"
+  - id: S-152
+    kind: documentation
+    title: "gildas-lormeau/single-file-cli — README"
+    url: "https://github.com/gildas-lormeau/single-file-cli"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/c03e183068df5882.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "AGPL-3.0"
+    status: "проверено"
+  - id: S-153
+    kind: documentation
+    title: "Releases · gildas-lormeau/single-file-cli"
+    url: "https://github.com/gildas-lormeau/single-file-cli/releases"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/60794ac74e16324a.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "не проверялось в сохранённом фрагменте"
+    status: "проверено"
+  - id: S-154
+    kind: documentation
+    title: "scrapy/scrapy Issue #3849 — Retry-After on 429"
+    url: "https://github.com/scrapy/scrapy/issues/3849"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/b92b830626cb7ca8.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "не проверялось в сохранённом фрагменте"
+    status: "проверено"
+  - id: S-155
+    kind: documentation
+    title: "scrapy/protego — robots.txt parser"
+    url: "https://github.com/scrapy/protego"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/c5ac24bf18757ac7.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "BSD-3-Clause"
+    status: "проверено"
+  - id: S-156
+    kind: documentation
+    title: "crawler-commons/crawler-commons"
+    url: "https://github.com/crawler-commons/crawler-commons"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/0b62911c8079c857.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "Apache-2.0"
+    status: "проверено"
+  - id: S-157
+    kind: documentation
+    title: "Releases · jd/tenacity"
+    url: "https://github.com/jd/tenacity/releases"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/0ffddacec01c12cb.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "не проверялось в сохранённом фрагменте"
+    status: "проверено"
+  - id: S-158
+    kind: documentation
+    title: "Releases · mikf/gallery-dl"
+    url: "https://github.com/mikf/gallery-dl/releases"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/6d34554c9f214bfe.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "не проверялось в сохранённом фрагменте"
+    status: "проверено"
+  - id: S-159
+    kind: documentation
+    title: "Browsertrix Crawler — All Command-Line Options"
+    url: "https://crawler.docs.browsertrix.com/user-guide/cli-options/"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/eee4a91f578eebc9.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "не проверялось в сохранённом фрагменте"
+    status: "проверено"
+  - id: S-160
+    kind: documentation
+    title: "Releases · internetarchive/heritrix3"
+    url: "https://github.com/internetarchive/heritrix3/releases"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/43ab8fcabfafdc76.pdf"
+    author: "-"
+    date: 2026-12-23
+    license: "не проверялось в сохранённом фрагменте"
+    status: "проверено"

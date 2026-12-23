@@ -1103,3 +1103,80 @@ facts:
     status: подтверждён
     verified: 2026-12-23
     tags: [Trafilatura, вежливая выкачка, задержки, настройки]
+  - id: F-158
+    claim: "urllib3 Retry (src/urllib3/util/retry.py) по умолчанию обрабатывает Retry-After для кодов 413, 429, 503 (RETRY_AFTER_STATUS_CODES); DEFAULT_RETRY_AFTER_MAX = 21600 с, DEFAULT_BACKOFF_MAX = 120 с; поддерживаются backoff_factor и backoff_jitter."
+    source: S-150
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [urllib3, Retry-After, backoff, джиттер]
+  - id: F-159
+    claim: "Документация requests-cache 1.4.0 описывает персистентный HTTP-кэш поверх requests с хранилищами SQLite, Redis, MongoDB, DynamoDB и файлами JSON/YAML; при истечении срока используются условные запросы; поддерживаются Cache-Control, TTL и истечение."
+    source: S-151
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [requests-cache, HTTP-кэш, условные запросы, SQLite]
+  - id: F-160
+    claim: "README single-file-cli (AGPL-3.0) документирует сохранение страницы в один HTML, --urls-file, --browser-headless=false, --browser-server=http://127.0.0.1:9222, --browser-wait-delay и --add-proof с OpenTimestamps."
+    source: S-152
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [single-file-cli, SingleFile, браузер, очередь]
+  - id: F-161
+    claim: "Страница релизов gildas-lormeau/single-file-cli на 23.12.2026 показывает последним релиз v2.38.2 (в ответе указана ветка v2.27.0+)."
+    source: S-153
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [single-file-cli, релиз, версия]
+  - id: F-162
+    claim: "Scrapy issue #3849 озаглавлен «Scrapy not honoring the Retry-After header when given a 429»; в описании приведён ответ HTTP/2 429 с retry-after: 7. Это сообщение об ошибке, а не подтверждение исправления."
+    source: S-154
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [Scrapy, Retry-After, 429, issue]
+  - id: F-163
+    claim: "Protego (scrapy/protego) — чисто-питоновский парсер robots.txt с поддержкой современных соглашений; лицензия BSD-3-Clause."
+    source: S-155
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [Protego, robots.txt, Python, BSD-3-Clause]
+  - id: F-164
+    claim: "Crawler-Commons — набор переиспользуемых Java-компонентов, реализующих функциональность, общую для веб-краулеров; лицензия Apache-2.0."
+    source: S-156
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [Crawler-Commons, Java, краулер, Apache-2.0]
+  - id: F-165
+    claim: "Страница релизов jd/tenacity на 23.12.2026 показывает 9.2.1 как Latest; в описании сказано, что 9.2.1 — первый релиз на PyPI со всем содержимым 9.2.0 и дополнительными изменениями."
+    source: S-157
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [tenacity, повторы, релиз]
+  - id: F-166
+    claim: "Страница релизов mikf/gallery-dl на 23.12.2026 показывает тег v1.32.23 и сообщает, что активная разработка перенесена на Codeberg (в ответе указана v1.32.22)."
+    source: S-158
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [gallery-dl, релиз, Codeberg]
+  - id: F-167
+    claim: "CLI-документация Browsertrix Crawler документирует опции -w/--workers, --postLoadDelay, --pageExtraDelay/--delay, --profile/--loadProfile и --useRobots/--robots."
+    source: S-159
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [Browsertrix Crawler, CLI, workers, задержки, профиль]
+  - id: F-168
+    claim: "Страница релизов internetarchive/heritrix3 на 23.12.2026 показывает релиз 3.20.0 (в ответе указан 3.19.0)."
+    source: S-160
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [Heritrix3, релиз, архивный краулер]

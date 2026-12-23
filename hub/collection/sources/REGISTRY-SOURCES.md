@@ -153,5 +153,16 @@
 | S-147 | documentation | Magnitude docs — Hardware and memory requirements | workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/magnitudedev-magnitude/docs/hardware.mdx | Apache-2.0 | проверено |
 | S-148 | documentation | Magnitude docs — Supported models, local GGUF discovery, drafters | workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/magnitudedev-magnitude/docs/models.mdx | Apache-2.0 | проверено |
 | S-149 | documentation | adbar/trafilatura — settings.cfg (SLEEP_TIME, DOWNLOAD_TIMEOUT, MAX_REDIRECTS) | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/0ff0669f04d2f40a.pdf | Apache-2.0 (заявлено в ответе, отдельно не проверялось) | проверено |
+| S-150 | documentation | urllib3 — src/urllib3/util/retry.py | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/d1471c8c18e74f36.pdf | не проверялось в сохранённом фрагменте | проверено |
+| S-151 | documentation | Requests-Cache 1.4.0 documentation | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/c47872ba5d4c1f00.pdf | не проверялось в сохранённом фрагменте | проверено |
+| S-152 | documentation | gildas-lormeau/single-file-cli — README | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/c03e183068df5882.pdf | AGPL-3.0 | проверено |
+| S-153 | documentation | Releases · gildas-lormeau/single-file-cli | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/60794ac74e16324a.pdf | не проверялось в сохранённом фрагменте | проверено |
+| S-154 | documentation | scrapy/scrapy Issue #3849 — Retry-After on 429 | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/b92b830626cb7ca8.pdf | не проверялось в сохранённом фрагменте | проверено |
+| S-155 | documentation | scrapy/protego — robots.txt parser | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/c5ac24bf18757ac7.pdf | BSD-3-Clause | проверено |
+| S-156 | documentation | crawler-commons/crawler-commons | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/0b62911c8079c857.pdf | Apache-2.0 | проверено |
+| S-157 | documentation | Releases · jd/tenacity | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/0ffddacec01c12cb.pdf | не проверялось в сохранённом фрагменте | проверено |
+| S-158 | documentation | Releases · mikf/gallery-dl | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/6d34554c9f214bfe.pdf | не проверялось в сохранённом фрагменте | проверено |
+| S-159 | documentation | Browsertrix Crawler — All Command-Line Options | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/eee4a91f578eebc9.pdf | не проверялось в сохранённом фрагменте | проверено |
+| S-160 | documentation | Releases · internetarchive/heritrix3 | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/43ab8fcabfafdc76.pdf | не проверялось в сохранённом фрагменте | проверено |
 
-Источников: 149.
+Источников: 160.
