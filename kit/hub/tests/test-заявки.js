@@ -1,5 +1,5 @@
 // Проверка приёма заявок: правила версии 2, совместимость с версией 1, слияние реестра.
-// Сеть не нужна. Каталог проекта подменяется через HUB_ROOT, реальные данные в workspace/hub/ не трогаются.
+// Сеть не нужна. Каталог проекта подменяется через HUB_ROOT, реальные данные в workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/ не трогаются.
 // Запуск: node tests/test-заявки.js
 // Код возврата 1, если нарушен хотя бы один инвариант.
 const fs = require('node:fs');
@@ -8,7 +8,7 @@ const path = require('node:path');
 
 const корень = fs.mkdtempSync(path.join(os.tmpdir(), 'watcher-заявки-'));
 process.env.HUB_ROOT = корень;
-const заявки = require('../src/заявки.js');
+const заявки = require('../src/library/заявки.js');
 
 let пройдено = 0;
 let провалено = 0;
@@ -113,7 +113,7 @@ console.log('образец заявки из репозитория');
 console.log('применение в реестр');
 {
   const имя1 = заявки.подать(заявка2([html, страница]));
-  проверка('заявка легла в заявки проекта', fs.existsSync(path.join(корень, 'workspace', 'hub', 'проекты', 'test_project', 'заявки', имя1)), имя1);
+  проверка('заявка легла в заявки проекта', fs.existsSync(path.join(корень, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'проекты', 'test_project', 'заявки', имя1)), имя1);
 
   const итог = заявки.разобрать();
   равно('принята одна заявка', итог.принято.length, 1);
@@ -151,7 +151,7 @@ console.log('применение в реестр');
     поймано = ошибка.message;
   }
   проверка('подача отклоняет битую заявку', поймано.includes('ровно одна группа'), поймано);
-  const очередьБитой = path.join(корень, 'workspace', 'hub', 'проекты', 'bad_project', 'заявки');
+  const очередьБитой = path.join(корень, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'проекты', 'bad_project', 'заявки');
   const вОчереди = fs.existsSync(очередьБитой)
     ? fs.readdirSync(очередьБитой).filter((и) => и.startsWith('bad_project-'))
     : [];

@@ -1,8 +1,8 @@
 # Заказ 01. Машинные проверки: код 0 при нарушении правила
 
-Файлы: `scripts/check_workspace.py`, `scripts/verify_canon.py`, `scripts/verify_sandbox.py`, `rules/canon.json`.
+Файлы: `scripts/check_workspace.py`, `scripts/verify_canon.py`, `scripts/verify_sandbox.py`, `rules/canon/canon.json`.
 
-Метод проверки каждого пункта: собрать временный корень с `workspace/`, вызвать
+Метод проверки каждого пункта: собрать временный корень с `workspace/n0001_ai_tech/n0001_workspace/artifacts/`, вызвать
 `python scripts/check_workspace.py --root <корень>` (или соответствующую проверку) и сравнить код с ожидаемым. Корень удалить после.
 
 ## A1. Артефакт сверяется с полем состояния, а не с исходом отчёта ворот
@@ -12,11 +12,11 @@
 - Нужно: в блоке артефакта — если существует отчёт ворот с исходом ≠ «прошло», артефакт считается нарушением (кроме внутреннего контура).
 - Проба: 3 файла (`state`, `research/prevalidation-*.md` с «заблокировано», `artifact.md`) → ожидать 1.
 
-## A2. `workspace/artifacts/*` не читается
+## A2. `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifacts/*` не читается
 
-- Сейчас: проверка знает только `workspace/artifact.md`.
-- Факт: `workspace/artifacts/расчёт-v3.md` со статусом «показан человеку» без судьи и состояния → код 0.
-- Нужно: либо читать все `workspace/artifacts/**/*.md` по тем же правилам, либо в `skills/04-mvp-artifact` оставить единственный носитель статуса/версии — `artifact.md`, а отдельные файлы считать вложениями без статуса (тогда добавить правило в `templates/README.md`).
+- Сейчас: проверка знает только `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifact.md`.
+- Факт: `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifacts/расчёт-v3.md` со статусом «показан человеку» без судьи и состояния → код 0.
+- Нужно: либо читать все `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifacts/**/*.md` по тем же правилам, либо в `skills/04-mvp-artifact` оставить единственный носитель статуса/версии — `artifact.md`, а отдельные файлы считать вложениями без статуса (тогда добавить правило в `templates/README.md`).
 - Проба: оба варианта → ожидать 1 на файле со статусом «показан человеку».
 
 ## A3. Артефакт без `state.md`
@@ -37,12 +37,12 @@
 
 - Сейчас: `scripts/check_workspace.py:232–235` требует длину ≥100 и `Q\d+`.
 - Факты: две побайтно одинаковые копии ответа → 0; файл из 100 символов мусора → 0.
-- Нужно: уникальность хэшей файлов ответов; ≥2 разных `Q`; текст без заглушек («ответов нет», «не знаю»), минимум 200 знаков; читать и `workspace/responses/`, и `workspace/responses/inbox/`.
+- Нужно: уникальность хэшей файлов ответов; ≥2 разных `Q`; текст без заглушек («ответов нет», «не знаю»), минимум 200 знаков; читать и `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/`, и `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox/`.
 - Проба: 3 фикстуры → ожидать 1.
 
 ## A6. Предел, удалённый вместе с ключом
 
-- Файл: `rules/canon.json`, блок `limits_where`.
+- Файл: `rules/canon/canon.json`, блок `limits_where`.
 - Факт: удалить ключ `questions_later` из `limits_where`, поставить в `AGENTS.md` «не больше семи» → `python scripts/verify_canon.py` возвращает 0.
 - Нужно: в канон добавить список обязательных ключей (`limits_required` с теми же 19 именами); пропуск ключа — код 1.
 - Проба: копия канона без ключа → ожидать 1.

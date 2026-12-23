@@ -19,7 +19,7 @@ const opt = (name, def) => {
 };
 
 const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..', '..')));
-const STATE = path.join(ROOT, 'workspace', 'hub', 'state');
+const STATE = path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state');
 const PARK = path.join(STATE, 'парк.json');
 const OUT = path.join(STATE, 'парк-состояние.json');
 
@@ -57,7 +57,7 @@ function inspect(entry) {
   if (!entry.path || !fs.existsSync(entry.path)) {
     return { ...repo, состояние: 'недоступен', причина: 'нет каталога ' + (entry.path || '') };
   }
-  const health = readJson(path.join(entry.path, 'workspace', 'hub', 'state', 'health.json'));
+  const health = readJson(path.join(entry.path, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'health.json'));
   if (health) repo.health = health;
   try {
     const status = git(entry.path, ['status', '--porcelain=v2', '--branch']);

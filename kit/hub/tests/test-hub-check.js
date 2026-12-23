@@ -13,11 +13,11 @@ const os = require('node:os');
 const path = require('node:path');
 
 const СКРИПТ = path.join(__dirname, '..', 'tools', 'сводка-check.js');
-const DIGEST_REL = path.join('workspace', 'hub', 'state', 'digest_latest.json');
+const DIGEST_REL = path.join('workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'digest_latest.json');
 
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'watcher-check-'));
-  fs.mkdirSync(path.join(root, 'workspace', 'hub', 'state'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state'), { recursive: true });
   fs.mkdirSync(path.join(root, 'kit', 'knowledge'), { recursive: true });
   fs.mkdirSync(path.join(root, 'inbox', 'requests'), { recursive: true });
   fs.mkdirSync(path.join(root, 'inbox', 'answers'), { recursive: true });

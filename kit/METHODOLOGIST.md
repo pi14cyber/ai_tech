@@ -13,7 +13,7 @@
 
 **Методолог может:**
 
-- читать `kit/`, `workspace/` (в пределах разрешённого доступа), внешние
+- читать `kit/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/` (в пределах разрешённого доступа), внешние
   публичные источники и сохранённые обзоры;
 - искать в интернете только для чтения через разрешённый исследовательский
   контур: `hub`, `m4`-запросы, allowlist `skill_catalogs.yaml`, `skills_search.py`,
@@ -25,8 +25,8 @@
   целевую структуру папок, пайплайнов, навыков, проверок и программных
   контрактов;
 - создать один новый файл в корне `inbox/`: предложение по шаблону
-  `kit/templates/methodologist-proposal.md` или отчёт о прогрессе
-  фреймворка по шаблону `kit/templates/methodologist-report.md`. Оба —
+  `kit/templates/management/methodologist-proposal.md` или отчёт о прогрессе
+  фреймворка по шаблону `kit/templates/management/methodologist-report.md`. Оба —
   новые файлы, не перезапись.
 
 **Методолог не может:**
@@ -47,7 +47,7 @@
 Методолог не перезаписывает и не удаляет даже свои прежние файлы. Журнал
 инбокса и карточку кейса ведёт исполнитель; до обычной регистрации файл
 виден как неразобранное входящее, и приёмка намеренно красная. В
-`workspace/` методолог не пишет: это зона владельца, а не канал роли.
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/` методолог не пишет: это зона владельца, а не канал роли.
 
 ## 2. Пайплайн
 
@@ -83,10 +83,10 @@
   стоимость на принятое предложение, cache-read ratio, сэкономленные
   токены/время. **Конфиг бюджета, его счётчик и enforcement ещё не
   созданы: до них дорогой недельный запуск не включать.** Вход по квоте —
-  `workspace/metrics/quota-state.json` (плагин `kit/quota` обновляет его
+  `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/quota-state.json` (плагин `kit/extensions/quota` обновляет его
   при загрузке, `/quota` и опросе UI; кэш 15 с). Проценты квоты — не
   токены: абсолютный лимит задаёт владелец, база — `summary.json`.
-  Формула и пороги — `kit/quota/docs/BUDGET.md`.
+  Формула и пороги — `kit/extensions/quota/docs/BUDGET.md`.
 - **Голосовой ввод и голосовой оператор — постоянная зона внимания.**
   Независимо от текущей задачи методолог проверяет, что
   `@local/dsh-voice-operator` делает и чего не делает, границы его роли,
@@ -144,7 +144,7 @@
 
 ### Шаг 3. Предложение в инбокс
 
-Создать новый файл по `kit/templates/methodologist-proposal.md`:
+Создать новый файл по `kit/templates/management/methodologist-proposal.md`:
 
 - **что** предлагается изменить: файлы, папки, навыки, проверки, порядок
   шагов, контракты (описание словами и схемой, не готовая реализация);
@@ -257,8 +257,8 @@
 | Навыки | `SKILLS.md`, `INDEX.md`, `verify_skills.py`, `skill-eval` | описание, триггер, eval, ложные срабатывания |
 | Проверки и канон | `CHANGELOG`, `canon.json`, `check_hashes`, `verify.py` | номер/хэш/статус, что устарело |
 | Пайплайны и структура | `STRUCTURE.md`, `INBOX-PIPELINE.md`, `START.md`, дерево папок | карта переносов, совместимость путей |
-| Метрики пользователя | `workspace/state.md`, `activity-map.md`, отчёты | что измерено, чем, дельта |
-| Активность и недовольство | `workspace/activity-map.md`, сообщения и промпты пользователя, исправления/повторы/«не понял» | частота и трение операций; метка недовольства по цитате, только с согласия; личные тексты не публиковать |
+| Метрики пользователя | `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`, `activity-map.md`, отчёты | что измерено, чем, дельта |
+| Активность и недовольство | `workspace/n0001_ai_tech/n0001_workspace/artifacts/activity-map.md`, сообщения и промпты пользователя, исправления/повторы/«не понял» | частота и трение операций; метка недовольства по цитате, только с согласия; личные тексты не публиковать |
 | Argus и ресурсы | Argus: `get_overview`, история процессов, временные ряды CPU/память/GPU/диск/сеть | ресурсная цена и задержки; агрегаты и временные ряды, без секретов и личного содержимого |
 
 Проверка актуальности не означает автоматическое обновление. Устаревший
@@ -298,9 +298,9 @@
   вызовов инструментов, фоновых задач и неудачных/повторных действий, время
   от меток событий.
 - **Типизация процессов.** DSH не хранит наш тип процесса отдельным полем.
-  Его задаёт методолог: из шага `workspace/state.md` на момент старта
+  Его задаёт методолог: из шага `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` на момент старта
   сессии, затем из задания/маршрута; при неоднозначности — `unknown`.
-  Карта `sessionId → тип` хранится в `workspace/metrics/` (вне git) и
+  Карта `sessionId → тип` хранится в `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/` (вне git) и
   пересматривается вручную. Базовые типы: onboarding, field/hypothesis,
   external_research, inbox_processing, source_validation,
   skill_development, audit/method, implementation/testing, strategy,
@@ -318,20 +318,20 @@
   и содержимое траекторий.
 
 Текущее состояние: read-only агрегатор —
-`python kit/scripts/aggregate_trajectories.py`. Он читает только
+`python kit/checks/tests/aggregate_trajectories.py`. Он читает только
 `session.v4.jsonl.zstd`, не выводит тексты сообщений, tool/result,
-заголовки и промпты; пишет агрегаты в `workspace/metrics/summary.json` и
-карту процессов `workspace/metrics/session-map.json`.
+заголовки и промпты; пишет агрегаты в `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json` и
+карту процессов `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/session-map.json`.
 По умолчанию берёт сессии с `cwd` = корень ai_tech; `--all-cwds`, `--limit`
 и `--metrics-dir` доступны для отдельных срезов. Типы процессов по умолчанию
 `unknown`; 21.12.2026 карта размечена по последнему заголовку и первому
 сообщению сессии (эвристика, не доказательство маршрута): 158 сессий,
 `audit/method` 70, `source_validation` 34, `external_research` 30,
 `other` 13, `implementation/testing` 8, `unknown` 3. Основание и итог —
-`workspace/metrics/session-types.md`. Без решения владельца методолог не
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/session-types.md`. Без решения владельца методолог не
 меняет сессии и не удаляет их.
 
-**Дешёвый недельный монитор.** `python kit/scripts/weekly_monitor.py`
+**Дешёвый недельный монитор.** `python kit/checks/tests/weekly_monitor.py`
 читает только локальные агрегаты, `git log` за 7 дней и ищет временные
 файлы; не вызывает LLM и не делает сетевых запросов. Он различает
 кандидатов на анализ (`high_tool_error_rate`, `many_retries`), дефекты
@@ -339,7 +339,7 @@
 (`temporary_files` вне кэшей оболочки) и контекст (`recent_repo_changes`,
 `enough_real_sessions`). Только кандидаты на анализ поднимают
 `needs_llm_review`; контекстные наблюдения не являются проблемой и не
-запускают расход токенов. Пишет `workspace/metrics/weekly-signal.json`;
+запускают расход токенов. Пишет `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/weekly-signal.json`;
 нет кандидатов на анализ — no-op. Сам по себе сигнал не запускает LLM:
 запуск дорогой проверки остаётся решением владельца. `--self-test`
 проверяет тихий снимок, отсутствие ложного запуска от контекста и кэша
@@ -348,22 +348,22 @@
 **Гипотезы — H-реестр фреймворка.** `hub/knowledge/hypotheses/hypotheses.yaml`:
 H-NNN со ссылкой на цель O-NNN, статусом `proposed|testing|confirmed|refuted`,
 метрикой, сроком и `evidence_facts` (F-ID). Реестр проверяется машинно:
-`python kit/scripts/verify_hypotheses.py` (26-й блок `verify.py`).
+`python kit/checks/tests/verify_hypotheses.py` (26-й блок `verify.py`).
 Это практика HADI из наших навыков, применённая к целям и фактам ai_tech;
 строки watcher в реестр не переносились — их H-ID привязаны к чужим целям.
 
 ## 7. Шаблон и хранение
 
-- Форма предложения — `kit/templates/methodologist-proposal.md`.
+- Форма предложения — `kit/templates/management/methodologist-proposal.md`.
 - Предложение — новый `inbox/methodologist-…md`; после решения владельца
   файл проходит обычный инбокс и попадает в кейс.
-- Форма отчёта о прогрессе — `kit/templates/methodologist-report.md`; файл
+- Форма отчёта о прогрессе — `kit/templates/management/methodologist-report.md`; файл
   кладётся в корень `inbox/` как новый `methodologist-<дата>-progress.md`.
   Отчёт не является предложением и не даёт права на правку.
 - Внутренние служебные ссылки на источники допустимы в тексте предложения,
   но публичные документы и пользовательские сообщения не получают личных
   путей и имён автоматизаций.
-- Шаблон не даёт права писать в `kit/` или `workspace/`: его копирует и
+- Шаблон не даёт права писать в `kit/` или `workspace/n0001_ai_tech/n0001_workspace/artifacts/`: его копирует и
   заполняет методолог только в корне инбокса.
 
 ## 8. Прогресс-отчёт и внешние запросы
@@ -377,19 +377,19 @@ H-NNN со ссылкой на цель O-NNN, статусом `proposed|testin
 
 **Когда.** По запросу владельца, перед изменением пайплайна или после
 существенного среза/по порогу еженедельного сигнала. Детерминированный
-монитор реализован (`kit/scripts/weekly_monitor.py`); автоматическое
+монитор реализован (`kit/checks/tests/weekly_monitor.py`); автоматическое
 расписание пока не создано — его создаёт владелец/оператор, не методолог.
 
 **Что читает.** `CHANGELOG.md`, JOURNAL/кейсы, решения владельца,
-`workspace/metrics/summary.json` (с оговоркой про `unknown`), отчёты
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json` (с оговоркой про `unknown`), отчёты
 `verify.py`, `git log` (только чтение), `METHODOLOGIST.md` §6,
-`workspace/activity-map.md` и Argus/активность в агрегатах, а также
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/activity-map.md` и Argus/активность в агрегатах, а также
 результаты внешних запросов. Не цитирует личные промпты и сырые
 trajectory-тексты.
 
 **Как оформляет.**
 1. Новый файл отчёта в корне `inbox/` по шаблону
-   `kit/templates/methodologist-report.md`.
+   `kit/templates/management/methodologist-report.md`.
 2. В разделе «Что было проблемой и что решено» — только решённое с
    доказательством; частичное и открытое помечается отдельно.
 3. В разделе «Сигналы и метрики» — число сессий/шагов/токенов/повторов/
@@ -494,7 +494,7 @@ Chrome, а два других повода — контекст и достат
 Исправление проверено самопроверкой и повторным прогоном: на здоровом
 снимке кандидатов на анализ нет, а синтетическая высокая доля ошибок
 по-прежнему включает кандидата. Подробный разбор —
-`workspace/reports/methodologist-analysis-run-2026-12-21.md`; первая
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/methodologist-analysis-run-2026-12-21.md`; первая
 гипотеза — H-001.
 
 ## 10. Метод M-EXT-01: обзор пространства внешних источников и харнессов
@@ -616,5 +616,5 @@ guardrail, стоимость/риск/обратимость, лицензио�
 владельца: `harness-architecture-comparison-<дата>.md` (короткое сравнение
 архитектур) и `harness-improvement-candidates-<дата>.md` (список возможных
 улучшений). Если документы готовит исполнитель, они кладутся в
-`workspace/reports/`; методолог передаёт содержание новыми файлами в
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/`; методолог передаёт содержание новыми файлами в
 разрешённую ему зону.

@@ -3,7 +3,7 @@
 /**
  * Запуск всех офлайн-тестов hub: node kit/hub/tests/run-tests.js (или npm test в hub/).
  * Каждый тест — отдельный процесс; он сам создаёт временный корень и не трогает
- * workspace/hub. Сеть не нужна.
+ * workspace/n0001_ai_tech/n0001_workspace/artifacts/hub. Сеть не нужна.
  */
 
 const { spawnSync } = require('node:child_process');

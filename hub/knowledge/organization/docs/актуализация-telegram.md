@@ -61,7 +61,7 @@ L_c   = V_c × I_c / 60 ≤ 19   — за интервал должно выхо
 - `messages.getHistory` — лента; `channels.getMessages` принимает до 200 известных id и служит для точечной проверки: удалённый пост вернёт `messageEmpty`. Закрыть старую дыру после `channelDifferenceTooLong` через `getHistory` нельзя — только `getMessages`.
 - `hash` уже полученных id в `getHistory` позволяет серверу вернуть `messages.messagesNotModified` без тел постов.
 - Удаления и правки гарантированно ловятся через `updates.getChannelDifference` (`pts`), но без подписки на каналы он покрывает не больше 10 каналов одновременно; для 20 публичных каналов без вступления остаётся циклический `getHistory`.
-- `contacts.resolveUsername` (актуальное имя; не `auth.resolveUsername`) вызывается один раз на канал и кэшируется: `channel_id` и полный `access_hash` лежат в `workspace/hub/state/tg-peers.json`. Суточная практика — около 200 уникальных резолвов, минутная — около 30; защита 20/мин. Минимальный `access_hash` из чужих обновлений не должен затирать полный.
+- `contacts.resolveUsername` (актуальное имя; не `auth.resolveUsername`) вызывается один раз на канал и кэшируется: `channel_id` и полный `access_hash` лежат в `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/state/tg-peers.json`. Суточная практика — около 200 уникальных резолвов, минутная — около 30; защита 20/мин. Минимальный `access_hash` из чужих обновлений не должен затирать полный.
 - `access_hash` привязан к `auth_key` сессии, а не бессрочен: после перевыпуска сессии кэш обновляется.
 - Глубокая первичная выгрузка возможна через Takeout API (`account.initTakeoutSession` + `invokeWithTakeout`); это отдельное решение с ослабленными лимитами и отдельным учётом, по умолчанию не включается.
 
@@ -115,7 +115,7 @@ L_c   = V_c × I_c / 60 ≤ 19   — за интервал должно выхо
 
 ## 7. Метрики и проверки
 
-На каждый канал: `lastPoll`, `lastId`, `lagMin`, `gapCount`, `floodCount`, `errors`. Наблюдатель пишет их в `проекты/<проект>/стор/<канал>/status.json`, общий снимок — `workspace/hub/state/аудит.json`.
+На каждый канал: `lastPoll`, `lastId`, `lagMin`, `gapCount`, `floodCount`, `errors`. Наблюдатель пишет их в `проекты/<проект>/стор/<канал>/status.json`, общий снимок — `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/state/аудит.json`.
 
 Проверки перед сдачей:
 

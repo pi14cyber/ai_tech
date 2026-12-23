@@ -10,16 +10,16 @@
 
 | Этап | Навык | Чем владеет | Артефакт этапа |
 |---|---|---|---|
-| Онбординг | `00-onboarding-interview` | аудит источников, пять вопросов, гейты, чекпоинт, усталость | `workspace/profile.md`, `workspace/activity-map.md` |
+| Онбординг | `00-onboarding-interview` | аудит источников, пять вопросов, гейты, чекпоинт, усталость | `workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/activity-map.md` |
 | Данных нет | `00b-telemetry-setup` | нулевой цикл замера, три сборщика, критерий закрытия | записи за 3–5 дней, `[validated: data]` |
-| Шаг 0. Поле | `01-field-filter` | три условия фильтра, правило часа, проверка «нет данных», риск-допущение | `workspace/field-choice.md`, `workspace/assumptions.md` |
-| Шаг 1. Гипотеза | `02-hadi-hypothesis` | формула HADI, критерий до проверки, одно допущение с условием смерти, ICE | `workspace/hadi-tracker.md` |
+| Шаг 0. Поле | `01-field-filter` | три условия фильтра, правило часа, проверка «нет данных», риск-допущение | `workspace/n0001_ai_tech/n0001_workspace/artifacts/field-choice.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/assumptions.md` |
+| Шаг 1. Гипотеза | `02-hadi-hypothesis` | формула HADI, критерий до проверки, одно допущение с условием смерти, ICE | `workspace/n0001_ai_tech/n0001_workspace/artifacts/hadi-tracker.md` |
 | Ворота | `03-prevalidation` | слепой запрос, объём, разбор ответа, белое пятно, адреса | отчёт со ссылками + повестка |
-| Шаг 2. Артефакт | `04-mvp-artifact` | пропуск к разговору, таймбокс 4 часа, неполнота на 1/5, сообщение человеку | `workspace/artifact.md`, статус в `workspace/state.md` |
-| Шаг 5. Решение | `05-validation-gate` | счёт подтверждающих интервью, вердикт BUILD / BUILD AS EXPERIMENT / RUN N | запись вердикта в `workspace/decisions.md` |
-| Шаг 3. Доступ | `06-access` | аудит сети опросником, список целевых людей, один канал, сообщение без питча, ритм и метрики | `workspace/network.md`, `workspace/people.md`, `workspace/access-log.md` |
-| Шаг 4. Разговор | `07-conversation` | подготовка, вопросы о прошлом, проверка отказом, дебриф из трёх вопросов, разметка 1–19, интро | `workspace/interviews/`, `workspace/assumptions.md` |
-| Документы | `08-documents` | создание (расчёт, отчёт) и обработка (извлечение, векторизация), три статуса проверки | `workspace/artifacts/`, `workspace/data/` |
+| Шаг 2. Артефакт | `04-mvp-artifact` | пропуск к разговору, таймбокс 4 часа, неполнота на 1/5, сообщение человеку | `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifact.md`, статус в `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` |
+| Шаг 5. Решение | `05-validation-gate` | счёт подтверждающих интервью, вердикт BUILD / BUILD AS EXPERIMENT / RUN N | запись вердикта в `workspace/n0001_ai_tech/n0001_workspace/artifacts/decisions.md` |
+| Шаг 3. Доступ | `06-access` | аудит сети опросником, список целевых людей, один канал, сообщение без питча, ритм и метрики | `workspace/n0001_ai_tech/n0001_workspace/artifacts/network.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/people.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/access-log.md` |
+| Шаг 4. Разговор | `07-conversation` | подготовка, вопросы о прошлом, проверка отказом, дебриф из трёх вопросов, разметка 1–19, интро | `workspace/n0001_ai_tech/n0001_workspace/artifacts/interviews/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/assumptions.md` |
+| Документы | `08-documents` | создание (расчёт, отчёт) и обработка (извлечение, векторизация), три статуса проверки | `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifacts/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/data/` |
 | Служебный | `09-audit` | журнал находок: классы A/B/C, статусы, «предложенная правка не равна исправленному» | журнал решений и заметки |
 
 Все четырнадцать навыков имеют шапку с `name` = имя папки и проверяются `scripts/verify_skills.py`. Канон `knowledge/01_canon/` ссылается на `01-field-filter` и `02-hadi-hypothesis` — ссылки ведут на существующие навыки.

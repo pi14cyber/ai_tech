@@ -1,9 +1,9 @@
 # hub — сбор источников, первоисточники и отработка инбокса
 
 Дата: 20.12.2026. `hub/` — корневой машинный модуль ai_tech (не методика `kit/`):
-здесь код, тесты и конфигурация. Данные — в `workspace/hub/` (в git не идут).
+здесь код, тесты и конфигурация. Данные — в `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/` (в git не идут).
 Исходники перенесены из watcher (коммит `80b67b2`) и адаптированы под ai_tech:
-корень проекта — на два уровня выше `tools/`, данные — `workspace/hub/`.
+корень проекта — на два уровня выше `tools/`, данные — `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/`.
 
 ## Где лежат данные
 
@@ -11,34 +11,34 @@
 
 | Путь | Что |
 |---|---|
-| `workspace/hub/state/` | `subscriptions.json`, `состояние.json`, `robots/`, `журнал-сети.json`, `logs/`, отчёты проверок |
-| `workspace/hub/проекты/<проект>/заявки/` | очередь заявок проекта |
-| `workspace/hub/проекты/<проект>/стор/` | записи источников, `реестр.json`, `status.json`, первоисточники проекта |
-| `workspace/hub/хранилище/первоисточники/` | `<docId>.pdf`, `<docId>.json` (манифест), `index.jsonl` |
+| `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/state/` | `subscriptions.json`, `состояние.json`, `robots/`, `журнал-сети.json`, `logs/`, отчёты проверок |
+| `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/<проект>/заявки/` | очередь заявок проекта |
+| `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/<проект>/стор/` | записи источников, `реестр.json`, `status.json`, первоисточники проекта |
+| `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/` | `<docId>.pdf`, `<docId>.json` (манифест), `index.jsonl` |
 
 Переопределение через окружение: `HUB_ROOT` (корень проекта), `HUB_DATA`
 (каталог данных), `HUB_ARCHIVE` (архив первоисточников). Профиль Chrome —
-`workspace/.hub-profile`, сырьё отработки инбокса — `workspace/research/<id>`.
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/.hub-profile`, сырьё отработки инбокса — `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>`.
 
 ## Состав
 
 | Файл | Что |
 |---|---|
 | `watcher.js` | наблюдатель: `--check`, `--once`, `--loop` по реестру источников |
-| `src/хранилище.js` | запись = один JSON-файл, `index.jsonl`, дедупликация по `recordId` |
-| `src/состояние.js` | реестр подписок и состояние опроса, интервалы, настройки |
-| `src/заявки.js` | проверка, нормализация и применение заявок на источники |
-| `src/сеть.js`, `src/роботс.js` | HTTPS GET с бюджетом и кэшем, robots.txt по RFC 9309 |
-| `src/коллекторы/веб.js` | ленты RSS, JSON-списки, HTML-списки, страницы, карточки |
-| `src/коллекторы/телеграм.js` | чтение канала пользовательской сессией через tg-bridge |
-| `src/первоисточники.js` | PDF + манифест в архиве, TXT и указатель в проекции, `docId` = 16 hex sha256 |
+| `src/archive/хранилище.js` | запись = один JSON-файл, `index.jsonl`, дедупликация по `recordId` |
+| `src/library/состояние.js` | реестр подписок и состояние опроса, интервалы, настройки |
+| `src/library/заявки.js` | проверка, нормализация и применение заявок на источники |
+| `src/collectors/сеть.js`, `src/collectors/роботс.js` | HTTPS GET с бюджетом и кэшем, robots.txt по RFC 9309 |
+| `src/collectors/веб.js` | ленты RSS, JSON-списки, HTML-списки, страницы, карточки |
+| `src/collectors/телеграм.js` | чтение канала пользовательской сессией через tg-bridge |
+| `src/archive/первоисточники.js` | PDF + манифест в архиве, TXT и указатель в проекции, `docId` = 16 hex sha256 |
 | `src/inbox-research.js` | поиск ожидающих запросов, статусы, ссылки, сборка файла ответа |
 | `tools/отработать-инбокс.js` | два прохода Hydrogen + Carbon, сохранение сырья, resume, копирование ответа |
 | `tools/первоисточник.js` | сохранение первоисточника по URL или из файла (`page-pdf`/`linked-pdf`) |
 | `tools/подать-заявку.js`, `scan-requests.js`, `проверить-заявки.js`, `реестр.js` | подача и приём заявок, реестр проекта |
 | `tools/проверить-источник.js`, `аудит.js`, `проверить-инбокс.js` | живая проверка источника, аудит исполнения, проверка инбокса |
 | `tools/дозагрузка-канала.js`, `дополнить-канал.js`, `импорт-канала.js` | Telegram: дозагрузка, добор по `t.me/s`, импорт выгрузки |
-| `tools/вход-qr.js`, `вход-телеграм.js` | вход пользовательским аккаунтом (QR / код); рабочие файлы — в `workspace/hub/state/` |
+| `tools/вход-qr.js`, `вход-телеграм.js` | вход пользовательским аккаунтом (QR / код); рабочие файлы — в `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/state/` |
 | `config/research.json`, `config/research-errors.json` | модели, промты, лимиты и фразы ошибок отработки инбокса |
 | `config/paths.js` | корни данных hub внутри ai_tech |
 | `scripts/извлечь-pdf.py` | PDF → TXT (PyMuPDF, запасной pdftotext) |
@@ -52,7 +52,7 @@ cd hub && npm test
 node hub/watcher.js --check
 ```
 
-`npm test` создаёт временные корни и не трогает `workspace/hub/`; сеть не нужна.
+`npm test` создаёт временные корни и не трогает `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/`; сеть не нужна.
 `watcher.js --check` на пустом реестре возвращает 1 («реестр пуст») — это нормально.
 
 ## Запуск
@@ -80,7 +80,7 @@ node kit/hub/tools/аудит.js
 передаёт `--не-сохранять-первоисточники`, поэтому массовой выкачки после ответа
 нет. Заказчик заполняет `разбор-ответа.json` (`review_claims.py init`), ставит
 ссылкам решения `selected` / `reserve` / `rejected` и выкачивает выбранные:
-`node kit/hub/tools/первоисточник.js --из=workspace/research/<id>/разбор-ответа.json
+`node kit/hub/tools/первоисточник.js --из=workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>/разбор-ответа.json
 --проект=ai_tech --источник=<id> --отчёт=…`. Для JSON-разбора инструмент берёт
 только `links` с `decision: "selected"`; `reserve`, `rejected` и пустое решение
 не скачиваются. Для веб-страниц заголовок берётся из живого DOM:
@@ -129,7 +129,7 @@ node kit/hub/tools/аудит.js
 
 ## Границы переноса
 
-- `workspace/hub/` и `workspace/research/` в git не попадают; секреты (сессия,
+- `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/` и `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/` в git не попадают; секреты (сессия,
   ключи Telegram, `tg-bridge`) остаются на своих местах вне репозитория.
 - Перенесены: `hub/knowledge/organization/docs/` (контракты, кейсы, результаты — см. `hub/knowledge/organization/docs/README.md`),
   `hub/knowledge/registries/watcher-snapshot/` (facts/sources), `.qwen/skills/site-parsing/`
@@ -141,4 +141,4 @@ node kit/hub/tools/аудит.js
 - `kit/operator/` — голосовой оператор DSH (бывший `dsh-voice-operator`): отдельный
   плагин, живёт в `kit/operator/`, вне hub; 45 офлайн-тестов, `cd kit/operator && npm test`.
 - Живой прогон `первоисточник.js` через Chrome выполнен: `page-pdf` example.com дал
-  PDF, TXT и манифест в `workspace/hub/хранилище/первоисточники/`.
+  PDF, TXT и манифест в `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/`.

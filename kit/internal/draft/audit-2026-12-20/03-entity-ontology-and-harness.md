@@ -10,8 +10,8 @@
 **Основы есть, но одной действующей канонической онтологии всех сущностей
 нет.** У нас есть конституция правил (`kit/AGENTS.md`), публичная теория
 (`kit/METHODOLOGY.md`), карта файлов (`kit/STRUCTURE.md`), машиночитаемый
-канон чисел и инвариантов (`kit/rules/canon.json`) и исполняемая приёмка
-(`kit/scripts/verify.py`, 22 блока). Единственная сводная таблица сущностей
+канон чисел и инвариантов (`kit/rules/canon/canon.json`) и исполняемая приёмка
+(`kit/checks/verify.py`, 22 блока). Единственная сводная таблица сущностей
 лежит во внутреннем черновике `kit/internal/draft/35_framework_concept.md`
 (§3), а семиподсистемное сопоставление с harness engineering — в его §17 и в
 карточках `kit/knowledge/02_external/harness_*`. Черновик не входит в
@@ -29,10 +29,10 @@
 | `kit/AGENTS.md` | правила поведения: доказательства, сеть, зоны, подпись, стоп-условия, приёмка, оболочка, стратегия | действующий канон; narrative-правила, отдельные якоря/формулировки проверяет `verify_canon.py` |
 | `kit/METHODOLOGY.md` | публичная теория метода, маршрут, гейты, знание, метрики, стратегия | публичная теория; числа/формы частично сверяет `verify_consistency.py`, смысл — человек и судья |
 | `kit/STRUCTURE.md` | где что лежит и какие навыки/шаблоны/проверки/скрипты существуют | карта; `verify_structure.py` и `verify_docs.py` |
-| `kit/rules/canon.json` + `kit/CHECKS.md` | версия 0.19, числа (22 навыка, 36 шаблонов, 22 блока, 6 стоп-условий), лимиты, статусы, обязательные якоря и список проверок | машиночитаемый канон; `verify_canon.py`, генерируемый `CHECKS.md` |
-| `kit/rules/check_hashes.json` | sha256 тела каждой проверки | целостность проверяльщиков; `verify_canon.py` |
-| `kit/skills/INDEX.md` + `m7-skill-writer` + `kit/templates/skill-eval.md` | сущность «навык», триггеры, контракт написания, кандидат, поведенческая оценка | `verify_skills.py`, `verify_adapters.py`, `verify_consistency.py`; eval-форма проверяется `eval_skills.py`, но сам прогон ручной |
-| `kit/INBOX-PIPELINE.md`, `inbox/README.md`, `kit/scripts/inbox.py` | входящая единица, зоны, журнал, статусы, TXT-first, пара запрос—ответ, кейс, депозит | `verify_inbox.py` (блок 18), `selftest_inbox.py` (19), `pair_rules.py --selftest` (20) |
+| `kit/rules/canon/canon.json` + `kit/CHECKS.md` | версия 0.19, числа (22 навыка, 36 шаблонов, 22 блока, 6 стоп-условий), лимиты, статусы, обязательные якоря и список проверок | машиночитаемый канон; `verify_canon.py`, генерируемый `CHECKS.md` |
+| `kit/rules/canon/check_hashes.json` | sha256 тела каждой проверки | целостность проверяльщиков; `verify_canon.py` |
+| `kit/skills/INDEX.md` + `m7-skill-writer` + `kit/templates/reviews/skill-eval.md` | сущность «навык», триггеры, контракт написания, кандидат, поведенческая оценка | `verify_skills.py`, `verify_adapters.py`, `verify_consistency.py`; eval-форма проверяется `eval_skills.py`, но сам прогон ручной |
+| `kit/INBOX-PIPELINE.md`, `inbox/README.md`, `kit/checks/tests/inbox.py` | входящая единица, зоны, журнал, статусы, TXT-first, пара запрос—ответ, кейс, депозит | `verify_inbox.py` (блок 18), `selftest_inbox.py` (19), `pair_rules.py --selftest` (20) |
 | `kit/internal/draft/35_framework_concept.md` §3, §4, §17–19 | сводная онтология сущностей, пять слоёв, синтез harness engineering | **черновик, не канон**; не проверяется и отстаёт от фактических счётчиков |
 | `kit/internal/draft/34_harness_coverage.md` | инвентарь возможностей оболочки и разрывы делегирования | внутренний аудит 03.11.2026, не канон |
 | `kit/knowledge/02_external/harness_engineering_papers_2026.md`, `..._primary_sources_2026.md`, `agent_harness_practices_2026.md` | внешняя теория: Agent = Model + Harness, семь подсистем, долгие задачи, оценщик, контекст | `[внешнее]`; карточки проверяет `verify_knowledge.py`, истинность пересказа — человек |
@@ -50,7 +50,7 @@
 | Знание: факт F-ID, источник S-ID | `AGENTS.md` §3, `facts.yaml`, `sources.yaml`, `REGISTRY-*`, `35` §18 | H/F: `verify_facts.py`, `gen_registry_md.py --check`, `verify_research.py`, `verify_knowledge.py` | `m4-external-check`, `m1-repo-search` | memory/context + provenance |
 | Карточка знания | `35` §3, `verify_knowledge.py`, `kit/knowledge/INDEX.md` | H: паспорт, срок, индекс; F: содержимое не проверяется | `m4`, `08-documents` | memory/context |
 | Навык | `AGENTS` §1, `INDEX.md`, `STRUCTURE.md`, `m7`, `verify_skills.py` | H: шапка/имя/размер/границы; F: адаптеры, счётчики; E: поведенческий прогон | `m7-skill-writer`; исполняют навыки маршрута | tools/extensibility/context |
-| Кандидат в навык | `m7-skill-writer`, `skill-candidate.md`, `workspace/skills/candidates.md` | F: форма отчёта/журнала (по `m7`); содержательность — человек | `m7-skill-writer` | extensibility |
+| Кандидат в навык | `m7-skill-writer`, `skill-candidate.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/candidates.md` | F: форма отчёта/журнала (по `m7`); содержательность — человек | `m7-skill-writer` | extensibility |
 | Проверка (verify) и её контракт | `AGENTS` §13, `canon.json.checks_expected`, `CHECKS.md`, `check_hashes.json` | H: `verify_canon.py`, `verify_consistency.py`, `verify_sandbox.py`; коды 0/1/2 | тот, кто запускает `verify.py` | safety/feedback loop |
 | Шаблон | `STRUCTURE.md`, `kit/templates/README.md`, `canon.counts.templates` | H: число и таблицы (`verify_consistency.py`), пути (`verify_docs.py`) | навыки этапов | tools/context |
 | Запрос и ответ, пара | `AGENTS` §4, `m4`, `new_request.py`, `pair_rules.py` | H/F: структура и Q-полнота (`verify_research`, `verify_requests`, `pair_rules --selftest`) | `m4-external-check` | tools + memory |
@@ -60,7 +60,7 @@
 | Гипотеза, допущение, доказательство, артефакт, обязательство | `METHODOLOGY`, `35` §3, шаблоны, `verify_planning.py` | F/M: форма плана и полей; содержательная валидность — человек/рынок | `01`–`07`, `p1`–`p3` | agent loop + memory |
 | Шаг маршрута | `START.md`, `m2-work-router`, `turn.py` | F: косвенно через состояние/планы; отдельного строгого теста маршрута нет | `m2-work-router` | agent loop |
 | Цель O-NNN, план P-NNN, сводка B-NNN | `AGENTS` §17, `strategy.py`, `verify_strategy.py` | H/F: реестры, ссылки, доказательства шагов, форма сводки (блок 22); смысл — человек | `m5`, `p1`–`p3` | memory/orchestration |
-| Голосовой навык `m8` и его линтер | `kit/skills/m8-plain-russian-voice`, `kit/scripts/voice_lint.py` | H/F: шапка/реестр/адаптеры; `voice_lint --selftest` — отдельно; TTS-смысл — вручную | `m8-plain-russian-voice` | tools/extensibility + interface |
+| Голосовой навык `m8` и его линтер | `kit/skills/m8-plain-russian-voice`, `kit/checks/tests/voice_lint.py` | H/F: шапка/реестр/адаптеры; `voice_lint --selftest` — отдельно; TTS-смысл — вручную | `m8-plain-russian-voice` | tools/extensibility + interface |
 | Файлы-носители, зоны, адаптеры | `STRUCTURE.md`, `AGENTS` §10, `verify_adapters.py` | H: `verify_structure`, `verify_layers`, `verify_docs`, `verify_adapters` | все | safety/tools |
 
 ### Что из этого следует
@@ -130,11 +130,11 @@ context, safety & permissions, orchestration, extensibility) — рабочая 
 - `kit/AGENTS.md` — действующие правила и границы.
 - `kit/METHODOLOGY.md`, `kit/STRUCTURE.md`, `kit/GLOSSARY.md` — теория, карта,
   словарь.
-- `kit/rules/canon.json`, `kit/CHECKS.md`, `kit/rules/check_hashes.json` —
+- `kit/rules/canon/canon.json`, `kit/CHECKS.md`, `kit/rules/canon/check_hashes.json` —
   машиночитаемый канон и проверки.
 - `kit/skills/INDEX.md`, `kit/skills/m7-skill-writer/SKILL.md`,
-  `kit/templates/skill-eval.md` — контракт навыка и оценки.
-- `kit/INBOX-PIPELINE.md`, `inbox/README.md`, `kit/scripts/inbox.py` —
+  `kit/templates/reviews/skill-eval.md` — контракт навыка и оценки.
+- `kit/INBOX-PIPELINE.md`, `inbox/README.md`, `kit/checks/tests/inbox.py` —
   инбокс.
 - `kit/internal/draft/35_framework_concept.md` §3, §4, §17–19 и
   `34_harness_coverage.md` — внутренние черновики онтологии и покрытия.

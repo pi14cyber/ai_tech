@@ -15,13 +15,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const хранилище = require('./src/хранилище');
-const сеть = require('./src/сеть');
-const состояние = require('./src/состояние');
-const первоисточники = require('./src/первоисточники');
+const хранилище = require('./src/archive/хранилище');
+const сеть = require('./src/collectors/сеть');
+const состояние = require('./src/library/состояние');
+const первоисточники = require('./src/archive/первоисточники');
 const { выполнитьЗадачу } = require('./tools/первоисточник');
-const веб = require('./src/коллекторы/веб');
-const телеграм = require('./src/коллекторы/телеграм');
+const веб = require('./src/collectors/веб');
+const телеграм = require('./src/collectors/телеграм');
 
 const пути = require('./config/paths');
 const ЛОГИ = path.join(пути.СОСТОЯНИЕ, 'logs');

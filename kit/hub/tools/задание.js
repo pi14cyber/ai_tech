@@ -32,7 +32,7 @@ const optAll = (name) => {
 };
 
 const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..', '..')));
-const STATE = path.join(ROOT, 'workspace', 'hub', 'state');
+const STATE = path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state');
 const PARK = path.join(STATE, 'парк.json');
 const JOURNAL = path.join(STATE, 'outbox_log.ndjson');
 const FAIL_FIRST = Number(process.env.WATCHER_TASK_FAIL_FIRST || 0);

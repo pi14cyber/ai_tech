@@ -15,10 +15,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const сеть = require('../src/сеть');
-const состояние = require('../src/состояние');
-const веб = require('../src/коллекторы/веб');
-const телеграм = require('../src/коллекторы/телеграм');
+const сеть = require('../src/collectors/сеть');
+const состояние = require('../src/library/состояние');
+const веб = require('../src/collectors/веб');
+const телеграм = require('../src/collectors/телеграм');
 const пути = require('../config/paths');
 
 function аргументы(список) {

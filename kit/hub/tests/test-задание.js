@@ -17,9 +17,9 @@ const СКРИПТ = path.join(__dirname, '..', 'tools', 'задание.js');
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'watcher-задание-'));
   const target = path.join(root, 'чужой');
-  fs.mkdirSync(path.join(root, 'workspace', 'hub', 'state'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state'), { recursive: true });
   fs.mkdirSync(target, { recursive: true });
-  fs.writeFileSync(path.join(root, 'workspace', 'hub', 'state', 'парк.json'), JSON.stringify([
+  fs.writeFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'парк.json'), JSON.stringify([
     { repo: 'чужой', path: target, writable: true, tasks: 'inbox/tasks' },
     { repo: 'закрытый', path: path.join(root, 'закрытый'), writable: false, tasks: null },
   ]), 'utf8');
@@ -62,7 +62,7 @@ check('задание уходит в queued и журнал получает с
   assert.strictEqual(task.source_repo, 'watcher');
   assert.strictEqual(task.target_repo, 'чужой');
   assert.ok(task.idempotency_key.startsWith('sha256:'));
-  const journal = fs.readFileSync(path.join(root, 'workspace', 'hub', 'state', 'outbox_log.ndjson'), 'utf8').trim().split('\n');
+  const journal = fs.readFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'outbox_log.ndjson'), 'utf8').trim().split('\n');
   assert.strictEqual(journal.length, 1);
   assert.strictEqual(JSON.parse(journal[0]).status, 'queued');
   assert.ok(!fs.existsSync(path.join(target, 'inbox', 'tasks', 'tmp', queued[0])), 'tmp должен быть пуст');
@@ -104,7 +104,7 @@ check('без критериев задание не создаётся', () => 
 check('после двух EPERM перенос проходит с третьей попытки', () => {
   const secondTarget = path.join(root, 'второй');
   fs.mkdirSync(secondTarget, { recursive: true });
-  const parkPath = path.join(root, 'workspace', 'hub', 'state', 'парк.json');
+  const parkPath = path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'парк.json');
   const park = JSON.parse(fs.readFileSync(parkPath, 'utf8'));
   park.push({ repo: 'второй', path: secondTarget, writable: true, tasks: 'inbox/tasks' });
   fs.writeFileSync(parkPath, JSON.stringify(park), 'utf8');
@@ -118,16 +118,16 @@ check('после двух EPERM перенос проходит с третье
 check('если перенос не удался, журнал не получает строку', () => {
   const thirdTarget = path.join(root, 'третий');
   fs.mkdirSync(thirdTarget, { recursive: true });
-  const parkPath = path.join(root, 'workspace', 'hub', 'state', 'парк.json');
+  const parkPath = path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'парк.json');
   const park = JSON.parse(fs.readFileSync(parkPath, 'utf8'));
   park.push({ repo: 'третий', path: thirdTarget, writable: true, tasks: 'inbox/tasks' });
   fs.writeFileSync(parkPath, JSON.stringify(park), 'utf8');
-  const before = fs.readFileSync(path.join(root, 'workspace', 'hub', 'state', 'outbox_log.ndjson'), 'utf8');
+  const before = fs.readFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'outbox_log.ndjson'), 'utf8');
   const res = run(root, ['--репо', 'третий', '--проект', 'p', '--цель', 'fail', '--критерий', 'c'],
     { WATCHER_TASK_FAIL_FIRST: '9' });
   assert.strictEqual(res.status, 1);
   assert.match(res.out, /перенос/);
-  assert.strictEqual(fs.readFileSync(path.join(root, 'workspace', 'hub', 'state', 'outbox_log.ndjson'), 'utf8'), before);
+  assert.strictEqual(fs.readFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'outbox_log.ndjson'), 'utf8'), before);
   const queued = path.join(thirdTarget, 'inbox', 'tasks', 'queued');
   assert.ok(!fs.existsSync(queued) || fs.readdirSync(queued).length === 0);
 });

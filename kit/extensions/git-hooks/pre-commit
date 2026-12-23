@@ -7,5 +7,5 @@ if command -v python >/dev/null 2>&1; then
 else
   PY=py
 fi
-"$PY" "$d/../../scripts/verify_secrets.py" --staged || exit 1
-"$PY" "$d/../../scripts/verify.py" || exit 1
+"$PY" "$d/../../checks/tests/verify_secrets.py" --staged || exit 1
+"$PY" "$d/../../checks/verify.py" || exit 1

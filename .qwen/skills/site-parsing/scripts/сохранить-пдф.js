@@ -18,7 +18,7 @@ const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 
 const КОРЕНЬ = path.resolve(__dirname, '..', '..', '..', '..');
-const ЖУРНАЛ_СЕТИ = path.join(КОРЕНЬ, 'workspace', 'hub', 'state', 'журнал-сети.json');
+const ЖУРНАЛ_СЕТИ = path.join(КОРЕНЬ, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'журнал-сети.json');
 const ХРОМ = process.env.CHROME_PATH || [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
@@ -53,7 +53,7 @@ const ждать = (мс) => new Promise((готово) => setTimeout(готов
 function разобратьАргументы(аргументы) {
   const итог = {
     адрес: null,
-    папка: path.join(КОРЕНЬ, 'workspace', 'hub', 'state', 'пдф'),
+    папка: path.join(КОРЕНЬ, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'пдф'),
     медиа: 'печать',
     масштаб: 1,
     колонтитулы: true,

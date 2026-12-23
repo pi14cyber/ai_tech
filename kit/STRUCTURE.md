@@ -1,6 +1,6 @@
 # Структура репозитория
 
-Карта файлов: что где лежит и зачем. **Правило:** публичные файлы и папки перечислены здесь; новая сущность без строки в этой карте невидима — проверка `kit/scripts/verify_structure.py` вернёт код 1.
+Карта файлов: что где лежит и зачем. **Правило:** публичные файлы и папки перечислены здесь; новая сущность без строки в этой карте невидима — проверка `kit/checks/tests/verify_structure.py` вернёт код 1.
 
 **Одна машинная папка.** Всё, что нужно только агенту, лежит в `kit/`. В корне — только вход для человека и его зоны.
 
@@ -11,7 +11,7 @@
 | `README.md` | вход для человека: один экран, что это, как начать, куда кидать файлы |
 | `AGENTS.md` | указатель для агента: оболочка подгружает его сама, он ведёт к `kit/START.md`; правил не переписывает — короткий маршрут и две страховки со ссылкой на канон |
 | `inbox/` | входящие файлы человека: выгрузки, документы, ответы сервисов (в публичную историю не коммитятся) |
-| `workspace/` | **зона владельца**: личные данные и рабочие артефакты человека — профиль, состояние, артефакты, решения, метрики (не публикуются); не путать с рабочей папкой DSH — это весь корень репозитория |
+| `workspace/n0001_ai_tech/n0001_workspace/artifacts/` | **зона владельца**: личные данные и рабочие артефакты человека — профиль, состояние, артефакты, решения, метрики (не публикуются); не путать с рабочей папкой DSH — это весь корень репозитория |
 | `LICENSE` | лицензия набора |
 | `runs/` | песочницы прогонов, в т.ч. `runs/self-01` для приёмки (в публичную историю не коммитятся) |
 | `gtm-cofounder/` | подмодуль: чужой проект-образец, свои правила (`.gitmodules`); наш набор им не управляется |
@@ -48,13 +48,13 @@ allowlist/sandbox/hooks.
 
 | Файл | Назначение |
 |---|---|
-| `kit/rules/canon.json` | единственный источник чисел, лимитов, статусов, словарей и запрещённых формулировок |
-| `kit/rules/check_hashes.json` | манифест sha256 проверок: подмена тела проверки видна, обновляется `python kit/scripts/verify_canon.py --write-hashes` |
-| `kit/rules/agent-laws.md` | обязательный краткий свод законов агента; CUA — только по лицензии и явному разрешению на каждый вызов |
-| `kit/rules/laws.json` | реестр L-01…L-10: область, статус enforced/partial/declared, исполнительный механизм или честный gap |
-| `kit/rules/standards.json` | реестр STD-NNN показателей качества: определение, метрика, baseline, цель, владелец, частота пересмотра |
-| `kit/rules/principles.md` | рамки толкования ниже законов; PR-01: ясную задачу или ошибку делать и исправлять, не обходя ворота |
-| `kit/rules/principles.json` | машиночитаемые PR-NN: утверждение и граница принципа; проверяется `verify_governance.py` |
+| `kit/rules/canon/canon.json` | единственный источник чисел, лимитов, статусов, словарей и запрещённых формулировок |
+| `kit/rules/canon/check_hashes.json` | манифест sha256 проверок: подмена тела проверки видна, обновляется `python kit/checks/tests/verify_canon.py --write-hashes` |
+| `kit/rules/policies/agent-laws.md` | обязательный краткий свод законов агента; CUA — только по лицензии и явному разрешению на каждый вызов |
+| `kit/rules/policies/laws.json` | реестр L-01…L-10: область, статус enforced/partial/declared, исполнительный механизм или честный gap |
+| `kit/rules/policies/standards.json` | реестр STD-NNN показателей качества: определение, метрика, baseline, цель, владелец, частота пересмотра |
+| `kit/rules/policies/principles.md` | рамки толкования ниже законов; PR-01: ясную задачу или ошибку делать и исправлять, не обходя ворота |
+| `kit/rules/policies/principles.json` | машиночитаемые PR-NN: утверждение и граница принципа; проверяется `verify_governance.py` |
 
 Менять числа и статусы можно только здесь; остальные файлы сверяются с каноном (`verify_canon.py`).
 
@@ -89,7 +89,7 @@ allowlist/sandbox/hooks.
 
 ## `kit/templates/` — пустые формы
 
-Копируются в `workspace/` (или во внутреннюю папку проекта) и заполняются там; агент не правит `kit/templates/`. Полный список форм и кто их заполняет — `kit/templates/README.md`.
+Копируются в `workspace/n0001_ai_tech/n0001_workspace/artifacts/` (или во внутреннюю папку проекта) и заполняются там; агент не правит `kit/templates/`. Полный список форм и кто их заполняет — `kit/templates/README.md`.
 
 | Группа | Файлы |
 |---|---|
@@ -110,87 +110,87 @@ allowlist/sandbox/hooks.
 `hub/` живёт в корне рядом с `kit/`: здесь код, тесты, конфигурация и
 документация хаба. `kit/` остаётся методикой — правилами и навыками, — а
 данные хаба (состояние, архив первоисточников, проекции) лежат в
-`workspace/hub/` и в git не попадают.
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/` и в git не попадают.
 
 Сейчас в `hub/` перенесена отработка инбокса: `tools/отработать-инбокс.js`,
 `src/inbox-research.js`, `config/research.json`, `config/research-errors.json`;
 описание и границы — `hub/README.md`. Профиль Chrome и сырьё по умолчанию
-лежат в `workspace/`. Остальные модули (реестры, коллекторы, первоисточники)
+лежат в `workspace/n0001_ai_tech/n0001_workspace/artifacts/`. Остальные модули (реестры, коллекторы, первоисточники)
 переносятся постепенно.
 
-## `kit/quota/` — плагин `/quota`
+## `kit/extensions/quota/` — плагин `/quota`
 
-`kit/quota/README.md`, `index.js`, тесты — read-only Host-плагин DSH
+`kit/extensions/quota/README.md`, `index.js`, тесты — read-only Host-плагин DSH
 `@local/dsh-quota`: команда `/quota` показывает окна OpenCode Go и баланс
 DeepSeek API, перечисляет остальные активные маршруты без выдуманного
 остатка. Ключи читаются через `ctx.credentials`, не печатаются.
 
-## `kit/scripts/` — машинные проверки и обслуживание
+## `kit/checks/tests/` — машинные проверки и обслуживание
 
 | Скрипт | Назначение |
 |---|---|
-| `kit/scripts/verify.py` | одна команда приёмки: запускает все проверки ниже |
-| `kit/scripts/verify_canon.py` | сверка публичных файлов с `kit/rules/canon.json` |
-| `kit/scripts/check_workspace.py` | проверка артефактов человека: ворота, судья, артефакт, журнал, решения, состояние |
-| `kit/scripts/verify_sandbox.py` | копия публичного слоя в `runs/self-01` совпадает с репозиторием |
-| `kit/scripts/verify_structure.py` | все публичные файлы описаны в `kit/STRUCTURE.md` и карта не врёт |
-| `kit/scripts/verify_harness.py` | заметки по источникам и целостность деклараций |
-| `kit/scripts/verify_knowledge.py` | паспорт и срок годности карточек, сверка с индексом |
-| `kit/scripts/verify_research.py` | полнота ответов внешнего исследователя |
-| `kit/scripts/verify_requests.py` | структура запросов и правило архивации закрытых |
-| `kit/scripts/verify_state.py` | состояние и архив запросов сходятся с диском |
-| `kit/scripts/verify_skills.py` | шапки, имена, лимит описания DSH, скрытые Unicode- и HTML-элементы навыков |
-| `kit/scripts/verify_docs.py` | названные в публичных файлах пути существуют |
-| `kit/scripts/verify_layers.py` | публичный слой не ссылается на внутренний |
-| `kit/scripts/verify_notes.py` | ссылки в заметках о клонах |
-| `kit/scripts/verify_adapters.py` | адаптеры оболочек — только ссылки, без копий |
-| `kit/scripts/verify_consistency.py` | числа, таблицы, блоки состояния |
-| `kit/scripts/archive_requests.py` | перенос закрытых запросов и ответов в архив |
-| `kit/scripts/score_rice.py` | расчёт RICE и чувствительности из CSV, только stdlib |
-| `kit/scripts/voice_lint.py` | поверхностная проверка русского текста перед озвучкой; смысл, факты и тон не проверяет |
-| `kit/scripts/verify_planning.py` | проверка формы плана: метод, корневая причина, OKR, арифметика RICE, шаги |
-| `kit/scripts/verify_ru_text.py` | типографика русского публичного слоя: кавычки, тире, многоточие, пробелы |
-| `kit/scripts/eval_skills.py` | матрица прогона навыков и проверка заполненного отчёта об оценке |
-| `kit/scripts/sync_sandbox.py` | пересборка `runs/self-01` после правок публичного слоя |
-| `kit/scripts/make_skill_adapters.py` | ссылки навыков в каталоги оболочек |
-| `kit/scripts/make_answer_blanks.py` | заготовки ответов под существующие запросы |
-| `kit/scripts/eval_capability.py` | eval покрытия: 18 парных кейсов, precision/recall/F1, ложные отказы и попытки |
-| `kit/scripts/capability.py` | проверка покрытия операции: триггеры навыков, скрипты, шаблоны → покрыто/не покрыто |
-| `kit/scripts/skills_search.py` | поиск скиллов: локально и глобально (skills.sh, GitHub, DSH plugins, yzfly) по allowlist |
-| `kit/scripts/strategy.py` | цели, планы и сводки исполнения: создание и генерация B-NNN |
-| `kit/scripts/verify_strategy.py` | проверка workspace/strategy|plans|briefs: реестры, ссылки, доказательства, блоки сводки |
-| `kit/scripts/verify_hub_archive.py` | строгая проверка архива первоисточников hub (docId=sha256 PDF, хэши PDF/TXT, манифест↔index↔проекция, сироты) и снимка реестров watcher |
-| `kit/scripts/verify_hypotheses.py` | H-реестр `hub/knowledge/hypotheses/hypotheses.yaml`: H-NNN ↔ O-NNN, статусы, сроки, evidence_facts F-ID |
-| `kit/scripts/role_assignments.py` | проверка записей назначения ролей в `workspace/role-assignments`: автор/оценщик, модель, контекст, замороженные критерии, хеши, права, I1–I3; `--self-test` |
-| `kit/scripts/verify_secrets.py` | L-12: блокирует секреты в staged-изменениях для pre-commit; `--self-test` |
+| `kit/checks/verify.py` | одна команда приёмки: запускает все проверки ниже |
+| `kit/checks/tests/verify_canon.py` | сверка публичных файлов с `kit/rules/canon/canon.json` |
+| `kit/checks/tests/check_workspace.py` | проверка артефактов человека: ворота, судья, артефакт, журнал, решения, состояние |
+| `kit/checks/tests/verify_sandbox.py` | копия публичного слоя в `runs/self-01` совпадает с репозиторием |
+| `kit/checks/tests/verify_structure.py` | все публичные файлы описаны в `kit/STRUCTURE.md` и карта не врёт |
+| `kit/checks/tests/verify_harness.py` | заметки по источникам и целостность деклараций |
+| `kit/checks/tests/verify_knowledge.py` | паспорт и срок годности карточек, сверка с индексом |
+| `kit/checks/tests/verify_research.py` | полнота ответов внешнего исследователя |
+| `kit/checks/tests/verify_requests.py` | структура запросов и правило архивации закрытых |
+| `kit/checks/tests/verify_state.py` | состояние и архив запросов сходятся с диском |
+| `kit/checks/tests/verify_skills.py` | шапки, имена, лимит описания DSH, скрытые Unicode- и HTML-элементы навыков |
+| `kit/checks/tests/verify_docs.py` | названные в публичных файлах пути существуют |
+| `kit/checks/tests/verify_layers.py` | публичный слой не ссылается на внутренний |
+| `kit/checks/tests/verify_notes.py` | ссылки в заметках о клонах |
+| `kit/checks/tests/verify_adapters.py` | адаптеры оболочек — только ссылки, без копий |
+| `kit/checks/tests/verify_consistency.py` | числа, таблицы, блоки состояния |
+| `kit/checks/tests/archive_requests.py` | перенос закрытых запросов и ответов в архив |
+| `kit/checks/tests/score_rice.py` | расчёт RICE и чувствительности из CSV, только stdlib |
+| `kit/checks/tests/voice_lint.py` | поверхностная проверка русского текста перед озвучкой; смысл, факты и тон не проверяет |
+| `kit/checks/tests/verify_planning.py` | проверка формы плана: метод, корневая причина, OKR, арифметика RICE, шаги |
+| `kit/checks/tests/verify_ru_text.py` | типографика русского публичного слоя: кавычки, тире, многоточие, пробелы |
+| `kit/checks/tests/eval_skills.py` | матрица прогона навыков и проверка заполненного отчёта об оценке |
+| `kit/checks/tests/sync_sandbox.py` | пересборка `runs/self-01` после правок публичного слоя |
+| `kit/checks/tests/make_skill_adapters.py` | ссылки навыков в каталоги оболочек |
+| `kit/checks/tests/make_answer_blanks.py` | заготовки ответов под существующие запросы |
+| `kit/checks/tests/eval_capability.py` | eval покрытия: 18 парных кейсов, precision/recall/F1, ложные отказы и попытки |
+| `kit/checks/tests/capability.py` | проверка покрытия операции: триггеры навыков, скрипты, шаблоны → покрыто/не покрыто |
+| `kit/checks/tests/skills_search.py` | поиск скиллов: локально и глобально (skills.sh, GitHub, DSH plugins, yzfly) по allowlist |
+| `kit/checks/tests/strategy.py` | цели, планы и сводки исполнения: создание и генерация B-NNN |
+| `kit/checks/tests/verify_strategy.py` | проверка workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy|plans|briefs: реестры, ссылки, доказательства, блоки сводки |
+| `kit/checks/tests/verify_hub_archive.py` | строгая проверка архива первоисточников hub (docId=sha256 PDF, хэши PDF/TXT, манифест↔index↔проекция, сироты) и снимка реестров watcher |
+| `kit/checks/tests/verify_hypotheses.py` | H-реестр `hub/knowledge/hypotheses/hypotheses.yaml`: H-NNN ↔ O-NNN, статусы, сроки, evidence_facts F-ID |
+| `kit/checks/tests/role_assignments.py` | проверка записей назначения ролей в `workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments`: автор/оценщик, модель, контекст, замороженные критерии, хеши, права, I1–I3; `--self-test` |
+| `kit/checks/tests/verify_secrets.py` | L-12: блокирует секреты в staged-изменениях для pre-commit; `--self-test` |
 | `kit/extensions/git-hooks/pre-commit` | активный git-хук: `git config core.hooksPath kit/hooks`; вызывает `verify_secrets.py --staged` |
-| `kit/scripts/practice_review.py` | короткий обзор релевантных практик перед задачей по `03_practices/registry.json`; `--task --record` пишет след в metrics |
-| `kit/scripts/verify_governance.py` | проверка реестров законов, стандартов и практик: поля, ID, ссылки на механизмы и факты; `--strict-laws` показывает незрелость |
-| `kit/scripts/find.py` | локальный поиск по F/S, карточкам, навыкам, клонам, законам, стандартам, принципам и практикам (кэш в workspace/.cache) |
-| `kit/scripts/turn.py` | детерминированный движок хода по таблице m2 |
-| `kit/scripts/inbox.py` | пайплайн инбокса: журнал, зоны, приём единицы, запрос, закрытие, проверка (механика 77K) |
-| `kit/scripts/inbox_owner.py` | владелец запроса: закрепить за сессией, ждать «ответ записан», показать ДОКАЧКУ/импакт, закрыть только свои |
-| `kit/scripts/review_claims.py` | обязательный разбор ответа: все существенные утверждения, решения по ссылкам, F/S и импакт; `init` / `refresh` / `check` / `--self-test` |
-| `kit/scripts/pair_rules.py` | правила пары «запрос — заготовка», ворота и самопроверка (Q-полнота) |
-| `kit/scripts/new_request.py` | создание пары запрос→заготовка и строки журнала с precheck (парность 77K) |
-| `kit/CHECKS.md` | сгенерированный список 27 блоков приёмки из `kit/rules/canon.json` |
+| `kit/checks/tests/practice_review.py` | короткий обзор релевантных практик перед задачей по `03_practices/registry.json`; `--task --record` пишет след в metrics |
+| `kit/checks/tests/verify_governance.py` | проверка реестров законов, стандартов и практик: поля, ID, ссылки на механизмы и факты; `--strict-laws` показывает незрелость |
+| `kit/checks/tests/find.py` | локальный поиск по F/S, карточкам, навыкам, клонам, законам, стандартам, принципам и практикам (кэш в workspace/n0001_ai_tech/n0001_workspace/artifacts/.cache) |
+| `kit/checks/tests/turn.py` | детерминированный движок хода по таблице m2 |
+| `kit/checks/tests/inbox.py` | пайплайн инбокса: журнал, зоны, приём единицы, запрос, закрытие, проверка (механика 77K) |
+| `kit/checks/tests/inbox_owner.py` | владелец запроса: закрепить за сессией, ждать «ответ записан», показать ДОКАЧКУ/импакт, закрыть только свои |
+| `kit/checks/tests/review_claims.py` | обязательный разбор ответа: все существенные утверждения, решения по ссылкам, F/S и импакт; `init` / `refresh` / `check` / `--self-test` |
+| `kit/checks/tests/pair_rules.py` | правила пары «запрос — заготовка», ворота и самопроверка (Q-полнота) |
+| `kit/checks/tests/new_request.py` | создание пары запрос→заготовка и строки журнала с precheck (парность 77K) |
+| `kit/CHECKS.md` | сгенерированный список 27 блоков приёмки из `kit/rules/canon/canon.json` |
 | `kit/REFERENCE.md` | справочник: таблица возможностей оболочки и границы (вынесено из AGENTS §16) |
-| `kit/scripts/gen_registry_md.py` | сборка реестров `REGISTRY-FACTS.md` и `REGISTRY-SOURCES.md` из YAML, `--check` |
-| `kit/scripts/inbox_to_txt.py` | TXT-first: копии тяжёлых файлов инбокса и архива, реестр TXT |
-| `kit/scripts/verify_txt_pairs.py` | пары «тяжёлый файл → TXT» и реестр `workspace/inbox-txt/REGISTRY.md` |
-| `kit/scripts/sources_status.py` | проверка списка первоисточников «Открыто / Частично / Закрыто» |
-| `kit/scripts/verify_skill_search.py` | формальный триггер «не хватает умения»: поле состояния, журнал поиска скиллов, кандидат |
-| `kit/scripts/verify_impact.py` | импакт ответов на реестры F/S (`**Импакт:** F-…, S-…`) |
-| `kit/scripts/verify_roles.py` | структура шести `ROLE.md`, их machine-контракты в `roles/contracts.json`, полномочия и запреты, ссылки из `ROLES.md`, отсутствие копий общих навыков, записи назначений ролей |
-| `kit/scripts/aggregate_trajectories.py` | read-only агрегатор DSH-траекторий в `workspace/metrics/summary.json`: usage, шаги, tool calls, повторы, approvals, compaction; без текстов сообщений |
-| `kit/scripts/weekly_monitor.py` | дешёвый недельный монитор методолога без LLM и сети: сигналы по локальным метрикам, `git log`, временным файлам → `workspace/metrics/weekly-signal.json`; `--self-test` |
-| `kit/scripts/check_application_packs.py` | пакеты заявок: папка только для активного адресата, реестр `APPLICATIONS.md` |
-| `kit/scripts/verify_facts.py` | реестр фактов `workspace/facts.yaml` (если заведён) |
-| `kit/scripts/gen_answers_index.py` | индекс архивных ответов `workspace/cases/ANSWERS-INDEX.md` и проверка |
-| `kit/scripts/verify_questions.py` | проверка вопросов владельцу: нумерация, «Ответ:», порядок, без таблиц |
-| `kit/scripts/verify_inbox.py` | 18-я проверка приёмки: зоны, журнал, пары, Q-полнота, депозиты/кейсы, TXT-пары, первоисточники, факты, индекс ответов |
-| `kit/scripts/selftest_inbox.py` | e2e-самопроверка цикла инбокса на песочнице |
-| `kit/scripts/check_uncommitted.py` | гейт перед массовой правкой: незакоммиченные файлы в зоне |
+| `kit/checks/tests/gen_registry_md.py` | сборка реестров `REGISTRY-FACTS.md` и `REGISTRY-SOURCES.md` из YAML, `--check` |
+| `kit/checks/tests/inbox_to_txt.py` | TXT-first: копии тяжёлых файлов инбокса и архива, реестр TXT |
+| `kit/checks/tests/verify_txt_pairs.py` | пары «тяжёлый файл → TXT» и реестр `workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-txt/REGISTRY.md` |
+| `kit/checks/tests/sources_status.py` | проверка списка первоисточников «Открыто / Частично / Закрыто» |
+| `kit/checks/tests/verify_skill_search.py` | формальный триггер «не хватает умения»: поле состояния, журнал поиска скиллов, кандидат |
+| `kit/checks/tests/verify_impact.py` | импакт ответов на реестры F/S (`**Импакт:** F-…, S-…`) |
+| `kit/checks/tests/verify_roles.py` | структура шести `ROLE.md`, их machine-контракты в `roles/contracts.json`, полномочия и запреты, ссылки из `ROLES.md`, отсутствие копий общих навыков, записи назначений ролей |
+| `kit/checks/tests/aggregate_trajectories.py` | read-only агрегатор DSH-траекторий в `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json`: usage, шаги, tool calls, повторы, approvals, compaction; без текстов сообщений |
+| `kit/checks/tests/weekly_monitor.py` | дешёвый недельный монитор методолога без LLM и сети: сигналы по локальным метрикам, `git log`, временным файлам → `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/weekly-signal.json`; `--self-test` |
+| `kit/checks/tests/check_application_packs.py` | пакеты заявок: папка только для активного адресата, реестр `APPLICATIONS.md` |
+| `kit/checks/tests/verify_facts.py` | реестр фактов `workspace/n0001_ai_tech/n0001_workspace/artifacts/facts.yaml` (если заведён) |
+| `kit/checks/tests/gen_answers_index.py` | индекс архивных ответов `workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/ANSWERS-INDEX.md` и проверка |
+| `kit/checks/tests/verify_questions.py` | проверка вопросов владельцу: нумерация, «Ответ:», порядок, без таблиц |
+| `kit/checks/tests/verify_inbox.py` | 18-я проверка приёмки: зоны, журнал, пары, Q-полнота, депозиты/кейсы, TXT-пары, первоисточники, факты, индекс ответов |
+| `kit/checks/tests/selftest_inbox.py` | e2e-самопроверка цикла инбокса на песочнице |
+| `kit/checks/tests/check_uncommitted.py` | гейт перед массовой правкой: незакоммиченные файлы в зоне |
 
 ## `kit/knowledge/` — база знаний
 
@@ -213,7 +213,7 @@ DeepSeek API, перечисляет остальные активные мар�
 
 | Зона | Назначение |
 |---|---|
-| `workspace/` | данные человека: профиль, артефакты, запросы, решения (не публикуется) |
+| `workspace/n0001_ai_tech/n0001_workspace/artifacts/` | данные человека: профиль, артефакты, запросы, решения (не публикуется) |
 | `inbox/` | входящие файлы человека: документы, выгрузки, ответы сервисов (не публикуется) |
 | `kit/internal/` | материалы проекта-кейса: черновики, отчёты аудитов, архивы запросов |
 | `runs/` | песочницы прогонов, в т.ч. `runs/self-01` для приёмки |
@@ -228,15 +228,15 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/internal/docs/` | книги и первоисточники, выжимки |
 | `kit/internal/research/` | клоны чужих репозиториев для разбора (gitignored) |
 
-`workspace/`, `kit/internal/research/`, `runs/`, каталоги оболочек в публичную историю не коммитятся (`.gitignore`).
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/`, `kit/internal/research/`, `runs/`, каталоги оболочек в публичную историю не коммитятся (`.gitignore`).
 
 ## Поддержка структуры
 
 1. Новый файл в корне, навык, шаблон или скрипт → строка в этой карте.
 2. Удалил файл → удали строку; проверка ловит и пропажу, и устаревшую запись.
-3. Числа и статусы — только в `kit/rules/canon.json`; структура — только здесь.
-4. Проверка: `python kit/scripts/verify_structure.py` (входит в `python kit/scripts/verify.py`).
+3. Числа и статусы — только в `kit/rules/canon/canon.json`; структура — только здесь.
+4. Проверка: `python kit/checks/tests/verify_structure.py` (входит в `python kit/checks/verify.py`).
 
-| `kit/templates/objective.md` | цель O-NNN |
-| `kit/templates/plan.md` | план P-NNN |
-| `kit/templates/week-summary.md` | сводка B-NNN |
+| `kit/templates/management/objective.md` | цель O-NNN |
+| `kit/templates/management/plan.md` | план P-NNN |
+| `kit/templates/management/week-summary.md` | сводка B-NNN |

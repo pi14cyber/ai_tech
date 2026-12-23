@@ -1,6 +1,6 @@
 # Клоны идей и гипотез: что берём для шагов 01–02
 
-Разбор 01.11.2026. Клоны: `internal/research/ata-akhunzhanov-hypolab` (PolyForm Noncommercial 1.0.0 — код не берём) и `internal/research/eltntawy-idea-discovery-playbook` (MIT). Пути — от корня клона, ссылка «файл:строка» сверяется `python kit/scripts/verify_notes.py`.
+Разбор 01.11.2026. Клоны: `internal/research/ata-akhunzhanov-hypolab` (PolyForm Noncommercial 1.0.0 — код не берём) и `internal/research/eltntawy-idea-discovery-playbook` (MIT). Пути — от корня клона, ссылка «файл:строка» сверяется `python kit/checks/tests/verify_notes.py`.
 
 ## hypolab (H)
 
@@ -17,7 +17,7 @@
 
 Шестнадцать навыков discovery до кода, фазы 0–7 — `internal/research/eltntawy-idea-discovery-playbook/skills/discovery-playbook/SKILL.md:19-28`.
 
-1. **Карта допущений «важность × доказанность».** Приоритет — высоковажное с низкой доказанностью, 3–5 допущений на спринт, каждому самый дешёвый опровергающий тест — `internal/research/eltntawy-idea-discovery-playbook/skills/assumption-map/SKILL.md:18`, `:24`. **Частично уже есть:** `workspace/assumptions.md` и условие смерти. **Рассмотреть:** колонки «чем опровергаем» и «порог провала» в `kit/templates/assumptions.md`.
+1. **Карта допущений «важность × доказанность».** Приоритет — высоковажное с низкой доказанностью, 3–5 допущений на спринт, каждому самый дешёвый опровергающий тест — `internal/research/eltntawy-idea-discovery-playbook/skills/assumption-map/SKILL.md:18`, `:24`. **Частично уже есть:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/assumptions.md` и условие смерти. **Рассмотреть:** колонки «чем опровергаем» и «порог провала» в `kit/templates/knowledge/assumptions.md`.
 2. **Реестр допущений с колонками теста и провала** — `internal/research/eltntawy-idea-discovery-playbook/skills/assumption-map/SKILL.md:33`. **Рассмотреть:** то же, следующий заказ по шаблону.
 3. **Кто не клиент.** До разговоров назвать, кто клиентом не является — `internal/research/eltntawy-idea-discovery-playbook/skills/problem-discovery/SKILL.md:16`. **Взять:** в `01-field-filter` добавлен дисквалификатор сегмента.
 4. **Числовой критерий смерти проблемы** — меньше половины релевантных интервью подтверждают боль — `internal/research/eltntawy-idea-discovery-playbook/skills/problem-discovery/SKILL.md:92`. **Рассмотреть:** у фильтра `01` нет числа, при котором поле признаётся мёртвым; это следующий заказ, а не правка на ходу.

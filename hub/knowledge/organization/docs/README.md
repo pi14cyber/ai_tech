@@ -2,7 +2,7 @@
 
 Снимок 20.12.2026, источник — `F:\GitHub\watcher`. Пути в перенесённых текстах
 переписаны под ai_tech: `kit/src` → `kit/hub/src`, `kit/tools` → `kit/hub/tools`,
-`kit/state` → `workspace/hub/state`, `kit/knowledge` → `hub/knowledge/registries/watcher-snapshot`,
+`kit/state` → `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/state`, `kit/knowledge` → `hub/knowledge/registries/watcher-snapshot`,
 `kit/docs` → `hub/knowledge/organization/docs`, `kit/tests` → `kit/hub/tests`. Ссылки на стендовые скрипты
 watcher (`стенд-голос.py`, `проверка-связок.py`, `голос-чат.py`, `обзор-hf.js`
 и т.п.) оставлены именами без пути: эти скрипты в ai_tech не переносились.

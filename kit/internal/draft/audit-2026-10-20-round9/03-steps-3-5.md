@@ -2,9 +2,9 @@
 
 Дата: 2026-10-20, срез 23:32–23:45 (Europe/Moscow). Режим: разработка набора (прямой запрос владельца). Сеть не использовалась. Версия на входе — коммит `eb5d520` (тег `v2.8-canon-three`), рабочее дерево до моей работы чистое: `git status` показывал только неотслеживаемую папку круга 9. Git — только чтение (`log`, `diff`, `status`).
 
-Сокращения: `04`…`09`, `m1`…`m4` — `skills/<имя>/SKILL.md`; `artifact`, `judge-report`, `state`, `decisions`, `audit-log`, `access-log`, `people`, `network`, `research-repos`, `research-queue` — одноимённые шаблоны; `cw` — `scripts/check_workspace.py`; `vreq`/`vres`/`vst`/`arch` — `verify_requests.py`/`verify_research.py`/`verify_state.py`/`archive_requests.py`; `canon` — `rules/canon.json`.
+Сокращения: `04`…`09`, `m1`…`m4` — `skills/<имя>/SKILL.md`; `artifact`, `judge-report`, `state`, `decisions`, `audit-log`, `access-log`, `people`, `network`, `research-repos`, `research-queue` — одноимённые шаблоны; `cw` — `scripts/check_workspace.py`; `vreq`/`vres`/`vst`/`arch` — `verify_requests.py`/`verify_research.py`/`verify_state.py`/`archive_requests.py`; `canon` — `rules/canon/canon.json`.
 
-**Стенды живут в `internal/draft/audit-2026-10-20-round9/tmp-03/` и после прогонов удалены** (задание это разрешает и требует). Имена стендов в таблице: `q2`, `q3`, `q4`, `q9`, `q11`–`q17` — прогоны `cw --root` на копиях шаблонного комплекта; `r1`–`r4` — прогоны `vreq`/`arch` на четырёх поддельных корнях (`tmp-03/fakeroot*`: свои `scripts/`, `workspace/requests`, `workspace/responses`).
+**Стенды живут в `internal/draft/audit-2026-10-20-round9/tmp-03/` и после прогонов удалены** (задание это разрешает и требует). Имена стендов в таблице: `q2`, `q3`, `q4`, `q9`, `q11`–`q17` — прогоны `cw --root` на копиях шаблонного комплекта; `r1`–`r4` — прогоны `vreq`/`arch` на четырёх поддельных корнях (`tmp-03/fakeroot*`: свои `scripts/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/requests`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses`).
 
 ## 0. Короткий вывод
 
@@ -16,7 +16,7 @@
 
 ## 1. Что проверял и как
 
-**Читал целиком:** `skills/04-mvp-artifact`, `05-validation-gate`, `06-access`, `07-conversation`, `08-documents`, `09-audit`, `m1-repo-search`, `m3-judge`, `m4-external-check`; `templates/artifact`, `interview`, `decisions`, `audit-log`, `judge-report`, `access-log`, `network`, `people`, `research-repos`, `research-queue`, `state`; `AGENTS.md` (разделы 3–6, 9–15), `METHODOLOGY.md` (6–9), `START.md`, `skills/INDEX.md`, `skills/m2-work-router` (стыки веток), `templates/request-short.md`, `templates/request-full.md`, `templates/response-short.md`, `templates/README.md`; `rules/canon.json` (блоки `limits`, `limits_where`, `limits_patterns`, `statuses`, `escalation`).
+**Читал целиком:** `skills/04-mvp-artifact`, `05-validation-gate`, `06-access`, `07-conversation`, `08-documents`, `09-audit`, `m1-repo-search`, `m3-judge`, `m4-external-check`; `templates/artifact`, `interview`, `decisions`, `audit-log`, `judge-report`, `access-log`, `network`, `people`, `research-repos`, `research-queue`, `state`; `AGENTS.md` (разделы 3–6, 9–15), `METHODOLOGY.md` (6–9), `START.md`, `skills/INDEX.md`, `skills/m2-work-router` (стыки веток), `templates/request-short.md`, `templates/request-full.md`, `templates/response-short.md`, `templates/README.md`; `rules/canon/canon.json` (блоки `limits`, `limits_where`, `limits_patterns`, `statuses`, `escalation`).
 
 **Из скриптов читал:** `cw:1-120, 190-240, 262-300, 290-390, 374-580, 583-697`, `vreq` целиком, `arch` целиком, `vres:1-90, 136-215`, `vst:100-160`. Все выводы о коде подкреплены прогонами ниже, кроме `vst` (только чтение — он перемещает файлы).
 
@@ -28,7 +28,7 @@
 
 **Две первых сборки базы** были отладочными (не хватало полей блока «Внешняя проверка» и файла ответа ворот) и в счёт стендов не идут; после правки база даёт 0.
 
-**Что это доказывает и чего нет.** Стенды доказывают, что *машина* пропускает перечисленные записи и что честное следование шаблону наказывается. Они не доказывают поведения живой модели: модель может вести себя лучше машины. Живого `workspace/` и живого человека нет — все подписи и показы синтетические.
+**Что это доказывает и чего нет.** Стенды доказывают, что *машина* пропускает перечисленные записи и что честное следование шаблону наказывается. Они не доказывают поведения живой модели: модель может вести себя лучше машины. Живого `workspace/n0001_ai_tech/n0001_workspace/artifacts/` и живого человека нет — все подписи и показы синтетические.
 
 ## 2. Таблица находок
 
@@ -88,7 +88,7 @@
 - **`scripts/sync_sandbox.py`, `archive_requests.py` на живом дереве, `make_skill_adapters.py`, `verify_state.py --write`** — запрещены заданием; `vst` не запускал и потому, что он перемещает файлы.
 - **Чужие зоны.** `00`–`03`, `m2` целиком, `scripts` как объект аудита (кроме тех блоков, которые читают мои барьеры), `knowledge/**`, `STRUCTURE.md` — не оцениваю; в `02`, `03`, `m2` касался только стыков. 15 проверок `verify.py` по отдельности не прогонял.
 - **Смысл и истинность живых ответов** (`req_03a`–`req_03d`, архив) не сверял: сеть запрещена, ссылки не открываются. Проверял только форму, полноту и статусы.
-- **Живой `workspace/`.** В дереве данных человека нет (`workspace/` — только `README.md`, `memory/README.md`, `LOCAL-ONLY.template`), поэтому все коды — на синтетических стендах.
+- **Живой `workspace/n0001_ai_tech/n0001_workspace/artifacts/`.** В дереве данных человека нет (`workspace/n0001_ai_tech/n0001_workspace/artifacts/` — только `README.md`, `memory/README.md`, `LOCAL-ONLY.template`), поэтому все коды — на синтетических стендах.
 - **Правила счёта сигналов 1–19** и арифметику гейта `05` не моделировал: это не моя зона, и без интервью проверить нечем.
 - **Поведение живой модели** (покажет ли она без подписи, запишет ли подпись за человека) не проверял: стенды доказывают только, что машина это пропустит.
 

@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const логика = require('../src/inbox-research');
+const логика = require('../../inbox/src/research/inbox-research');
 
 let пройдено = 0;
 let провалено = 0;

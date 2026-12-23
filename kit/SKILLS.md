@@ -110,8 +110,8 @@ Skills и другие оболочки могут поддерживать ре
 
 1. **Сигнал.** Повторяемая операция или цена ошибки высока, либо владелец
    прямо просит оформить навык. Один случай — ещё не навык.
-2. **Кандидат.** Записать в `workspace/skills/candidates.md` по
-   `kit/templates/skill-candidate.md`: сигнал, цитата/дата, повторяемость,
+2. **Кандидат.** Записать в `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/candidates.md` по
+   `kit/templates/reviews/skill-candidate.md`: сигнал, цитата/дата, повторяемость,
    покрытие. Решение о включении — только владелец.
 3. **Проверка покрытия.** Сначала `INDEX.md`, `capability.py`, локальные
    клоны, `skills_search.py`. Готовое решение — не создавать дубль.
@@ -130,7 +130,7 @@ Skills и другие оболочки могут поддерживать ре
    статистически надёжная оценка: для критичного навыка нужна более широкая
    выборка срабатываний и near-miss отвлекающих запросов (ориентир
    Agent Skills — около 20 промптов), несколько прогонов и фиксация модели,
-   версии, окружения. Отчёт — `workspace/eval/skill-<имя>-<дата>.md`. Без
+   версии, окружения. Отчёт — `workspace/n0001_ai_tech/n0001_workspace/artifacts/eval/skill-<имя>-<дата>.md`. Без
    прогона навык в отчёте готовности помечается «поведенчески не проверен».
 9. **Учёт.** Строка в `INDEX.md`, `STRUCTURE.md` (если новый файл),
    `canon.json` (число/якоря), `CHANGELOG.md`, при шлюзе — адаптеры,
@@ -182,8 +182,8 @@ commit/хэш, отсутствие секретов и сетевых обра�
 - `kit/ONTOLOGY.md` — сущность «навык» и шкала проверок.
 - `kit/ROLES.md` — кто пишет, кто оценивает, кто подписывает.
 - `kit/HARNESS-MAP.md` — подсистемы tools/extensibility/context.
-- `m7-skill-writer`, `m3-judge`, `kit/templates/skill-eval.md`,
-  `kit/templates/skill-candidate.md`.
+- `m7-skill-writer`, `m3-judge`, `kit/templates/reviews/skill-eval.md`,
+  `kit/templates/reviews/skill-candidate.md`.
 
 ## 8. Как находить новые навыки и практики DSH
 
@@ -195,7 +195,7 @@ commit/хэш, отсутствие секретов и сетевых обра�
 - Триггер `INDEX.md` не совпал, `capability.py "<операция>"` дал
   «не покрыто» или две попытки с заранее заданным критерием провалились —
   это формальный сигнал «не хватает умения» (`AGENTS.md` §1).
-- Поле «Нужен навык» в `workspace/state.md` → `m1-repo-search` / `m7`.
+- Поле «Нужен навык» в `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` → `m1-repo-search` / `m7`.
 - `capability.py` различает «уверенно / возможно / не покрыто»; при
   «возможно» кандидаты читаются, иначе ближайшее совпадение станет ложным
   «покрыто». `eval_capability.py` измеряет precision/recall/F1 и отдельно
@@ -206,7 +206,7 @@ commit/хэш, отсутствие секретов и сетевых обра�
 
 ### 8.2. Искать готовое в разрешённых каталогах
 
-`python kit/scripts/skills_search.py "<операция>" --all` читает
+`python kit/checks/tests/skills_search.py "<операция>" --all` читает
 allowlist `hub/knowledge/registries/skill_catalogs.yaml`:
 
 | Источник | Что даёт | Ограничение |
@@ -217,7 +217,7 @@ allowlist `hub/knowledge/registries/skill_catalogs.yaml`:
 | `yzfly/awesome-dsh-skills` (локальный клон) | автокаталог репозиториев навыков DSH | листинг ≠ аудит безопасности |
 | локальные клоны в исследовательской зоне автора | `SKILL.md` и README уже сохранённых репозиториев | только локальные файлы автора набора |
 
-Поиск пишет строку в `workspace/skills/searches.md`, кэш — 24 часа; найденное
+Поиск пишет строку в `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/searches.md`, кэш — 24 часа; найденное
 считается `[внешнее]` и не устанавливается автоматически.
 
 ### 8.3. Что известно про экосистему DSH
@@ -244,7 +244,7 @@ allowlist `hub/knowledge/registries/skill_catalogs.yaml`:
 ### 8.4. Что делать с найденным
 
 1. Записать операцию, вход/выход/ограничения и кандидата в
-   `workspace/skills/candidates.md` по шаблону, с URL, лицензией, коммитом и
+   `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/candidates.md` по шаблону, с URL, лицензией, коммитом и
    датой; отдельно указать, покрыт ли навык нашим `m1`.
 2. Прочитать `SKILL.md` и `references/` как данные: проверить триггеры,
    границы, ссылки, скрытые символы/HTML-комментарии, запрашиваемые

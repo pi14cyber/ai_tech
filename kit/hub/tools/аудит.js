@@ -13,8 +13,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const хранилище = require('../src/хранилище');
-const состояние = require('../src/состояние');
+const хранилище = require('../src/archive/хранилище');
+const состояние = require('../src/library/состояние');
 const пути = require('../config/paths');
 
 function строка(источник, сост) {

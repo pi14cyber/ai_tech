@@ -48,7 +48,7 @@
    модельно-специфичные профили харнесса.
 4. **Безопасность внешних навыков и hub.** Trust tiers, пиннинг commit SHA и
    sha256, карантин нового навыка, разбор недоверенного контента отдельным
-   процессом без доступа к workspace/секретам. Ссылки: OWASP LLM Top 10,
+   процессом без доступа к workspace/n0001_ai_tech/n0001_workspace/artifacts/секретам. Ссылки: OWASP LLM Top 10,
    SLSA, Willison «lethal trifecta», Beurer-Kellner/Tramèr (arXiv:2506.08837).
    Полный policy-as-code для 20–30 навыков может быть избыточен без поддержки
    в оболочке.

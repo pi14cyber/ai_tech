@@ -4,7 +4,7 @@
 
 ## Быстрый вход
 
-- Законы и правила: `kit/rules/agent-laws.md`, `kit/AGENTS.md`, `kit/START.md`.
+- Законы и правила: `kit/rules/policies/agent-laws.md`, `kit/AGENTS.md`, `kit/START.md`.
 - Карта файлов: `kit/STRUCTURE.md`.
 - Нормативный контракт структуры узлов: `kit/rules/contracts/structure-standard.json`.
 - Каталог инструментов и модулей: `kit/catalog.yaml`.

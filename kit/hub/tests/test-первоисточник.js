@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const п = require('../src/первоисточники');
+const п = require('../src/archive/первоисточники');
 const инструмент = require('../tools/первоисточник');
 
 let пройдено = 0;
@@ -384,7 +384,7 @@ function строкиИндекса(файл) {
       && ссылки[1] === 'https://cdn.example.org/other.pdf?dl=1', ссылки.join(', '));
     проверка('без блока documents ссылок нет', п.ссылкиИзЗаписи(запись, { pagePdf: true }, 'https://example.org/').length === 0);
 
-    const заявки = require('../src/заявки');
+    const заявки = require('../src/library/заявки');
     const основа = {
       project: 'test-project',
       version: 2,

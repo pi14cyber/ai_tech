@@ -9,7 +9,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const хранилище = require('../src/хранилище.js');
+const хранилище = require('../src/archive/хранилище.js');
 
 const СПРАВКА = `Импорт канала из result.json.
 

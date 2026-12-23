@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
-const N = require('../src/inbox-notify');
+const N = require('../../inbox/src/research/inbox-notify');
 
 function mockBus(initial = {}) {
   const state = {
@@ -52,7 +52,7 @@ function mockBus(initial = {}) {
 function makeRoot({ id = 'req_test', sessionId = 'session-owner', claimStatus = 'waiting', answer = 'Секретный ответ-черновик: 42', manifestStatus = 'ответ записан', stageAtMs = Date.now() - 60000 } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-inbox-notify-'));
   const inbox = path.join(root, 'inbox');
-  const work = path.join(root, 'workspace');
+  const work = path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts');
   fs.mkdirSync(path.join(inbox, 'requests'), { recursive: true });
   fs.mkdirSync(path.join(inbox, 'answers'), { recursive: true });
   fs.mkdirSync(path.join(work, 'inbox-claims'), { recursive: true });
@@ -121,7 +121,7 @@ test('владелец сам правит ответ — повторного �
   await N.уведомитьОГотовности({ root, requestId: id, busUrl: bus.url, now: now + 2000 });
   assert.equal(bus.state.injectCalls.length, 1);
   assert.equal(N.состояние(root).records[id].status, 'delivered');
-  const claimPath = path.join(root, 'workspace', 'inbox-claims', `${id}.json`);
+  const claimPath = path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-claims', `${id}.json`);
   const claim = JSON.parse(fs.readFileSync(claimPath, 'utf8'));
   claim.sessionId = 'session-owner-2';
   fs.writeFileSync(claimPath, JSON.stringify(claim, null, 2));
@@ -277,7 +277,7 @@ test('если исходная сессия пропала, новая созд
   assert.equal(bus.state.injectCalls[0].sessionId, 'session-owner');
   assert.equal(bus.state.injectCalls[1].sessionId, 'session-successor');
   assert.match(bus.state.injectCalls[1].text, /\[inbox-recovery\]/);
-  const claim = JSON.parse(fs.readFileSync(path.join(root, 'workspace', 'inbox-claims', `${id}.json`), 'utf8'));
+  const claim = JSON.parse(fs.readFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-claims', `${id}.json`), 'utf8'));
   assert.equal(claim.sessionId, 'session-successor');
 });
 

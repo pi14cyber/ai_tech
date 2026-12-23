@@ -29,7 +29,7 @@ kit/internal/draft/_selftest*/
 kit/scripts/_selftest*/
 
 # Локальная база голосового оператора и служебные индексы, собранные вне workspace
-kit/voice-operator/
+kit/extensions/voice-operator/
 
 # Runtime-данные локального роутера (логи и измеренная калибровка)
 kit/operator/tools/local-router/logs/

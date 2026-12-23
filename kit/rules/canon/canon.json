@@ -1,0 +1,558 @@
+{
+  "version": "0.26",
+  "about": "Единый канон набора: единственный источник чисел, статусов и словарей. Публичные файлы и проверки сверяются с ним; расхождение — код 1. Менять правила только здесь, затем приводить файлы.",
+  "checks_expected": [
+    [
+      "Заметки по источникам",
+      "kit/checks/tests/verify_harness.py"
+    ],
+    [
+      "База знаний",
+      "kit/checks/tests/verify_knowledge.py"
+    ],
+    [
+      "Внешнее исследование",
+      "kit/checks/tests/verify_research.py"
+    ],
+    [
+      "Импакт ответов",
+      "kit/checks/tests/verify_impact.py"
+    ],
+    [
+      "Роли: профили",
+      "kit/checks/tests/verify_roles.py"
+    ],
+    [
+      "Управление: законы, стандарты, практики",
+      "kit/checks/tests/verify_governance.py"
+    ],
+    [
+      "Структура запросов",
+      "kit/checks/tests/verify_requests.py"
+    ],
+    [
+      "Состояние запросов",
+      "kit/checks/tests/verify_state.py"
+    ],
+    [
+      "Навыки: шапка и имена",
+      "kit/checks/tests/verify_skills.py"
+    ],
+    [
+      "Документация и пути",
+      "kit/checks/tests/verify_docs.py"
+    ],
+    [
+      "Разделение слоёв",
+      "kit/checks/tests/verify_layers.py"
+    ],
+    [
+      "Ссылки в заметках",
+      "kit/checks/tests/verify_notes.py"
+    ],
+    [
+      "Адаптеры навыков",
+      "kit/checks/tests/verify_adapters.py"
+    ],
+    [
+      "Числа и формы",
+      "kit/checks/tests/verify_consistency.py"
+    ],
+    [
+      "Канон: числа и статусы",
+      "kit/checks/tests/verify_canon.py"
+    ],
+    [
+      "Артефакты workspace",
+      "kit/checks/tests/check_workspace.py"
+    ],
+    [
+      "Песочница",
+      "kit/checks/tests/verify_sandbox.py"
+    ],
+    [
+      "Структура узла по контракту",
+      "kit/checks/structure/verify_node_structure.py"
+    ],
+    [
+      "Форма плана",
+      "kit/checks/tests/verify_planning.py"
+    ],
+    [
+      "Текст: типографика",
+      "kit/checks/tests/verify_ru_text.py"
+    ],
+    [
+      "Инбокс: зоны, журнал, пары, выезды",
+      "kit/checks/tests/verify_inbox.py"
+    ],
+    [
+      "Цикл: e2e инбокса",
+      "kit/checks/tests/selftest_inbox.py"
+    ],
+    [
+      "Правила пары: selftest",
+      "kit/checks/tests/pair_rules.py"
+    ],
+    [
+      "Вопросы владельцу",
+      "kit/checks/tests/verify_questions.py"
+    ],
+    [
+      "Стратегия: цели, планы, сводки",
+      "kit/checks/tests/verify_strategy.py"
+    ],
+    [
+      "Первоисточники hub: архив и снимок",
+      "kit/checks/tests/verify_hub_archive.py"
+    ],
+    [
+      "Гипотезы: H-реестр ↔ цели и факты",
+      "kit/checks/tests/verify_hypotheses.py"
+    ]
+  ],
+  "limits_patterns": {
+    "questions_first_session": "пять вопросов|5 вопросов|5 в первой",
+    "questions_later": "не больше трёх|3 в последующих|трёх в последующих|дальше три",
+    "questions_per_packet": "шесть вопросов|6 вопросов",
+    "short_request_max": "пять|5",
+    "short_request_min": "3–5|3-5|три",
+    "answer_words_full": "2500",
+    "answer_words_short": "1200",
+    "timebox_hours": "четыр[её]х часов|четыре часа|4 часа",
+    "reworks": "два раза|2 раза|больше двух|двух раз|две переделки|второго круга",
+    "message_words": "80 слов|до 80",
+    "touches_per_week": "десять|10",
+    "silence_hours": "72",
+    "list_people_min": "тридцать|30",
+    "list_people_max": "пятьдесят|50"
+  },
+  "counts": {
+    "skills": 22,
+    "templates": 38,
+    "checks": 27,
+    "stop_conditions": 6
+  },
+  "escalation": {
+    "attempts_without_progress": 2,
+    "repeated_blocker_rounds": 2,
+    "regressions_limit": 1,
+    "unknowns_without_source": 3,
+    "unresolved_hours": 72
+  },
+  "limits_required": [
+    "questions_first_session",
+    "questions_later",
+    "questions_per_packet",
+    "short_request_min",
+    "short_request_max",
+    "full_request_max",
+    "answer_words_short",
+    "answer_words_full",
+    "timebox_hours",
+    "reworks",
+    "message_words",
+    "touches_per_week",
+    "silence_hours",
+    "contacts_per_sprint",
+    "measure_days",
+    "cycle_weeks",
+    "question_length",
+    "list_people_min",
+    "list_people_max"
+  ],
+  "limits": {
+    "questions_first_session": 5,
+    "questions_later": 3,
+    "questions_per_packet": 6,
+    "short_request_min": 3,
+    "short_request_max": 5,
+    "full_request_max": 15,
+    "answer_words_short": 1200,
+    "answer_words_full": 2500,
+    "timebox_hours": 4,
+    "reworks": 2,
+    "message_words": 80,
+    "touches_per_week": 10,
+    "silence_hours": 72,
+    "contacts_per_sprint": 3,
+    "measure_days": "3–5",
+    "cycle_weeks": "1–2",
+    "question_length": 120,
+    "list_people_min": 30,
+    "list_people_max": 50
+  },
+  "statuses": {
+    "outcomes": [
+      "прошло",
+      "не прошло",
+      "заблокировано",
+      "не запускалось"
+    ],
+    "artifact": [
+      "черновик",
+      "показан человеку",
+      "есть обязательство"
+    ],
+    "check": [
+      "настроено",
+      "собрано",
+      "проверено"
+    ],
+    "obligation": [
+      "открыто",
+      "ждёт",
+      "просрочено",
+      "нужна проверка"
+    ],
+    "finding": [
+      "найдено",
+      "предложено",
+      "внедрено",
+      "отклонено",
+      "проверено"
+    ],
+    "judge": [
+      "показывать",
+      "не показывать"
+    ],
+    "evidence_classes": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "verdicts": [
+      "BUILD",
+      "BUILD AS EXPERIMENT",
+      "RUN N"
+    ],
+    "assumption": [
+      "UNTESTED",
+      "WEAKENED",
+      "SUPPORTED",
+      "KILLED"
+    ],
+    "contour": [
+      "внешний",
+      "внутренний"
+    ]
+  },
+  "limits_values": {
+    "questions_first_session": "(?:первая сессия|первой сессии|в первой)[^\\n]{0,30}?(?P<num>NUM)[ \\t]+вопрос",
+    "questions_per_packet": "(?:больше)[ \\t]+(?P<num>NUM)[ \\t]+вопрос",
+    "answer_words_full": "(?P<num>NUM)[ \\t]+слов",
+    "timebox_hours": "(?:не дольше|максимум|таймбокс[^\\n]{0,40}?|до)[ \\t]+(?P<num>NUM)[ \\t]+час",
+    "message_words": "(?:до|не больше)[ \\t]+(?P<num>NUM)[ \\t]+слов",
+    "silence_hours": "(?P<num>NUM)[ \\t]+час\\w*"
+  },
+  "limits_where": {
+    "questions_first_session": [
+      "kit/AGENTS.md",
+      "kit/START.md",
+      "kit/METHODOLOGY.md",
+      "kit/skills/00-onboarding-interview/SKILL.md",
+      "kit/templates/management/state.md"
+    ],
+    "questions_later": [
+      "kit/AGENTS.md",
+      "kit/START.md",
+      "kit/METHODOLOGY.md",
+      "kit/skills/00-onboarding-interview/SKILL.md",
+      "kit/templates/management/state.md"
+    ],
+    "questions_per_packet": [
+      "kit/AGENTS.md",
+      "kit/skills/03-prevalidation/SKILL.md"
+    ],
+    "short_request_min": [
+      "kit/AGENTS.md"
+    ],
+    "short_request_max": [
+      "kit/AGENTS.md"
+    ],
+    "full_request_max": [
+      "kit/AGENTS.md"
+    ],
+    "answer_words_full": [
+      "kit/AGENTS.md"
+    ],
+    "answer_words_short": [
+      "kit/skills/03-prevalidation/SKILL.md"
+    ],
+    "timebox_hours": [
+      "kit/AGENTS.md",
+      "kit/skills/04-mvp-artifact/SKILL.md",
+      "kit/templates/management/artifact.md",
+      "kit/GLOSSARY.md",
+      "kit/METHODOLOGY.md"
+    ],
+    "reworks": [
+      "kit/AGENTS.md",
+      "kit/skills/04-mvp-artifact/SKILL.md",
+      "kit/templates/management/artifact.md",
+      "kit/GLOSSARY.md",
+      "kit/METHODOLOGY.md"
+    ],
+    "message_words": [
+      "kit/skills/04-mvp-artifact/SKILL.md"
+    ],
+    "touches_per_week": [
+      "kit/skills/06-access/SKILL.md",
+      "kit/templates/knowledge/access-log.md"
+    ],
+    "silence_hours": [
+      "kit/skills/06-access/SKILL.md",
+      "kit/templates/knowledge/access-log.md"
+    ],
+    "contacts_per_sprint": [
+      "kit/skills/06-access/SKILL.md"
+    ],
+    "measure_days": [
+      "kit/skills/00b-telemetry-setup/SKILL.md"
+    ],
+    "cycle_weeks": [
+      "kit/skills/02-hadi-hypothesis/SKILL.md",
+      "kit/templates/knowledge/hadi-tracker.md"
+    ],
+    "question_length": [
+      "kit/AGENTS.md"
+    ],
+    "list_people_min": [
+      "kit/skills/06-access/SKILL.md"
+    ],
+    "list_people_max": [
+      "kit/skills/06-access/SKILL.md"
+    ]
+  },
+  "banned": {
+    "outcome_synonyms": [
+      "провалилось",
+      "неудачно"
+    ],
+    "old_stop_counts": [
+      "любое из четырёх",
+      "любое из пяти",
+      "из четырёх ниже"
+    ],
+    "false_stop_words": [
+      "условий выхода четыре",
+      "стоп-условий четыре",
+      "четыре стоп-условия",
+      "условий выхода пять",
+      "пять стоп-условий"
+    ],
+    "prefilled_human": [
+      "Кто решил: человек",
+      "Показывать / не показывать",
+      "вписывает человек: файлы"
+    ],
+    "false_sixteen": [
+      "встреча с датой, интро",
+      "назначенная встреча, интро",
+      "время, репутация, деньги, встреча",
+      "обязательства: время",
+      "обязательство — время",
+      "потраченное им время — 16"
+    ],
+    "exception_rules": [
+      "кроме срочных",
+      "за исключением",
+      "кроме случаев",
+      "если очень надо"
+    ]
+  },
+  "canon_rules": {
+    "research": "Сеть — только через человека и реестр источников",
+    "network_agent": "Агент в сеть не ходит, кроме клонирования из реестра источников",
+    "gate_single": "Правило `BUILD` остаётся одно",
+    "packets": "нумераци[аия] (от|с) `Q1\\.1`",
+    "stop_canon": "Канон — шесть условий",
+    "escalation": "Внешняя проверка: автоматический триггер",
+    "sources": "источники и алгоритмы, не код",
+    "contour": "Контур задаёт, чем подтверждают",
+    "signature": "Подпись человека — единственное, что агент не ставит сам",
+    "version": "Версия результата — одна строка в одном файле"
+  },
+  "required": {
+    "kit/ONTOLOGY.md": [
+      "## 1. Две оси: что проверяется и что делает гейт",
+      "## 2. Артефакты и записи (Entity)",
+      "## 3. Роли и субъекты",
+      "## 4. Процессы и переходы (Activity)",
+      "## 7. Что не автоматизируется",
+      "## 8. Как менять онтологию"
+    ],
+    "kit/HARNESS-MAP.md": [
+      "## 1. На какой теории основана карта",
+      "## 2. Два слоя ответственности",
+      "## 3. Семь подсистем",
+      "## 5. Где мы сильнее и где отстаём"
+    ],
+    "kit/ROLES.md": [
+      "## 2. Каталог ролей",
+      "## 3. Минимальный контракт передачи роли",
+      "## 6. Что уже реализовано, а что пока декларация",
+      "## 7. Что нужно внедрить, чтобы роли были реальными"
+    ],
+    "kit/SKILLS.md": [
+      "## 2. Виды навыков и видимость",
+      "## 3. Контракт файла и разбор",
+      "## 4. Разработка навыка: от сигнала до выпуска",
+      "## 5. Доверие к внешним навыкам"
+    ],
+    "kit/METHODOLOGIST.md": [
+      "## 1. Границы роли",
+      "## 2. Пайплайн",
+      "## 3. Неприкосновенный пользовательский контракт",
+      "## 4. Что считается улучшением",
+      "## 5. Инструменты и сигналы актуальности"
+    ],
+    "AGENTS.md": [
+      "kit/START.md",
+      "kit/AGENTS.md",
+      "workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md",
+      "kit/internal/"
+    ],
+    "kit/AGENTS.md": [
+      "## 16. Оболочка",
+      "Возможности оболочки — усилители",
+      "Цель агента",
+      "отказ песочницы не обходится",
+      "Кандидаты в навыки"
+    ],
+    "kit/START.md": [
+      "Оболочка: что агент делает сам",
+      "режим планирования",
+      "карточкой файла"
+    ],
+    "README.md": [
+      "Что агент умеет, кроме разговора",
+      "режим планирования",
+      "/plan",
+      "/goal",
+      "/compact",
+      ".dsh/"
+    ],
+    "kit/GLOSSARY.md": [
+      "Цель агента",
+      "Каталог навыков",
+      "Адаптер навыка",
+      "Песочница и разрешения"
+    ],
+    "kit/skills/INDEX.md": [
+      "state.md",
+      "m2-work-router"
+    ],
+    "kit/templates/reviews/redpolicy.md": [
+      "Проект и читатель",
+      "Площадки и форматы",
+      "Регистр и тон",
+      "Словарь",
+      "Фактура",
+      "Проверка текста"
+    ],
+    "kit/templates/reviews/skill-candidate.md": [
+      "Сигнал",
+      "Повторяемость и покрытие",
+      "Решение о форме",
+      "Что дальше",
+      "Глобальный поиск скиллов"
+    ],
+    "kit/templates/inbox/request-short.md": [
+      "Пакет",
+      "Внешний сервис",
+      "Исполнитель запроса",
+      "Задача запроса",
+      "Без кода",
+      "Заготовка ответа"
+    ],
+    "kit/templates/inbox/request-full.md": [
+      "Пакет",
+      "Внешний сервис",
+      "Исполнитель запроса",
+      "Задача запроса",
+      "Без кода",
+      "Заготовка ответа"
+    ],
+    "kit/templates/inbox/response-short.md": [
+      "Источники",
+      "Алгоритм словами",
+      "Код не принимается",
+      "Белые пятна",
+      "Статус обработки"
+    ],
+    "kit/templates/inbox/response-full.md": [
+      "Источники",
+      "Алгоритм словами",
+      "Код не принимается",
+      "Расхождение с повторным проходом",
+      "Статус обработки"
+    ],
+    "kit/templates/reviews/prevalidation-report.md": [
+      "Исход ворот",
+      "Пакет"
+    ],
+    "kit/templates/management/state.md": [
+      "Исход ворот",
+      "Решение судьи",
+      "Версия результата",
+      "Задано вопросов",
+      "Режим",
+      "Контур",
+      "Номер сессии",
+      "Готов к показу",
+      "Решение человека",
+      "Подписал человек",
+      "Внешняя проверка",
+      "Раундов без прогресса",
+      "Запрос составлен"
+    ],
+    "kit/templates/management/decisions.md": [
+      "Цитата решения",
+      "Канал",
+      "Когда"
+    ],
+    "kit/templates/management/interview.md": [
+      "Собеседник",
+      "Проверяемое допущение"
+    ],
+    "kit/templates/management/artifact.md": [
+      "Версия",
+      "Исход проверки",
+      "Текст сообщения",
+      "Кто собрал"
+    ],
+    "kit/templates/reviews/judge-report.md": [
+      "Решение судьи",
+      "Версия результата",
+      "Кто проверял",
+      "Итог проверок"
+    ],
+    "kit/templates/management/audit-log.md": [
+      "Кто проверил"
+    ],
+    "kit/skills/05-validation-gate/SKILL.md": [
+      "Режим метрик",
+      "Решение человека"
+    ],
+    "kit/skills/m2-work-router/SKILL.md": [
+      "Решение судьи",
+      "не запускалось"
+    ],
+    "kit/skills/03-prevalidation/SKILL.md": [
+      "Пакет",
+      "не запускалось"
+    ],
+    "kit/skills/m3-judge/SKILL.md": [
+      "не показывать"
+    ],
+    "kit/skills/09-audit/SKILL.md": [
+      "A, B, C или D"
+    ],
+    "kit/skills/m4-external-check/SKILL.md": [
+      "Внешняя проверка",
+      "Запрос составлен"
+    ]
+  }
+}

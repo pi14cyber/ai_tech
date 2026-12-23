@@ -1,7 +1,7 @@
 # 11. Внешняя проверка ролей, оператора, hub-источников и импакта
 
 Запрос: `req_14_roles_operator_impact_review`, чистый чат, Hydrogen + Carbon.
-Сырьё: `workspace/research/req_14_roles_operator_impact_review/`.
+Сырьё: `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/req_14_roles_operator_impact_review/`.
 Ответ нормализован и принят как внешняя критика концепции; F/S не депонированы.
 
 ## Что подтвердилось
@@ -57,7 +57,7 @@
 ## Соотнесение с уже реализованным
 
 - 23 строгих блока `verify.py` (после включения `verify_impact.py`);
-  текущая приёмка красная только из-за старого `workspace/profile.md`.
+  текущая приёмка красная только из-за старого `workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md`.
 - Импакт в шаблонах ответа, проверка F/S-ссылок и запрет формальной
   отписки — на этапе судьи; реестры F/S и ответов существуют раздельно.
 - `kit/hub` пока покрывает инбокс-раннер; поиск, скачивание PDF/TXT,

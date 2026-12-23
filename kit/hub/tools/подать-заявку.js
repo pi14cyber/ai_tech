@@ -13,7 +13,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const заявки = require('../src/заявки.js');
+const заявки = require('../src/library/заявки.js');
 
 function аргументы(список) {
   const итог = { файл: null, проверкаТолько: false };

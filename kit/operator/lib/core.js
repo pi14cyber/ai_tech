@@ -49,7 +49,7 @@ export const DEFAULT_OPTIONS = Object.freeze({
   mode: 'edit_allowed',
   controlMode: 'deterministic+local',
   detailSpeech: false,
-  resultDir: 'workspace/voice-operator',
+  resultDir: 'workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator',
   contextTokens: 32768,
   maxTurns: 25,
   timeoutSec: 900,
@@ -102,7 +102,7 @@ export const DEFAULT_CONFIG = Object.freeze({
       modelPath: 'F:\\Tools\\whisper.cpp\\ggml-large-v3-turbo-q5_0.bin',
       vad: true,
       vadModelPath: 'F:\\Tools\\whisper.cpp\\ggml-silero-v6.2.0.bin',
-      // Hot-test values (kit/scripts/голос-чат.py transcribe()).
+      // Hot-test values (kit/checks/tests/голос-чат.py transcribe()).
       vadThreshold: 0.5,
       vadMinSpeechDurationMs: 150,
       vadMinSilenceDurationMs: 300,
@@ -658,7 +658,7 @@ export function buildBrief({
   if (!request) throw new Error('owner_request не должен быть пустым');
   const opts = normalizeOptions(options);
   const taskDirRel = `.dsh/voice-operator/tasks/${taskId}`;
-  const resultDirRel = normalizeRelPath(opts.resultDir, 'workspace/voice-operator');
+  const resultDirRel = normalizeRelPath(opts.resultDir, 'workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator');
   const resultJsonPath = `${resultDirRel}/${taskId}.result.json`;
   const resultMdPath = `${resultDirRel}/${taskId}.result.md`;
   const evidencePolicy = {

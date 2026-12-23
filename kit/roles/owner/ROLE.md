@@ -11,7 +11,7 @@
 
 Цели и ценности, приоритеты, ограничения и сроки, допустимый риск,
 приватность и разрешённые данные, история решений в
-`workspace/memory/decisions.md`.
+`workspace/n0001_ai_tech/n0001_workspace/artifacts/memory/decisions.md`.
 
 ## Hard skills
 

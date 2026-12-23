@@ -80,7 +80,7 @@
 
 Плохо для голоса:
 
-> Проверь JSON в `workspace/state.md` через DSH и пришли статус.
+> Проверь JSON в `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` через DSH и пришли статус.
 
 Хорошо, если человек понимает термины:
 
@@ -185,7 +185,7 @@
 
 ## Что проверяет машинный линтер
 
-`kit/scripts/voice_lint.py` ищет только видимые признаки:
+`kit/checks/tests/voice_lint.py` ищет только видимые признаки:
 
 - markdown-разметку, ссылки, маркеры списков и таблицы;
 - скобки и точку с запятой;
@@ -207,9 +207,9 @@
 ## Запуск линтера
 
 ```text
-python kit/scripts/voice_lint.py файл.txt
-python kit/scripts/voice_lint.py --json файл.txt
-python kit/scripts/voice_lint.py --selftest
+python kit/checks/tests/voice_lint.py файл.txt
+python kit/checks/tests/voice_lint.py --json файл.txt
+python kit/checks/tests/voice_lint.py --selftest
 ```
 
 Без файла читает стандартный ввод. Код 0 — жёстких нарушений нет; код 1 —

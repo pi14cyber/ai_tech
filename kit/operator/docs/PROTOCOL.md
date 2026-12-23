@@ -23,7 +23,7 @@
   events.jsonl        # append-only аудит
   validation.json     # результат детерминированного валидатора
   control.json        # результат локального контроля control@1
-<result_dir>/<task-id>.result.json   # result@1 (по умолчанию result_dir=workspace/voice-operator)
+<result_dir>/<task-id>.result.json   # result@1 (по умолчанию result_dir=workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator)
 <result_dir>/<task-id>.result.md
 ```
 
@@ -114,7 +114,7 @@
 - модель и reasoning effort исполнителя — из композера DSH на момент сборки брифа;
 - права/режим — из permission presets DSH (по умолчанию `mode=edit_allowed`; внутренний `read_only`-guard не включён и не показывается в UI; его можно включить только конфигурацией);
 - модель оператора — `operator.model` в `cordis.patch.yml` (по умолчанию `qwen3.8-9b`);
-- папка результата — `options.resultDir` в конфигурации/дефолте (`workspace/voice-operator`);
+- папка результата — `options.resultDir` в конфигурации/дефолте (`workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator`);
 - режим контроля (`deterministic+local` по умолчанию, либо `deterministic`) — конфигурация модуля; при недоступности локального роутера хост явно пересобирает бриф в детерминированный режим и требует повторного подтверждения.
 
 ## Озвучка

@@ -18,7 +18,7 @@ const СКРИПТ = path.join(__dirname, '..', 'tools', 'активность.j
 
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'watcher-активность-'));
-  fs.mkdirSync(path.join(root, 'workspace', 'hub', 'state'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state'), { recursive: true });
   return root;
 }
 
@@ -83,7 +83,7 @@ async function main() {
   await check('активные минуты считаются только по not-afk', async () => {
     const res = await run(root, url);
     assert.strictEqual(res.status, 0, res.out);
-    const state = JSON.parse(fs.readFileSync(path.join(root, 'workspace', 'hub', 'state', 'активность.json'), 'utf8'));
+    const state = JSON.parse(fs.readFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'активность.json'), 'utf8'));
     assert.strictEqual(state.доступен, true);
     assert.strictEqual(state.версия, 'v0.13.2');
     assert.strictEqual(state.активно_секунд, 360);
@@ -98,7 +98,7 @@ async function main() {
   await check('недоступный сервис пишет причину и даёт код 1', async () => {
     const res = await run(root, 'http://127.0.0.1:1');
     assert.strictEqual(res.status, 1);
-    const state = JSON.parse(fs.readFileSync(path.join(root, 'workspace', 'hub', 'state', 'активность.json'), 'utf8'));
+    const state = JSON.parse(fs.readFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'активность.json'), 'utf8'));
     assert.strictEqual(state.доступен, false);
     assert.ok(state.причина);
   });

@@ -4,7 +4,7 @@
 **Дата:** 19.10.2026
 **Каналы:** минимум два независимых (например, Perplexity и Qwen или Google)
 **Категория:** `дип` — полный объём, два и более канала; запускать в режиме глубокого исследования
-**Ответ писать в:** `workspace/responses/req_02_documents.answer.md`
+**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_02_documents.answer.md`
 **Вопросов:** 6 (предел — шесть)
 **Состояние:** отвечено 6 из 6 — в архиве, ответ рядом: `req_02_documents.answer.md`
 

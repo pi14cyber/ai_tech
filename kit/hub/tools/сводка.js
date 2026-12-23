@@ -19,7 +19,7 @@ const opt = (name, def) => {
 };
 
 const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..', '..')));
-const STATE = path.join(ROOT, 'workspace', 'hub', 'state');
+const STATE = path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state');
 const KNOW = path.join(ROOT, 'hub', 'knowledge');
 const JSON_OUT = path.join(STATE, 'digest_latest.json');
 const MD_OUT = path.join(STATE, 'digest_latest.md');
@@ -102,16 +102,16 @@ function collectProjects() {
   let записей = 0;
   let самыйСтарый = null;
 
-  for (const entry of listDir(path.join(ROOT, 'workspace', 'hub', 'проекты'))) {
+  for (const entry of listDir(path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'проекты'))) {
     if (!entry.isDirectory()) continue;
     const проект = entry.name;
-    const реестр = readJson(path.join(ROOT, 'workspace', 'hub', 'проекты', проект, 'реестр.json'));
+    const реестр = readJson(path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'проекты', проект, 'реестр.json'));
     if (!реестр) {
       сбои.push({ проект, причина: 'нет реестр.json' });
       continue;
     }
-    const аудит = readJson(path.join(ROOT, 'workspace', 'hub', 'проекты', проект, 'стор', 'аудит.json'));
-    const статус = readJson(path.join(ROOT, 'workspace', 'hub', 'проекты', проект, 'стор', 'status.json'));
+    const аудит = readJson(path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'проекты', проект, 'стор', 'аудит.json'));
+    const статус = readJson(path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'проекты', проект, 'стор', 'status.json'));
     let источников = 0;
     let записейПроекта = 0;
     let архивПроекта = 0;
@@ -206,11 +206,11 @@ function collectFacts() {
 }
 
 function collectGoals() {
-  const data = readJson(path.join(ROOT, 'workspace', 'strategy', 'objectives.json'));
+  const data = readJson(path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'strategy', 'objectives.json'));
   if (!data || !Array.isArray(data.objectives)) return null;
   const today = localIso().slice(0, 10);
   const goals = data.objectives;
-  const plansDir = path.join(ROOT, 'workspace', 'strategy', 'plans');
+  const plansDir = path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'strategy', 'plans');
   let планов = 0;
   let шагов = 0;
   let выполнено = 0;

@@ -69,7 +69,7 @@
 **2.5. Справочник компилируется и открывается только на чтение.**
 `internal/research/LearningCircuit-local-deep-research/src/local_deep_research/journal_quality/db.py:1-21`: пять gzip-снапшотов (OpenAlex, DOAJ, Stop Predatory Journals, JabRef, Institutions) собираются в один SQLite; рантайм открывает его `mode=ro` и `immutable=1`, файл получает `chmod 0o444`, кросс-модульное открытие без `mode=ro` запрещено pre-commit-хуком. Единственный писатель — `build_db()`.
 **Взять.** Для `hub/knowledge/INDEX.md`: индекс должен генерироваться из паспортов карточек одной командой, как уже сделано для состояния (`templates/request-full.md:10`), а руками правится только карточка. Тогда расхождение «файл есть, строки в индексе нет» невозможно по построению, а не ловится после (`hub/knowledge/INDEX.md:41-46`).
-**Отклонить.** SQLCipher с паролем на пользователя (`internal/research/LearningCircuit-local-deep-research/src/local_deep_research/database/encrypted_db.py:894-904`): у нас нет БД и нет чужих персональных данных в репозитории, приватность решается файлом `workspace/LOCAL-ONLY` (`AGENTS.md:183`).
+**Отклонить.** SQLCipher с паролем на пользователя (`internal/research/LearningCircuit-local-deep-research/src/local_deep_research/database/encrypted_db.py:894-904`): у нас нет БД и нет чужих персональных данных в репозитории, приватность решается файлом `workspace/n0001_ai_tech/n0001_workspace/artifacts/LOCAL-ONLY` (`AGENTS.md:183`).
 
 **2.6. Заявленный в коде бенчмарк — не доказательство.**
 `internal/research/LearningCircuit-local-deep-research/src/local_deep_research/advanced_search_system/strategies/focused_iteration_strategy.py:1-20` заявляет 96,51% на SimpleQA и требует «сохранить стратегию»; конфигурация — 8 итераций по 5 вопросов (`:66-67`). Цифра живёт в docstring, методики замера рядом нет.
@@ -128,7 +128,7 @@
 
 **4.7. «Локально» — это список исключений.**
 `internal/research/AgriciDaniel-claude-obsidian/PRIVACY.md:3-7`: ядро в сеть не ходит, но агент, веб-инструмент или внешний адаптер могут отправить контент провайдеру; `:30-42` перечисляет, что считается выходом, и отдельно — что удалённый Ollama отклоняется без явного согласия (`:39`).
-**Взять.** В `workspace/LOCAL-ONLY.template:5-9` перечислены категории запрета, но не сказано, что «локальная модель» — только на этом же хосте. Добавить строку «модель на другом хосте = внешний запрос» и к `workspace/LOCAL-ONLY.template`, и к `AGENTS.md:183`.
+**Взять.** В `workspace/n0001_ai_tech/n0001_workspace/artifacts/LOCAL-ONLY.template:5-9` перечислены категории запрета, но не сказано, что «локальная модель» — только на этом же хосте. Добавить строку «модель на другом хосте = внешний запрос» и к `workspace/n0001_ai_tech/n0001_workspace/artifacts/LOCAL-ONLY.template`, и к `AGENTS.md:183`.
 
 ---
 
@@ -157,12 +157,12 @@
 
 **6.1. Ярлык «локально» проверяется списком вызовов.**
 `internal/research/raold-second-brain/README.md:15` и `:19` обещают полную локальность и «ни байта в облако»; `:35-40` в ключевых функциях — Google Drive с OAuth. В коде реальные исходящие HTTPS-вызовы к `accounts.google.com` и `www.googleapis.com`: `internal/research/raold-second-brain/app/services/google_drive_enhanced.py:95,112,134,161`. Эмбеддинги при этом действительно локальные — обёртки OpenAI заменены локальным клиентом (`internal/research/raold-second-brain/app/utils/local_embedding_client.py:238-247`), хотя CSP всё ещё разрешает `api.openai.com` (`internal/research/raold-second-brain/app/core/security_audit.py:306`).
-**Взять.** Форму проверки: «локально» подтверждается списком доменов в коде, а не словом в README. Для нас — `AGENTS.md:183` и `workspace/LOCAL-ONLY.template:5-9`: требовать перечень доменов, а не только категории запрета.
+**Взять.** Форму проверки: «локально» подтверждается списком доменов в коде, а не словом в README. Для нас — `AGENTS.md:183` и `workspace/n0001_ai_tech/n0001_workspace/artifacts/LOCAL-ONLY.template:5-9`: требовать перечень доменов, а не только категории запрета.
 **Отклонить.** Ярлык и «Complete Privacy» (`internal/research/raold-second-brain/README.md:48-53`) как утверждение: рядом с OAuth он не выдерживает проверки.
 
 **6.2. Слияние дублей памяти: сухой прогон по умолчанию и сохранение источников.**
 `internal/research/raold-second-brain/app/services/memory_service_postgres.py:390-423`: для слияния нужно не меньше двух записей, тип `merge`, в метаданные пишутся `source_ids`; `:446-466`: автоконсолидация по умолчанию `dry_run=True` и только по явному вызову сливает пары с похожестью от 0.95.
-**Взять.** Процедуру в `workspace/memory/README.md:5-9`: сейчас там сказано «ничего не удаляется без разрешения», но нет правила слияния. Добавить: сначала список пар, в слитой заметке — список исходных файлов, по умолчанию без записи.
+**Взять.** Процедуру в `workspace/n0001_ai_tech/n0001_workspace/artifacts/memory/README.md:5-9`: сейчас там сказано «ничего не удаляется без разрешения», но нет правила слияния. Добавить: сначала список пар, в слитой заметке — список исходных файлов, по умолчанию без записи.
 
 **6.3. Граф знаний и гибридный поиск — продукт, а не метод.**
 `internal/research/raold-second-brain/README.md:29-46` перечисляет мультимодальный поиск, граф связей, консолидацию и дедупликацию как фичи; схемы, БД и API занимают весь `app/`.

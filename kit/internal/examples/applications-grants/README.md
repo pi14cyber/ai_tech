@@ -1,4 +1,4 @@
-# Пример: заявки на гранты (`workspace/applications/`)
+# Пример: заявки на гранты (`workspace/n0001_ai_tech/n0001_workspace/artifacts/applications/`)
 
 Это **пример** автоматизации рутины «заявки на гранты», а не часть канона. Он показывает,
 как обобщённая проверка `check_application_packs.py` работает без домена 77K: нет папки —
@@ -7,7 +7,7 @@
 ## Как выглядит
 
 ```
-workspace/applications/
+workspace/n0001_ai_tech/n0001_workspace/artifacts/applications/
   APPLICATIONS.md            # реестр: папка → адресат → статус
   <фонд-или-конкурс>/        # папка заявки
 ```
@@ -38,7 +38,7 @@ workspace/applications/
 ## Команда
 
 ```bash
-python kit/scripts/check_application_packs.py
+python kit/checks/tests/check_application_packs.py
 ```
 
-Нет `workspace/applications/` — код 0 и сообщение «проверять нечего». Есть — строгая проверка.
+Нет `workspace/n0001_ai_tech/n0001_workspace/artifacts/applications/` — код 0 и сообщение «проверять нечего». Есть — строгая проверка.

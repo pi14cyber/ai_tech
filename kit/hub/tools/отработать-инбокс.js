@@ -9,7 +9,7 @@
  *
  *   node kit/hub/tools/отработать-инбокс.js [--корень=<путь>] [--id=<id>] [--сухо]
  *
- * Без --сухо запускает/подключает Chrome с профилем workspace/.hub-profile.
+ * Без --сухо запускает/подключает Chrome с профилем workspace/n0001_ai_tech/n0001_workspace/artifacts/.hub-profile.
  * Chrome — постоянный отладочный контур: инструмент его не закрывает никогда,
  * даже если сам запустил и завершает процесс. Один запуск обрабатывает один
  * ожидающий запрос. Файл запроса не меняется.
@@ -23,8 +23,8 @@ const net = require('node:net');
 const http = require('node:http');
 const os = require('node:os');
 const { spawn, spawnSync, execFileSync } = require('node:child_process');
-const логика = require('../src/inbox-research');
-const уведомления = require('../src/inbox-notify');
+const логика = require('../../inbox/src/research/inbox-research');
+const уведомления = require('../../inbox/src/research/inbox-notify');
 
 const КОРЕНЬ_ХАБА = path.resolve(__dirname, '..', '..', '..');
 const ХРОМ = process.env.CHROME_PATH || [
@@ -46,10 +46,10 @@ const СПРАВКА = `Отработка инбокса через Google Ре
   --id=<req_...>        конкретный запрос; без него берётся первый ожидающий
   --сухо                только показать очередь, Chrome не запускать
   --порт=<порт>         подключаться к уже открытому Chrome (по умолчанию ${КОНФИГ.cdpPort || 9222})
-    --профиль=<путь>      профиль Chrome (по умолчанию workspace/.hub-profile)
+    --профиль=<путь>      профиль Chrome (по умолчанию workspace/n0001_ai_tech/n0001_workspace/artifacts/.hub-profile)
     --вид=<режим>         авто (по умолчанию), инбокс или сплит: показывать инбокс отдельно
                         или в сдвоенном окне с вкладкой агента слева
-    --папка=<путь>        куда класть сырьё (по умолчанию workspace/research/<id>)
+    --папка=<путь>        куда класть сырьё (по умолчанию workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>)
   --макс-попыток=<N>    попыток на проход в одной сессии (по умолчанию ${ПРЕДЕЛЫ.maxPerSession})
   --макс-сессий=<N>     сессий с новой сессией после исчерпания попыток (по умолчанию ${ПРЕДЕЛЫ.maxSessions})
   --таймаут=<сек>       явный общий лимит ожидания; по умолчанию Hydrogen 75 с, Carbon 210 с
@@ -76,7 +76,7 @@ function аргументы(список) {
     id: null,
     сухо: false,
     порт: Number(КОНФИГ.cdpPort || 9222),
-    профиль: path.join(КОРЕНЬ_ХАБА, КОНФИГ.profile || 'workspace/.hub-profile'),
+    профиль: path.join(КОРЕНЬ_ХАБА, КОНФИГ.profile || 'workspace/n0001_ai_tech/n0001_workspace/artifacts/.hub-profile'),
     папка: null,
     максПопыток: ПРЕДЕЛЫ.maxPerSession,
     максСессий: ПРЕДЕЛЫ.maxSessions,
@@ -1101,7 +1101,7 @@ function записатьАтомарно(файл, текст) {
   // открывать один Chrome-профиль, перезаписывать ответ и состояние.
   // Блокировку снимает только процесс-владелец (или она считается
   // устаревшей, если PID из неё уже не жив).
-  const файлБлокировки = path.join(арг.корень, 'workspace', '.hub-collection.lock');
+  const файлБлокировки = path.join(арг.корень, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', '.hub-collection.lock');
   let блокНаш = false;
   function взятьБлок() {
     fs.mkdirSync(path.dirname(файлБлокировки), { recursive: true });
@@ -1149,7 +1149,7 @@ function записатьАтомарно(файл, текст) {
   if (!запрос) { console.log('инбокс пуст: ожидающих запросов нет'); process.exitCode = 3; return; }
   if (!fs.existsSync(запрос.ответ)) { console.error(`нет заготовки ответа: ${запрос.ответ}`); process.exitCode = 2; return; }
 
-  const папка = арг.папка || path.join(КОРЕНЬ_ХАБА, 'workspace', 'research', запрос.id);
+  const папка = арг.папка || path.join(КОРЕНЬ_ХАБА, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'research', запрос.id);
   fs.mkdirSync(папка, { recursive: true });
   const журналФайл = path.join(папка, 'журнал.log');
   const журнал = (строка) => {

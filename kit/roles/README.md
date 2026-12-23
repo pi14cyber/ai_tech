@@ -41,7 +41,7 @@
 | Методолог | `methodologist/ROLE.md` | по указанию владельца или фоновому сигналу; `kit/METHODOLOGIST.md` |
 | Внешний валидатор | `external-validator/ROLE.md` | `m4-external-check` → основной инбокс → `hub` |
 
-Проверка: `python kit/scripts/verify_roles.py`; входит в `verify.py`.
+Проверка: `python kit/checks/tests/verify_roles.py`; входит в `verify.py`.
 Поведенческая компетентность этой проверкой не доказывается — нужны
 сценарные пробы и судья.
 
@@ -56,12 +56,12 @@
 источник машиночитаемых полномочий, а `ROLE.md` — объяснение для человека.
 
 Факт назначения роли на задачу и доказательство независимости хранятся
-отдельными JSON-записями в `workspace/role-assignments/` (личная зона, вне
+отдельными JSON-записями в `workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments/` (личная зона, вне
 git). Проверка:
 
 ```text
-python kit/scripts/role_assignments.py check workspace/role-assignments
-python kit/scripts/role_assignments.py --self-test
+python kit/checks/tests/role_assignments.py check workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments
+python kit/checks/tests/role_assignments.py --self-test
 ```
 
 Для оценщика запись требует, среди прочего: `assignmentId`, `taskId`,

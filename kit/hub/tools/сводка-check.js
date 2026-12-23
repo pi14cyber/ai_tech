@@ -20,7 +20,7 @@ const opt = (name, def) => {
 };
 
 const ROOT = path.resolve(opt('--корень', path.join(__dirname, '..', '..', '..')));
-const DIGEST = path.join(ROOT, 'workspace', 'hub', 'state', 'digest_latest.json');
+const DIGEST = path.join(ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'digest_latest.json');
 const HOURS = Number(opt('--часы', 4));
 const СБОРКА = path.join(__dirname, 'сводка.js');
 

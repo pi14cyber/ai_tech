@@ -19,9 +19,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const первоисточники = require('../src/первоисточники');
-const сеть = require('../src/сеть');
-const планировщик = require('../src/планировщик');
+const первоисточники = require('../src/archive/первоисточники');
+const сеть = require('../src/collectors/сеть');
+const планировщик = require('../src/collectors/планировщик');
 const пути = require('../config/paths');
 
 const КОРЕНЬ_КОДА = path.resolve(__dirname, '..', '..', '..');
@@ -43,7 +43,7 @@ const СПРАВКА = `Сохранение первоисточника по U
   --отчёт=<файл>             JSON-отчёт пакетной обработки
   --архив=<папка>            архив хаба (по умолчанию <корень>/хранилище/первоисточники
                              или HUB_ARCHIVE)
-  --корень=<папка>           корень данных (по умолчанию HUB_DATA = workspace/hub)
+  --корень=<папка>           корень данных (по умолчанию HUB_DATA = workspace/n0001_ai_tech/n0001_workspace/artifacts/hub)
   --макс-байт=<N>            лимит PDF при --вид=документ (по умолчанию 104857600)
   --таймаут-печати=<мс>      предел печати страницы (по умолчанию 180000)
   --окно                     печатать страницу в видимом Chrome (сайты за Cloudflare)

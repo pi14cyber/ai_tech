@@ -88,7 +88,15 @@ def check(root: Path, contract: dict) -> list[str]:
             if val != expected:
                 add(f, "R-02", "node.yaml", "%s=%r" % (field, val), "%s: %r" % (field, expected))
     # R-03/R-04 паспорта фактически созданных дочерних узлов (L1/L2)
-    find_node_manifests(root, contract, f)
+    ws_root = root / "workspace"
+    if not ws_root.is_dir():
+        add(f, "R-40", "workspace", "нет зоны workspace", "каталог")
+    else:
+        for child in sorted(ws_root.iterdir()):
+            if child.is_dir() and (child / "node.yaml").is_file():
+                check_node_dir(child, "direction", contract, f)
+            else:
+                add(f, "R-40", "workspace/" + child.name, "это не L1-узел", "каталог с node.yaml и пятью зонами")
 
     # R-10..R-12 kit
     k = contract["kit"]
@@ -130,12 +138,24 @@ def check(root: Path, contract: dict) -> list[str]:
     for name in k["inbox"]["required_dirs"]:
         if not (kit / "inbox" / name).is_dir():
             add(f, "R-11", "kit/inbox/" + name, "нет подпапки inbox", "каталог")
+    for name in k["inbox"].get("src_subdirs", []):
+        if not (kit / "inbox" / "src" / name).is_dir():
+            add(f, "R-11", "kit/inbox/src/" + name, "нет подпапки inbox/src", "каталог")
+    for name in k.get("operator", {}).get("required_dirs", []):
+        if not (kit / "operator" / name).is_dir():
+            add(f, "R-11", "kit/operator/" + name, "нет подпапки operator", "каталог")
+    for name in k.get("operator", {}).get("lib_subdirs", []):
+        if not (kit / "operator" / "lib" / name).is_dir():
+            add(f, "R-11", "kit/operator/lib/" + name, "нет подпапки operator/lib", "каталог")
     for name in k.get("checks", {}).get("required_dirs", []):
         if not (kit / "checks" / name).is_dir():
             add(f, "R-11", "kit/checks/" + name, "нет подпапки проверок", "каталог")
     for name in k.get("scripts", {}).get("required_dirs", []):
         if not (kit / "scripts" / name).is_dir():
             add(f, "R-11", "kit/scripts/" + name, "нет подпапки скриптов", "каталог")
+    entry = kit / "checks" / "verify.py"
+    if not entry.is_file():
+        add(f, "R-11", "kit/checks/verify.py", "нет единого входа проверок", "обязательный файл")
     if not k.get("scripts", {}).get("flat_scripts_allowed", False):
         for p in (kit / "scripts").glob("*"):
             if p.is_file() and p.suffix in CODE_EXT:
@@ -246,19 +266,12 @@ def check(root: Path, contract: dict) -> list[str]:
             continue
         if rel.startswith("kit/internal/") or rel.startswith("runs/") or "/.state/" in rel or rel.startswith("hub/.state/"):
             continue
-        if re.match(r"^n[0-9]{4}_workspace/", rel) is None:
+        parts = rel.split("/")
+        l1_root_git = (len(parts) == 3 and parts[0] == "workspace" and parts[2] == ".git"
+                       and (root / "workspace" / parts[1] / "node.yaml").is_file())
+        if not l1_root_git:
             add(f, "R-43", rel, "вложенный .git", "разрешён только у L1-узла или корня")
 
-    # R-50 workspace-узлы, если уже созданы (legacy-данные допускаются флагом контракта)
-    ws = root / "workspace"
-    if ws.is_dir() and contract["workspace"].get("validate_nodes_when_present", True):
-        for child in sorted(ws.iterdir()):
-            if child.is_dir() and ID_RE.match(child.name.split("_")[0] if "_" in child.name else ""):
-                check_node_dir(child, "direction", contract, f)
-            elif child.is_dir() and child.name.startswith("n") and "_" in child.name:
-                # имя nNNNN_* обязано соответствовать id из паспорта
-                if not ID_RE.match(child.name.split("_")[0]):
-                    add(f, "R-40", "workspace/" + child.name, "неверный ID узла", "nNNNN_<имя>")
     return f
 
 
@@ -324,6 +337,21 @@ def check_node_dir(node_dir: Path, expected_kind: str, contract: dict, f: list[s
         if not z.is_dir():
             add(f, "R-03", (rel + "/" + z.name).replace("\\", "/"), "нет зоны", "пять зон узла")
 
+    ws_zone = node_dir / (nid + "_workspace") if nid else node_dir / "workspace"
+    if ws_zone.is_dir():
+        child_nodes = [x for x in sorted(ws_zone.iterdir()) if x.is_dir() and (x / "node.yaml").is_file()]
+        if child_nodes:
+            for child in child_nodes:
+                check_node_dir(child, "project", contract, f)
+        else:
+            leaves = set(contract["workspace"].get("leaf_dirs", ["drafts", "artifacts", "final"]))
+            for leaf_dir in sorted(ws_zone.iterdir()):
+                if leaf_dir.name not in leaves:
+                    add(f, "R-41", (rel + "/" + ws_zone.name + "/" + leaf_dir.name).replace("\\", "/"), "лишний элемент leaf-workspace", "только %s" % sorted(leaves))
+            for leaf in sorted(leaves):
+                if not (ws_zone / leaf).is_dir():
+                    add(f, "R-42", (rel + "/" + ws_zone.name + "/" + leaf).replace("\\", "/"), "нет обязательной leaf-папки", "каталог")
+
 
 def selftest() -> int:
     """Негативные мутации минимального валидного дерева + проверка кода 0/1/2."""
@@ -355,9 +383,16 @@ def selftest() -> int:
             p.mkdir(parents=True, exist_ok=True)
         for d in contract["kit"]["inbox"]["required_dirs"]:
             (base / "kit" / "inbox" / d).mkdir(parents=True, exist_ok=True)
+        for d in contract["kit"]["inbox"].get("src_subdirs", []):
+            (base / "kit" / "inbox" / "src" / d).mkdir(parents=True, exist_ok=True)
+        for d in contract["kit"].get("operator", {}).get("required_dirs", []):
+            (base / "kit" / "operator" / d).mkdir(parents=True, exist_ok=True)
+        for d in contract["kit"].get("operator", {}).get("lib_subdirs", []):
+            (base / "kit" / "operator" / "lib" / d).mkdir(parents=True, exist_ok=True)
         for section in ("checks", "scripts"):
             for d in contract["kit"].get(section, {}).get("required_dirs", []):
                 (base / "kit" / section / d).mkdir(parents=True, exist_ok=True)
+        (base / "kit" / "checks" / "verify.py").write_text("# verify\n", encoding="utf-8")
         for n in contract["kit"]["required_files"]:
             (base / "kit" / n).write_text("", encoding="utf-8")
         for n in ("README.md",):
@@ -376,7 +411,7 @@ def selftest() -> int:
         (base / "confidential").mkdir(); (base / "confidential/README.md").write_text("", encoding="utf-8"); (base / "confidential/REGISTRY.jsonl").write_text("", encoding="utf-8")
         (base / "workspace").mkdir()
         tests = [("T-01", lambda b: (b / "outside.txt").write_text("x", encoding="utf-8"), "R-01"),
-                 ("T-02", lambda b: (b / "workspace/n0001_direction").mkdir(), "R-03"),
+                 ("T-02", lambda b: (b / "workspace/n0001_direction").mkdir(), "R-40"),
                  ("T-06", lambda b: (b / "kit" / "unknown").mkdir(), "R-10"),
                  ("T-10", lambda b: (b / "hub/links/confidential.jsonl").write_text('{"ref":"conf-ref://bad","node_id":"root","title":"secret"}\n', encoding="utf-8"), "R-22"),
                  ("T-11", lambda b: (b / "inbox" / "incoming").mkdir(), "R-30"),

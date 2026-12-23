@@ -148,7 +148,7 @@ Docling блокирует исходящий HTTP, если не задан `--
 **3.6. Структурный выход нужен там, где нужен адрес факта.**
 В Markdown картинки идут ссылками, таблицы — разметкой, формулы — в `$$`, код — в тройных кавычках — `internal/research/datalab-to-marker/README.md:283-301`. В JSON блоки лежат деревом с координатами полигона и полем `section_hierarchy`, где `1` — это `h1` — `internal/research/datalab-to-marker/README.md:303-322`; отдельный формат `chunks` отдаёт плоский список верхнеуровневых блоков с готовым HTML — `internal/research/datalab-to-marker/README.md:353-355`.
 
-**Взять.** Дописать в Часть B навыка `08-documents` (`skills/08-documents/SKILL.md:31-37`): два выхода на два случая — Markdown, когда документ читают глазами, и структурный JSON, когда надо вынуть факт с адресом. Это же ложится в «Куда писать» (`skills/08-documents/SKILL.md:58-64`), где уже разделены `workspace/artifacts/` и `workspace/data/`.
+**Взять.** Дописать в Часть B навыка `08-documents` (`skills/08-documents/SKILL.md:31-37`): два выхода на два случая — Markdown, когда документ читают глазами, и структурный JSON, когда надо вынуть факт с адресом. Это же ложится в «Куда писать» (`skills/08-documents/SKILL.md:58-64`), где уже разделены `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifacts/` и `workspace/n0001_ai_tech/n0001_workspace/artifacts/data/`.
 
 **3.7. Лицензия весов и парк воркеров.**
 Код — Apache 2.0, веса — OpenRAIL-M: бесплатно для исследований, личного использования и компаний до 5 млн выручки, дальше платно — `internal/research/datalab-to-marker/README.md:63-65`. Пакетная обработка идёт многопроцессным пулом с общим инференс-сервером и шардированием по машинам — `internal/research/datalab-to-marker/README.md:153-170`.
@@ -210,7 +210,7 @@ Docling блокирует исходящий HTTP, если не задан `--
 **5.2. Запись рядом с исходником.**
 По умолчанию результат кладётся в ту же папку, что и входной файл — `internal/research/gavinHuang-pdf2md-mcp/pdf2md_mcp/server.py:45-56`; для URL — в текущую рабочую папку — `internal/research/gavinHuang-pdf2md-mcp/pdf2md_mcp/server.py:141-142`.
 
-**Отклонить.** `AGENTS.md`, раздел 12 и навык `04-mvp-artifact` (`skills/04-mvp-artifact/SKILL.md:56-59`) плюс «Куда писать» в навыке документов (`skills/08-documents/SKILL.md:58-64`): пишем только в `workspace/`. Инструмент, который сыпет файлы в папку человека, нарушает нашу границу и засоряет рабочий каталог.
+**Отклонить.** `AGENTS.md`, раздел 12 и навык `04-mvp-artifact` (`skills/04-mvp-artifact/SKILL.md:56-59`) плюс «Куда писать» в навыке документов (`skills/08-documents/SKILL.md:58-64`): пишем только в `workspace/n0001_ai_tech/n0001_workspace/artifacts/`. Инструмент, который сыпет файлы в папку человека, нарушает нашу границу и засоряет рабочий каталог.
 
 **5.3. Ошибка, записанная как результат.**
 При сбое извлечения сервер формирует «успешный» markdown с текстом ошибки, заголовком страницы и подписью «Extraction failed, using fallback» — `internal/research/gavinHuang-pdf2md-mcp/pdf2md_mcp/server.py:108-112`. Наружу при этом уходит обычный ответ без поля ошибки — `internal/research/gavinHuang-pdf2md-mcp/pdf2md_mcp/server.py:183-189`.

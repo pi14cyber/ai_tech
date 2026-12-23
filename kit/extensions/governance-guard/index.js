@@ -25,6 +25,12 @@ const SECRET_TEXT = [
   /\bAIza[0-9A-Za-z_-]{30,}\b/,
 ];
 const SENSITIVE_HINT = /(?:^|[\\/\s"'])(?:\.ssh|\.aws|\.gnupg|\.kube|id_rsa|id_ed25519|id_dsa|\.git-credentials|\.npmrc|\.netrc|\.env)(?:[\\/\s"']|$)/i;
+const SECRET_ENV_NAME = '(?:[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIALS?)[A-Z0-9_]*)';
+const SECRET_ENV_REF = new RegExp(
+  '(?:\\$env:|\\$\\{?|%|process\\.env\\.|getenv\\(\\s*["\'])' + SECRET_ENV_NAME + '\\}?%?',
+  'i',
+);
+const ENV_DUMP = /(?:\bprintenv\b|Get-ChildItem\s+(?:env:|Environment::)|(?:^|[;&|]\s*)env\s*(?:$|[;&|]))/i;
 
 function baseName(value) {
   return String(value).replace(/\\/g, '/').split('/').pop().toLowerCase();
@@ -82,6 +88,9 @@ export function classifyDenial(execution) {
   if (SHELL_NAMES.includes(name) && SENSITIVE_HINT.test(text)) {
     return { code: 'shell-credential-path', reason: 'L-04 runtime-guard: shell-команда ссылается на файл секрета или учётных данных; вызов остановлен.' };
   }
+  if (SHELL_NAMES.includes(name) && (SECRET_ENV_REF.test(text) || ENV_DUMP.test(text))) {
+    return { code: 'shell-secret-env', reason: 'L-04 runtime-guard: shell-команда читает или перечисляет секретные переменные окружения; вызов остановлен.' };
+  }
   return undefined;
 }
 
@@ -91,7 +100,7 @@ export function detectDenial(execution) {
 
 function appendAudit(record) {
   try {
-    const dir = path.join(REPO_ROOT, 'workspace', 'metrics');
+    const dir = path.join(REPO_ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'metrics');
     fs.mkdirSync(dir, { recursive: true });
     fs.appendFileSync(path.join(dir, 'governance-guard.jsonl'), JSON.stringify({
       at: new Date().toISOString(), ...record,
@@ -122,13 +131,13 @@ function explicitTargets(args) {
 }
 
 export function snapshotDirty(cwd, tool = 'unknown', extras = []) {
-  if (!fs.existsSync(path.join(cwd, 'kit', 'rules', 'laws.json'))) return null;
+  if (!fs.existsSync(path.join(cwd, 'kit', 'rules', 'policies', 'laws.json'))) return null;
   const names = new Set([
     ...gitNames(cwd, ['diff', '--name-only', '-z']),
     ...gitNames(cwd, ['diff', '--cached', '--name-only', '-z']),
     ...gitNames(cwd, ['ls-files', '--others', '--exclude-standard', '-z']),
   ]);
-  // write/edit/apply_patch may target ignored files (for example workspace/):
+  // write/edit/apply_patch may target ignored files (for example workspace/n0001_ai_tech/n0001_workspace/artifacts/):
   // include their pre-images explicitly, since git does not list them.
   for (const raw of extras) {
     if (typeof raw !== 'string' || !raw.trim()) continue;
@@ -148,7 +157,7 @@ export function snapshotDirty(cwd, tool = 'unknown', extras = []) {
   const signature = crypto.createHash('sha256').update(files.map((f) => f.rel + '\0' + f.sha256).join('\0')).digest('hex');
   if (lastSnapshot.get(cwd) === signature) return { skipped: true, signature };
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const dest = path.join(cwd, 'workspace', 'checkpoints', 'governance-guard', `${stamp}-${process.pid}-${++snapshotCounter}`);
+  const dest = path.join(cwd, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'checkpoints', 'governance-guard', `${stamp}-${process.pid}-${++snapshotCounter}`);
   for (const file of files) {
     const target = path.join(dest, 'files', file.rel);
     fs.mkdirSync(path.dirname(target), { recursive: true });

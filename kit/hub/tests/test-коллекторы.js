@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const веб = require('../src/коллекторы/веб');
+const веб = require('../src/collectors/веб');
 
 const читать = (имя) => fs.readFileSync(path.join(__dirname, 'fixtures', имя), 'utf8');
 const файлы = {

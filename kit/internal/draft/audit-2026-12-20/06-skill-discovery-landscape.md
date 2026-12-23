@@ -8,11 +8,11 @@
 
 Основной анализ лежит **у нас, в ai_tech**, а не в 77K:
 
-- `kit/scripts/capability.py` — обнаруживает нехватку умения (три вердикта,
+- `kit/checks/tests/capability.py` — обнаруживает нехватку умения (три вердикта,
   синонимы, «возможно» требует чтения);
-- `kit/scripts/eval_capability.py` — парные кейсы и метрики precision/recall/F1,
+- `kit/checks/tests/eval_capability.py` — парные кейсы и метрики precision/recall/F1,
   ложные отказы и ложные попытки;
-- `kit/scripts/skills_search.py` — локальный и внешний поиск по allowlist;
+- `kit/checks/tests/skills_search.py` — локальный и внешний поиск по allowlist;
 - `kit/knowledge/02_external/capability_gap_practices_2026.md` — обзор практик
   определения нехватки навыка (progressive disclosure, semantic router,
   abstention, метрики, детекторы застоя);
@@ -55,8 +55,8 @@ DSH-навыков.
   сейчас 1362 записи) и локальных клонов с `SKILL.md`/README;
 - `--online`: skills.sh API + DSH plugin catalog (jsDelivr);
 - `--github`: GitHub repository search;
-- `--all`: всё перечисленное; журнал — `workspace/skills/searches.md`;
-- кэш — `workspace/.cache/skills-search.json`, TTL 24 часа;
+- `--all`: всё перечисленное; журнал — `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/searches.md`;
+- кэш — `workspace/n0001_ai_tech/n0001_workspace/artifacts/.cache/skills-search.json`, TTL 24 часа;
 - найденное — только `[внешнее]`, не установка и не доверие.
 
 Ограничения: GitHub API без токена ограничен по частоте; каталог плагинов
@@ -89,7 +89,7 @@ DSH-навыков.
    что предлагаем изменить. Выход — пакет предложений владельцу, а не
    самовольная перестройка.
 2. **Свести источники в один реестр кандидатов.** Сейчас есть журнал поиска
-   (`workspace/skills/searches.md`) и `repo_registry.md`, но нет единой
+   (`workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/searches.md`) и `repo_registry.md`, но нет единой
    машиночитаемой карточки кандидата с URL, лицензией, коммитом, sha256,
    датой, вердиктом. Это следующий шаг после `SKILLS.md`.
 3. **Добавить `dsh-skill-lint` как внешний фильтр T2→T1.** Сначала прочитать
@@ -107,7 +107,7 @@ DSH-навыков.
 
 ## Источники разбора
 
-- `kit/scripts/skills_search.py`, `capability.py`, `eval_capability.py`.
+- `kit/checks/tests/skills_search.py`, `capability.py`, `eval_capability.py`.
 - `kit/knowledge/skill_catalogs.yaml`;
   `kit/knowledge/02_external/capability_gap_practices_2026.md`.
 - `kit/internal/draft/research-notes/dsh-ecosystem-repos-2026.md`,

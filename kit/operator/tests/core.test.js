@@ -95,7 +95,7 @@ test('brief@1: owner request is verbatim, hash is canonical and approval is dete
   const built = buildBrief({
     taskId: 'vo-test-1',
     ownerRequest: 'Проверь репозиторий и запиши итог',
-    options: normalizeOptions({ mode: 'read_only', resultDir: 'workspace/reports' }),
+    options: normalizeOptions({ mode: 'read_only', resultDir: 'workspace/n0001_ai_tech/n0001_workspace/artifacts/reports' }),
     executor: { sessionId: 's1', provider: 'opencode-go', model: 'deepseek-v4.1-flash', reasoningEffort: 'high' },
     workspace: 'C:/work/proj',
     now: 1000,
@@ -107,7 +107,7 @@ test('brief@1: owner request is verbatim, hash is canonical and approval is dete
   assert.match(hash, /^[0-9a-f]{64}$/);
   assert.equal(brief.selection.mode, 'read_only');
   assert.equal(brief.selection.executor_model, 'deepseek-v4.1-flash');
-  assert.equal(brief.deliverable.result_json_path, 'workspace/reports/vo-test-1.result.json');
+  assert.equal(brief.deliverable.result_json_path, 'workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/vo-test-1.result.json');
   assert.equal(brief.acceptance.length, 3);
   assert.deepEqual(brief.acceptance.map((x) => x.id), ['A1', 'A2', 'A3']);
   assert.match(briefText, /Проверь репозиторий и запиши итог/);
@@ -159,7 +159,7 @@ test('dispatch envelope carries inline brief sections and result contract', () =
 });
 
 test('normalizeRelPath rejects absolute, drive and traversal paths', () => {
-  assert.equal(normalizeRelPath('workspace\\reports/'), 'workspace/reports');
+  assert.equal(normalizeRelPath('workspace\\reports/'), 'workspace/n0001_ai_tech/n0001_workspace/artifacts/reports');
   assert.throws(() => normalizeRelPath('/etc/passwd'));
   assert.throws(() => normalizeRelPath('C:/Windows/system32'));
   assert.throws(() => normalizeRelPath('../outside'));
@@ -247,7 +247,7 @@ test('detailed speech classification keeps critical kinds always spoken', () => 
 test('validateResult@1 verifies structure, brief hash and evidence; downgrades bad evidence', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-vo-test-'));
   try {
-    mkdirSync(join(dir, 'workspace'), { recursive: true });
+    mkdirSync(join(dir, 'workspace','n0001_ai_tech','n0001_workspace','artifacts'), { recursive: true });
     writeFileSync(join(dir, 'README.md'), 'hello\nline two\nline three\n', 'utf8');
     const built = buildBrief({
       taskId: 'vo-val',

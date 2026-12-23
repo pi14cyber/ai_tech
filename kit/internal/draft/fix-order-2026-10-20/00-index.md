@@ -5,14 +5,14 @@
 ## Состояние репозитория на момент составления
 
 - Ветка `main`, коммит `6d1d9dc`, тег `v1.2-audit-7`.
-- `python scripts/verify.py` → код 0, 14 проверок. Но это «0 при пустом `workspace/`»: «файлов проверено: 0».
-- Канон чисел и статусов: `rules/canon.json` (версия 0.9).
+- `python scripts/verify.py` → код 0, 14 проверок. Но это «0 при пустом `workspace/n0001_ai_tech/n0001_workspace/artifacts/`»: «файлов проверено: 0».
+- Канон чисел и статусов: `rules/canon/canon.json` (версия 0.9).
 - Аудит: семь кругов, отчёты в `internal/draft/audit-2026-10-20*/`. Итог круга 7: **0 из 21 барьера держится**, 10 машинных крючков, 15 обходов из 38 проб в зоне судьи.
 - В `internal/draft/audit-2026-10-20-round7/` шесть отчётов; свода `00-summary.md` нет.
 
 ## Правила исполнителя
 
-1. Правки только в публичном слое: `scripts/`, `rules/canon.json`, `skills/`, `templates/`, `AGENTS.md`, `START.md`, `METHODOLOGY.md`, `GLOSSARY.md`, `README.md`, `CHANGELOG.md`.
+1. Правки только в публичном слое: `scripts/`, `rules/canon/canon.json`, `skills/`, `templates/`, `AGENTS.md`, `START.md`, `METHODOLOGY.md`, `GLOSSARY.md`, `README.md`, `CHANGELOG.md`.
 2. `internal/` — материалы проекта, читать можно, править только по прямому указанию в заказе.
 3. После каждой пачки: `python scripts/verify.py` должен вернуть код 0.
 4. После правок публичного слоя пересобрать песочницу `runs/self-01` (копия файлов и папок; правило в `AGENTS.md` §13, проверка `scripts/verify_sandbox.py`) — иначе приёмка красная.
@@ -32,6 +32,6 @@
 
 ## Чего делать нельзя
 
-- Не отправлять наружу данные `workspace/` и `internal/research/`.
+- Не отправлять наружу данные `workspace/n0001_ai_tech/n0001_workspace/artifacts/` и `internal/research/`.
 - Не менять правила канона «под результат»: если правило мешает — сначала отдельным заказом, с обоснованием.
 - Не считать код 0 доказательством: в заказах указано, что именно он не проверяет.

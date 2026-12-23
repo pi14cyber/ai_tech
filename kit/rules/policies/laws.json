@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "source": "kit/rules/policies/agent-laws.md",
+  "rule": "Называть законом можно только правило с реальным исполнительным механизмом. Строгая норма без runtime/gate не считается внедрённой: она получает status declared или partial и поле gap.",
+  "statuses": {
+    "enforced": "есть runtime или автоматический gate, блокирующий нарушение",
+    "partial": "есть проверка или человеческие ворота на части пути, но нет полного принуждения",
+    "declared": "только текст; исполнительного механизма нет"
+  },
+  "laws": [
+    {
+      "id": "L-01",
+      "title": "Человек решает, агент предлагает",
+      "scope": "all",
+      "status": "partial",
+      "enforcement": [
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/check_workspace.py",
+          "what": "проверяет наличие подписи и решений в артефактах; не защищает от подделки текста"
+        }
+      ],
+      "gap": "Нет технической аутентификации подписи владельца; гейт проверяет только файл."
+    },
+    {
+      "id": "L-02",
+      "title": "Сначала факты, потом слова",
+      "scope": "all",
+      "status": "partial",
+      "enforcement": [
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/verify_facts.py",
+          "what": "проверяет существование источника у факта"
+        },
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/verify_impact.py",
+          "what": "сверяет импакт и claim-review"
+        },
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/review_claims.py",
+          "what": "требует цитаты и решения по утверждениям"
+        }
+      ],
+      "gap": "Формальные проверки не доказывают истинность и полноту; сеть и внешние данные не изолированы этим гейтом."
+    },
+    {
+      "id": "L-03",
+      "title": "Сохранность важнее скорости",
+      "scope": "all",
+      "status": "partial",
+      "enforcement": [
+        {
+          "kind": "runtime",
+          "mechanism": "kit/extensions/governance-guard/index.js",
+          "what": "tools/pre-execute перед мутирующим вызовом копирует git-видимые изменённые и неотслеживаемые файлы в workspace/n0001_ai_tech/n0001_workspace/artifacts/checkpoints/governance-guard с SHA-256 и при ошибке снимка запрещает вызов"
+        }
+      ],
+      "gap": "Автоснимок покрывает мутирующие вызовы DSH в этом репозитории, git-видимые файлы и явные цели write/edit/apply_patch (включая ignored workspace). Shell-команды снимают только git-видимые файлы; внешние процессы и произвольные ignored-файлы не покрыты, явное решение владельца о необратимых действиях не заменяется."
+    },
+    {
+      "id": "L-04",
+      "title": "Приватность и секреты неприкосновенны",
+      "scope": "all",
+      "status": "partial",
+      "enforcement": [
+        {
+          "kind": "runtime",
+          "mechanism": "kit/extensions/governance-guard/index.js",
+          "what": "ctx.tools.guard блокирует до выполнения доступ инструментов к файлам учётных данных, секретные токены в аргументах и файлах, shell-ссылки на такие файлы и чтение/перечисление секретных env-переменных"
+        },
+        {
+          "kind": "gate",
+          "mechanism": "kit/extensions/git-hooks/pre-commit",
+          "what": "L-12 не пропускает в коммит типовые секреты и файлы секретов"
+        }
+      ],
+      "gap": "Защищены вызовы инструментов и коммит: guard проверяет пути и небольшие файлы-цели на сигнатуры ключей/токенов. Он не классифицирует семантику личных данных, не отслеживает поток данных между вызовами и не закрывает все каналы утечки."
+    },
+    {
+      "id": "L-05",
+      "title": "Сеть и браузер — только по воротам",
+      "scope": "all",
+      "status": "partial",
+      "enforcement": [
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/verify_inbox.py",
+          "what": "проверяет пары запрос-ответ и канал инбокса"
+        },
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/verify_research.py",
+          "what": "проверяет полноту внешнего исследования"
+        }
+      ],
+      "gap": "Проверки контролируют след внешнего запроса, но не запрещают агенту самостоятельно открыть сеть или браузер."
+    },
+    {
+      "id": "L-06",
+      "title": "CUA — только по лицензии и явному разрешению на каждый вызов",
+      "scope": "all",
+      "status": "declared",
+      "enforcement": [],
+      "gap": "В проверяемом репозитории нет enforcement-механизма, который блокирует вызов CUA без лицензии и отдельного разрешения."
+    },
+    {
+      "id": "L-07",
+      "title": "Минимальное вмешательство",
+      "scope": "all",
+      "status": "declared",
+      "enforcement": [],
+      "gap": "Только инструкция; нет автоматического обнаружения лишних действий."
+    },
+    {
+      "id": "L-08",
+      "title": "Проверка обязательна",
+      "scope": "all",
+      "status": "partial",
+      "enforcement": [
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/verify.py",
+          "what": "запускает проверки приёмки"
+        },
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/verify_roles.py",
+          "what": "проверяет контракты и назначения ролей"
+        },
+        {
+          "kind": "gate",
+          "mechanism": "kit/extensions/git-hooks/pre-commit",
+          "what": "перед коммитом запускает всю verify.py; красная приёмка блокирует коммит"
+        }
+      ],
+      "gap": "Коммит теперь блокируется красной приёмкой, но ответ в чате не проходит автоматический хук: запуск verify.py до слов «готово» остаётся обязанностью агента."
+    },
+    {
+      "id": "L-09",
+      "title": "Отладка заканчивается уборкой",
+      "scope": "all",
+      "status": "declared",
+      "enforcement": [],
+      "gap": "Нет проверки, что временные логи удалены; правило остаётся текстом."
+    },
+    {
+      "id": "L-10",
+      "title": "Сначала ворота, потом действие",
+      "scope": "all",
+      "status": "partial",
+      "enforcement": [
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/verify.py",
+          "what": "проверяет формальные ворота после действия"
+        },
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/verify_roles.py",
+          "what": "проверяет полномочия ролей"
+        }
+      ],
+      "gap": "Нет runtime-принуждения, которое останавливает действие до загрузки навыка и проверки ограничений."
+    },
+    {
+      "id": "L-11",
+      "title": "Неразобранный ответ не закрывается",
+      "scope": "inbox_pairs",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/inbox_owner.py",
+          "what": "закрытие пары владельцем требует принятого статуса и успешной validate_review"
+        },
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/inbox.py",
+          "what": "close_pair отказывает без принятого разбора ответа даже при обходе верхней команды"
+        }
+      ],
+      "gap": ""
+    },
+    {
+      "id": "L-12",
+      "title": "Секрет не попадает в коммит",
+      "scope": "git_commits",
+      "status": "enforced",
+      "enforcement": [
+        {
+          "kind": "gate",
+          "mechanism": "kit/extensions/git-hooks/pre-commit",
+          "what": "git pre-commit запускает проверку staged-изменений"
+        },
+        {
+          "kind": "gate",
+          "mechanism": "kit/checks/tests/verify_secrets.py",
+          "what": "блокирует ключи, токены, файлы секретов и явные присваивания; self-test"
+        }
+      ],
+      "gap": ""
+    }
+  ]
+}

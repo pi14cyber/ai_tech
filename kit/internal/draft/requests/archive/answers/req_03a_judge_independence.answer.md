@@ -1,4 +1,4 @@
-Готовый текст ответа для сохранения в файл workspace/responses/req_03a_judge_independence.answer.md (и internal/draft/responses/inbox/req_03a_judge_independence.answer.md), оформленный строго по контракту разделов 3, 4 и 5 запроса req_03a_judge_independence [cite: 7].
+Готовый текст ответа для сохранения в файл workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_03a_judge_independence.answer.md (и internal/draft/responses/inbox/req_03a_judge_independence.answer.md), оформленный строго по контракту разделов 3, 4 и 5 запроса req_03a_judge_independence [cite: 7].
 
 Ответ на запрос req_03a_judge_independence
 

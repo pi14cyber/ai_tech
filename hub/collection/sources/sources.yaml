@@ -521,7 +521,7 @@ sources:
     kind: specification
     title: "ASD-STE100 Simplified Technical English, Issue 9 (January 2025)"
     url: "https://www.asd-ste100.org/"
-    local: "workspace/inbox-archive/ASD-STE100_ISSUE9/ASD-STE100_ISSUE9.pdf"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-archive/ASD-STE100_ISSUE9/ASD-STE100_ISSUE9.pdf"
     author: "Aerospace, Security and Defence Industries Association of Europe (ASD)"
     date: 2025-01-15
     license: commercial
@@ -557,7 +557,7 @@ sources:
     kind: paper
     title: "τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (arXiv:2406.12045)"
     url: "https://arxiv.org/abs/2406.12045"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/77bd7f31276419a7.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/77bd7f31276419a7.txt"
     author: "Shunyu Yao, Noah Shinn, Pedram Razavi, Karthik Narasimhan"
     date: 2026-12-21
     license: CC-BY-4.0
@@ -593,7 +593,7 @@ sources:
     kind: guidance
     title: "Demystifying evals for AI agents — Anthropic Engineering"
     url: "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/99d6a8e4e074e8ce.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/99d6a8e4e074e8ce.txt"
     author: "Anthropic"
     date: 2026-12-22
     license: unknown
@@ -602,7 +602,7 @@ sources:
     kind: paper
     title: "Building Customer Support AI Agents at 100M-User Scale: An Evaluation-Driven Framework (arXiv:2606.08867v2)"
     url: "https://arxiv.org/abs/2606.08867"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/56f7ce58692c7b1d.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/56f7ce58692c7b1d.txt"
     author: "Aman Gupta и др."
     date: 2026-12-22
     license: unknown
@@ -611,7 +611,7 @@ sources:
     kind: paper
     title: "SWE-Bench+: Enhanced Coding Benchmark for LLMs (arXiv:2410.06992v2)"
     url: "https://arxiv.org/abs/2410.06992"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/aeda4409d77ad132.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/aeda4409d77ad132.txt"
     author: "Reem Aleithan и др."
     date: 2026-12-22
     license: unknown
@@ -620,7 +620,7 @@ sources:
     kind: paper
     title: "Self-Preference Bias in LLM-as-a-Judge (arXiv:2410.21819v2)"
     url: "https://arxiv.org/abs/2410.21819"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/180d72a823238ebb.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/180d72a823238ebb.txt"
     author: "Koki Wataoka, Tsubasa Takahashi, Ryokan Ri"
     date: 2026-12-22
     license: unknown
@@ -629,7 +629,7 @@ sources:
     kind: paper
     title: "Quantifying and Mitigating Self-Preference Bias of LLM Judges (arXiv:2604.22891v4)"
     url: "https://arxiv.org/abs/2604.22891"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/de566f0ff4893713.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/de566f0ff4893713.txt"
     author: "Jinming Yang и др."
     date: 2026-12-22
     license: unknown
@@ -638,7 +638,7 @@ sources:
     kind: preprint
     title: "More Convincing, Not More Correct: Self-Play Reward Hacking of Reference-Free LLM Judges (arXiv:2607.05904v1)"
     url: "https://arxiv.org/abs/2607.05904"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/ad142b715b7569bd.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/ad142b715b7569bd.txt"
     author: "Chenyu Zhou"
     date: 2026-12-22
     license: unknown
@@ -647,7 +647,7 @@ sources:
     kind: preprint
     title: "LLM-as-a-Judge Is Not an Oracle: Why Self-Improving Agents Need Deterministic Guardrails (arXiv:2609.02246v1)"
     url: "https://arxiv.org/abs/2609.02246"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/a1cee784dc525431.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/a1cee784dc525431.txt"
     author: "Vansh Wahi"
     date: 2026-12-22
     license: unknown
@@ -656,7 +656,7 @@ sources:
     kind: paper
     title: "Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents (arXiv:2505.22954v3)"
     url: "https://arxiv.org/abs/2505.22954"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/ac80d2516fc09b96.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/ac80d2516fc09b96.txt"
     author: "Jenny Zhang и др."
     date: 2026-12-22
     license: unknown
@@ -665,7 +665,7 @@ sources:
     kind: paper
     title: "GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning (arXiv:2507.19457v2)"
     url: "https://arxiv.org/abs/2507.19457"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/1304e05028dfc4cd.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/1304e05028dfc4cd.txt"
     author: "Lakshya A Agrawal и др."
     date: 2026-12-22
     license: unknown
@@ -674,7 +674,7 @@ sources:
     kind: documentation
     title: "GEPA in depth — DSPy documentation"
     url: "https://dspy.ai/current/diving-deeper/gepa-in-depth/"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/f76817d0546950ec.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/f76817d0546950ec.txt"
     author: "DSPy"
     date: 2026-12-22
     license: unknown
@@ -683,7 +683,7 @@ sources:
     kind: paper
     title: "Data-Driven Metric Development for Online Controlled Experiments: Seven Lessons Learned (KDD 2016)"
     url: "https://www.kdd.org/kdd2016/papers/files/adf0853-dengA.pdf"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/9cb39118d526509f.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/9cb39118d526509f.txt"
     author: "Alex Deng, Jiannan Shi"
     date: 2026-12-22
     license: unknown
@@ -692,7 +692,7 @@ sources:
     kind: guidance
     title: "Google SRE Workbook — Appendix B: Example Error Budget Policy"
     url: "https://sre.google/workbook/error-budget-policy/"
-    local: "workspace/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/1c8d3c05c1e204e2.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_25_harness_improvement_loop/первоисточники/1c8d3c05c1e204e2.txt"
     author: "Google SRE"
     date: 2026-12-22
     license: unknown
@@ -701,7 +701,7 @@ sources:
     kind: preprint
     title: "Reliability without Validity: A Systematic, Large-Scale Evaluation of LLM-as-a-Judge Models — withdrawn (arXiv:2606.19544v2)"
     url: "https://arxiv.org/abs/2606.19544"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/0d6b1a8990e4f9f1.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/0d6b1a8990e4f9f1.txt"
     author: "Justin D. Norman, Michael U. Rivera, D. Alex Hughes"
     date: 2026-12-22
     license: unknown
@@ -710,7 +710,7 @@ sources:
     kind: paper
     title: "Design and Analysis of Switchback Experiments (arXiv:2009.00148v4)"
     url: "https://arxiv.org/abs/2009.00148"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/f655b8f9a6e654e2.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/f655b8f9a6e654e2.txt"
     author: "Iavor Bojinov, David Simchi-Levi, Jinglong Zhao"
     date: 2026-12-22
     license: unknown
@@ -719,7 +719,7 @@ sources:
     kind: paper
     title: "Always Valid Inference: Bringing Sequential Analysis to A/B Testing (arXiv:1512.04922v3)"
     url: "https://arxiv.org/abs/1512.04922"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/52d316748f966362.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/52d316748f966362.txt"
     author: "Ramesh Johari, Leo Pekelis, David J. Walsh"
     date: 2026-12-22
     license: unknown
@@ -728,7 +728,7 @@ sources:
     kind: paper
     title: "PPI++: Efficient Prediction-Powered Inference (arXiv:2311.01453v2)"
     url: "https://arxiv.org/abs/2311.01453"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/66f76b4eabf0a4e7.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/66f76b4eabf0a4e7.txt"
     author: "Anastasios N. Angelopoulos, John C. Duchi, Tijana Zrnic"
     date: 2026-12-22
     license: unknown
@@ -737,7 +737,7 @@ sources:
     kind: preprint
     title: "Powerful Switchback Experiments -- Or Not? (arXiv:2606.03012v1)"
     url: "https://arxiv.org/abs/2606.03012"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/47b738a5d607e64e.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/47b738a5d607e64e.txt"
     author: "Sergei Pankratev"
     date: 2026-12-22
     license: unknown
@@ -746,7 +746,7 @@ sources:
     kind: paper
     title: "Judging the Judges: A Systematic Evaluation of Bias Mitigation Strategies in LLM-as-a-Judge Pipelines (arXiv:2604.23178v2, TMLR 2026)"
     url: "https://arxiv.org/abs/2604.23178"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/5c31454b12e9d2a0.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/5c31454b12e9d2a0.txt"
     author: "Sadman Kabir Soumik"
     date: 2026-12-22
     license: unknown
@@ -755,7 +755,7 @@ sources:
     kind: preprint
     title: "Disentangling and Mitigating Biases in LLM-as-a-Judge Evaluation of Summaries (arXiv:2611.37292v1)"
     url: "https://arxiv.org/abs/2611.37292"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/495aad9eac1cefe8.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/495aad9eac1cefe8.txt"
     author: "Alireza Zarei и др."
     date: 2026-12-22
     license: unknown
@@ -764,7 +764,7 @@ sources:
     kind: preprint
     title: "AgentRewind: Recoverable Execution for Long-Horizon LLM Agents (arXiv:2608.14380v1)"
     url: "https://arxiv.org/abs/2608.14380"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/8b55ccefab450297.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/8b55ccefab450297.txt"
     author: "Yu Zhuang и др."
     date: 2026-12-22
     license: unknown
@@ -773,7 +773,7 @@ sources:
     kind: paper
     title: "Seeing the Whole Elephant: A Benchmark for Failure Attribution in LLM-based Multi-Agent Systems (arXiv:2604.22708v1, ACL 2026)"
     url: "https://arxiv.org/abs/2604.22708"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/b063001548dc285b.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/b063001548dc285b.txt"
     author: "Mengzhuo Chen и др."
     date: 2026-12-22
     license: unknown
@@ -782,7 +782,7 @@ sources:
     kind: preprint
     title: "Bias and Uncertainty in LLM-as-a-Judge Estimation (arXiv:2605.06939v1)"
     url: "https://arxiv.org/abs/2605.06939"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/97c0faea981a630e.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/97c0faea981a630e.txt"
     author: "James Fiedler"
     date: 2026-12-22
     license: unknown
@@ -791,7 +791,7 @@ sources:
     kind: paper
     title: "Replacing Judges with Juries: Evaluating LLM Generations with a Panel of Diverse Models (arXiv:2404.18796v2)"
     url: "https://arxiv.org/abs/2404.18796"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/acb84096aad4def4.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/acb84096aad4def4.txt"
     author: "Pat Verga и др."
     date: 2026-12-22
     license: unknown
@@ -800,7 +800,7 @@ sources:
     kind: paper
     title: "RAFFLES: Reasoning-based Attribution of Faults for LLM Systems (arXiv:2509.06822v3, EACL 2026)"
     url: "https://arxiv.org/abs/2509.06822"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/8fe21c1ad331d519.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/8fe21c1ad331d519.txt"
     author: "Chenyang Zhu и др."
     date: 2026-12-22
     license: unknown
@@ -809,7 +809,7 @@ sources:
     kind: preprint
     title: "Why Do Multi-Agent LLM Systems Fail? (arXiv:2503.13657v3)"
     url: "https://arxiv.org/abs/2503.13657"
-    local: "workspace/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/6eb917d740342958.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_26_harness_evaluation_design/первоисточники/6eb917d740342958.txt"
     author: "Mert Cemri и др."
     date: 2026-12-22
     license: unknown
@@ -818,7 +818,7 @@ sources:
     kind: guidance
     title: "Choose a design pattern for your agentic AI system — Google Cloud Architecture Center"
     url: "https://docs.cloud.google.com/architecture/choose-design-pattern-agentic-ai-system"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/927c8ac922fe2d33.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/927c8ac922fe2d33.txt"
     author: "Google Cloud"
     date: 2026-12-22
     license: unknown
@@ -827,7 +827,7 @@ sources:
     kind: guidance
     title: "Building effective AI agents — Anthropic"
     url: "https://www.anthropic.com/engineering/building-effective-agents"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/a95b6352b04981d0.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/a95b6352b04981d0.txt"
     author: "Anthropic"
     date: 2026-12-22
     license: unknown
@@ -836,7 +836,7 @@ sources:
     kind: report
     title: "Auto mode is now the default in Claude Code for Pro, Max, Ultra, and Team plans — Anthropic"
     url: "https://claude.com/resources/articles/auto-mode-default-in-claude-code"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/c54f51e53e6973f8.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/c54f51e53e6973f8.txt"
     author: "Anthropic"
     date: 2026-12-22
     license: unknown
@@ -845,7 +845,7 @@ sources:
     kind: paper
     title: "Large Language Models Cannot Self-Correct Reasoning Yet (arXiv:2310.01798v2, ICLR 2024)"
     url: "https://arxiv.org/abs/2310.01798"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/926de5d456a15f56.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/926de5d456a15f56.txt"
     author: "Jie Huang и др."
     date: 2026-12-22
     license: unknown
@@ -854,7 +854,7 @@ sources:
     kind: paper
     title: "When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs (TACL 2024)"
     url: "https://arxiv.org/abs/2406.01297"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/55b3f38beb367f75.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/55b3f38beb367f75.txt"
     author: "Ryo Kamoi и др."
     date: 2026-12-22
     license: unknown
@@ -863,7 +863,7 @@ sources:
     kind: preprint
     title: "LLM Evaluators Recognize and Favor Their Own Generations (arXiv:2404.13076v1)"
     url: "https://arxiv.org/abs/2404.13076"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/488142d36f7f16ab.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/488142d36f7f16ab.txt"
     author: "Arjun Panickssery, Samuel R. Bowman, Shi Feng"
     date: 2026-12-22
     license: unknown
@@ -872,7 +872,7 @@ sources:
     kind: preprint
     title: "Towards a Science of Scaling Agent Systems (arXiv:2512.08296v3)"
     url: "https://arxiv.org/abs/2512.08296"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/639983d32fe57d25.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/639983d32fe57d25.txt"
     author: "Yubin Kim и др."
     date: 2026-12-22
     license: unknown
@@ -881,7 +881,7 @@ sources:
     kind: preprint
     title: "Same Context, Different Agents: A Behavioral Study of Semantic Layers, Multi-Agent Orchestration and Memory Compaction in Data Agents (arXiv:2610.20959v2)"
     url: "https://arxiv.org/abs/2610.20959"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/d1f1ef794c878285.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/d1f1ef794c878285.txt"
     author: "Zhivar Sourati и др."
     date: 2026-12-22
     license: unknown
@@ -890,7 +890,7 @@ sources:
     kind: preprint
     title: "From Approval to Abuse: Privilege Escalation Attacks on Harness-Protected Coding Agents (arXiv:2610.22987v1)"
     url: "https://arxiv.org/abs/2610.22987"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/32c36e20a1e8a21c.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/32c36e20a1e8a21c.txt"
     author: "Xianglin Yang и др."
     date: 2026-12-22
     license: unknown
@@ -899,7 +899,7 @@ sources:
     kind: preprint
     title: "Second Opinions or Echoes? Measuring Shared Errors Across LLM Peer Review Stages (arXiv:2612.05742v2)"
     url: "https://arxiv.org/abs/2612.05742"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/f7b1053ebc7ad0de.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/f7b1053ebc7ad0de.txt"
     author: "Yuxiang Wei и др."
     date: 2026-12-22
     license: unknown
@@ -908,7 +908,7 @@ sources:
     kind: paper
     title: "Correlated Errors in Large Language Models (arXiv:2506.07962v1, ICML 2025)"
     url: "https://arxiv.org/abs/2506.07962"
-    local: "workspace/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/607f81bd58f26621.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_28_role_taxonomy_and__1a20e2/первоисточники/607f81bd58f26621.txt"
     author: "Elliot Kim и др."
     date: 2026-12-22
     license: unknown
@@ -917,7 +917,7 @@ sources:
     kind: specification
     title: "Model Context Protocol — Tools (Specification 2025-11-25)"
     url: "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
-    local: "workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/b2b5a8b8b5ba17fb.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/b2b5a8b8b5ba17fb.txt"
     author: "Model Context Protocol"
     date: 2026-12-22
     license: unknown
@@ -926,7 +926,7 @@ sources:
     kind: specification
     title: "SLSA Specification v1.1 — Provenance"
     url: "https://slsa.dev/spec/v1.1/provenance"
-    local: "workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/0ebd0261b54fcb46.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/0ebd0261b54fcb46.txt"
     author: "OpenSSF / SLSA"
     date: 2026-12-22
     license: unknown
@@ -935,7 +935,7 @@ sources:
     kind: documentation
     title: "OpenAI Agents SDK — Handoffs"
     url: "https://openai.github.io/openai-agents-python/handoffs/"
-    local: "workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/784a4d3d0c50c940.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/784a4d3d0c50c940.txt"
     author: "OpenAI"
     date: 2026-12-22
     license: unknown
@@ -944,7 +944,7 @@ sources:
     kind: preprint
     title: "Defeating Prompt Injections by Design (CaMeL, arXiv:2503.18813v2)"
     url: "https://arxiv.org/abs/2503.18813"
-    local: "workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/2c44eac8a34c1bed.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/2c44eac8a34c1bed.txt"
     author: "Edoardo Debenedetti и др."
     date: 2026-12-22
     license: unknown
@@ -953,7 +953,7 @@ sources:
     kind: paper
     title: "Defending Against Indirect Prompt Injection Attacks With Spotlighting (arXiv:2403.14720v1)"
     url: "https://arxiv.org/abs/2403.14720"
-    local: "workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/ca7ef0166b285bd0.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/ca7ef0166b285bd0.txt"
     author: "Keegan Hines и др."
     date: 2026-12-22
     license: unknown
@@ -962,7 +962,7 @@ sources:
     kind: preprint
     title: "ContextEcho: A Benchmark for Persona Drift in Long Agentic-Coding Sessions (arXiv:2605.24279v3)"
     url: "https://arxiv.org/abs/2605.24279"
-    local: "workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/eb1145dd5c9787cd.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/eb1145dd5c9787cd.txt"
     author: "Xianzhong Ding и др."
     date: 2026-12-22
     license: unknown
@@ -971,7 +971,7 @@ sources:
     kind: preprint
     title: "Nautilus Compass: Black-box Persona Drift Detection for Production LLM Agents (arXiv:2605.09863v1)"
     url: "https://arxiv.org/abs/2605.09863"
-    local: "workspace/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/8a255ca9e8a83e90.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_29_role_contracts_and_3ceaf7/первоисточники/8a255ca9e8a83e90.txt"
     author: "Chunxiao Wang"
     date: 2026-12-22
     license: unknown
@@ -980,7 +980,7 @@ sources:
     kind: guidance
     title: "NIST SP 800-12 Rev. 1 — An Introduction to Information Security, §5.1"
     url: "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-12r1.pdf"
-    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/1baa0b89fc554c15.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/1baa0b89fc554c15.txt"
     author: "National Institute of Standards and Technology"
     date: 2026-12-22
     license: unknown
@@ -989,7 +989,7 @@ sources:
     kind: specification
     title: "RFC 2119 — Key words for use in RFCs to Indicate Requirement Levels"
     url: "https://www.rfc-editor.org/rfc/rfc2119"
-    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/c24230f4fd95d584.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/c24230f4fd95d584.txt"
     author: "Scott Bradner (IETF)"
     date: 2026-12-22
     license: unknown
@@ -998,7 +998,7 @@ sources:
     kind: specification
     title: "RFC 8174 — Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"
     url: "https://www.rfc-editor.org/info/rfc8174"
-    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/83e1413208140c63.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/83e1413208140c63.txt"
     author: "IETF"
     date: 2026-12-22
     license: unknown
@@ -1007,7 +1007,7 @@ sources:
     kind: documentation
     title: "HashiCorp Sentinel — Enforcement Levels"
     url: "https://developer.hashicorp.com/sentinel/docs/concepts/enforcement-levels"
-    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/c77d22785a360311.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/c77d22785a360311.txt"
     author: "HashiCorp"
     date: 2026-12-22
     license: unknown
@@ -1016,7 +1016,7 @@ sources:
     kind: preprint
     title: "How Many Instructions Can LLMs Follow at Once? (IFScale, arXiv:2507.11538v1)"
     url: "https://arxiv.org/abs/2507.11538"
-    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/78c2f4d44f915761.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/78c2f4d44f915761.txt"
     author: "Daniel Jaroslawicz, Brendan Whiting, Parth Shah, Karime Maamari"
     date: 2026-12-22
     license: unknown
@@ -1025,7 +1025,7 @@ sources:
     kind: guidance
     title: "NASA NPD 7120.6A — Knowledge Policy for Programs and Projects"
     url: "https://nodis3.gsfc.nasa.gov/displayDir.cfm?t=NPD&c=7120&s=6A"
-    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/9793c1eaf2141cce.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/9793c1eaf2141cce.txt"
     author: "NASA"
     date: 2026-12-22
     license: unknown
@@ -1034,7 +1034,7 @@ sources:
     kind: documentation
     title: "OSCAL — the Open Security Controls Assessment Language (official NIST portal)"
     url: "https://pages.nist.gov/OSCAL/"
-    local: "workspace/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/3708471baff247cb.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_30_governance_levels/первоисточники/3708471baff247cb.txt"
     author: "NIST"
     date: 2026-12-22
     license: unknown
@@ -1043,7 +1043,7 @@ sources:
     kind: paper
     title: "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?"
     url: "https://arxiv.org/abs/2310.06770"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/6d60f5290cfd93ab.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/6d60f5290cfd93ab.txt"
     author: "J. Jimenez et al."
     date: 2026-12-22
     license: unknown
@@ -1052,7 +1052,7 @@ sources:
     kind: paper
     title: "SWE-Bench Pro: Can AI Agents Solve Long-Horizon Software Engineering Tasks?"
     url: "https://arxiv.org/abs/2509.16941"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/eda4eae727b1f77d.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/eda4eae727b1f77d.txt"
     author: "X. Deng et al."
     date: 2026-12-22
     license: unknown
@@ -1061,7 +1061,7 @@ sources:
     kind: paper
     title: "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity"
     url: "https://arxiv.org/abs/2507.09089"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/400918929b2c3388.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/400918929b2c3388.txt"
     author: "J. Becker et al."
     date: 2026-12-22
     license: unknown
@@ -1070,7 +1070,7 @@ sources:
     kind: paper
     title: "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?"
     url: "https://arxiv.org/abs/2602.11988"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/649659723ad215b3.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/649659723ad215b3.txt"
     author: "T. Gloaguen et al."
     date: 2026-12-22
     license: unknown
@@ -1079,7 +1079,7 @@ sources:
     kind: paper
     title: "SWE-CI: Evaluating Agent Capabilities in Maintaining Codebases via Continuous Integration"
     url: "https://arxiv.org/abs/2603.03823"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/d589ff49c3117333.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/d589ff49c3117333.txt"
     author: "J. Chen et al."
     date: 2026-12-22
     license: unknown
@@ -1088,7 +1088,7 @@ sources:
     kind: paper
     title: "How AI Impacts Skill Formation"
     url: "https://arxiv.org/abs/2601.20245"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/ca27e07fb78be379.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/ca27e07fb78be379.txt"
     author: "J. Shen, A. Tamkin"
     date: 2026-12-22
     license: unknown
@@ -1097,7 +1097,7 @@ sources:
     kind: paper
     title: "SWE-EVO: Benchmarking Coding Agents in Long-Horizon Software Evolution Scenarios"
     url: "https://arxiv.org/abs/2512.18470"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/9e49a3ea677ce0db.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/9e49a3ea677ce0db.txt"
     author: "T. Le et al."
     date: 2026-12-22
     license: unknown
@@ -1106,7 +1106,7 @@ sources:
     kind: report
     title: "NVD — CVE-2025-54135 Detail"
     url: "https://nvd.nist.gov/vuln/detail/CVE-2025-54135"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/e0ae3c802802909e.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/e0ae3c802802909e.txt"
     author: "NIST NVD"
     date: 2026-12-22
     license: unknown
@@ -1115,7 +1115,7 @@ sources:
     kind: documentation
     title: "Claude Code Docs — Bash sandboxing overview"
     url: "https://code.claude.com/docs/en/sandboxing"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/2f588cfd825a6577.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/2f588cfd825a6577.txt"
     author: "Anthropic"
     date: 2026-12-22
     license: unknown
@@ -1124,7 +1124,7 @@ sources:
     kind: report
     title: "DORA — State of AI-assisted Software Development 2025"
     url: "https://dora.dev/research/2025/dora-report/"
-    local: "workspace/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/364f903a16272b05.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_31_agentic_dev_governance/первоисточники/364f903a16272b05.txt"
     author: "Google Cloud / DORA"
     date: 2026-12-22
     license: unknown
@@ -1133,7 +1133,7 @@ sources:
     kind: "repo"
     title: "OpenAI Codex — official GitHub repository"
     url: "https://github.com/openai/codex"
-    local: "workspace/hub/проекты/ai_tech/стор/req_33_codex_cli_harness_review/первоисточники/83cea28c04924099.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_33_codex_cli_harness_review/первоисточники/83cea28c04924099.txt"
     author: "OpenAI"
     date: 2026-12-22
     license: "Apache-2.0"
@@ -1142,7 +1142,7 @@ sources:
     kind: "repo"
     title: "Anthropic Claude Code — official GitHub repository"
     url: "https://github.com/anthropics/claude-code"
-    local: "workspace/hub/проекты/ai_tech/стор/req34_claude_code/первоисточники/e554c14260789bf2.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req34_claude_code/первоисточники/e554c14260789bf2.txt"
     author: "Anthropic"
     date: 2026-12-22
     license: "unknown"
@@ -1151,7 +1151,7 @@ sources:
     kind: "repo"
     title: "Google Gemini CLI — official GitHub repository"
     url: "https://github.com/google-gemini/gemini-cli"
-    local: "workspace/hub/проекты/ai_tech/стор/req_35_gemini_cli_harness_review/первоисточники/1e87d45f543800af.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_35_gemini_cli_harness_review/первоисточники/1e87d45f543800af.txt"
     author: "Google"
     date: 2026-12-22
     license: "Apache-2.0"
@@ -1160,7 +1160,7 @@ sources:
     kind: "repo"
     title: "Block Goose — official GitHub repository"
     url: "https://github.com/block/goose"
-    local: "workspace/hub/проекты/ai_tech/стор/req_36_goose_harness_review/первоисточники/f64ef66820e9102d.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req_36_goose_harness_review/первоисточники/f64ef66820e9102d.txt"
     author: "Block / Agentic AI Foundation"
     date: 2026-12-22
     license: "Apache-2.0"
@@ -1169,7 +1169,7 @@ sources:
     kind: "repo"
     title: "Aider — official GitHub repository"
     url: "https://github.com/Aider-AI/aider"
-    local: "workspace/hub/проекты/ai_tech/стор/req38_aider/первоисточники/160019dae2ec9376.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req38_aider/первоисточники/160019dae2ec9376.txt"
     author: "Aider-AI"
     date: 2026-12-22
     license: "Apache-2.0"
@@ -1178,7 +1178,7 @@ sources:
     kind: "repo"
     title: "OpenCode (anomalyco) — official GitHub repository"
     url: "https://github.com/anomalyco/opencode"
-    local: "workspace/hub/проекты/ai_tech/стор/req37_opencode/первоисточники/7454f864b57e4f6c.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req37_opencode/первоисточники/7454f864b57e4f6c.txt"
     author: "anomalyco"
     date: 2026-12-22
     license: "MIT"
@@ -1187,7 +1187,7 @@ sources:
     kind: "repo"
     title: "OpenHands — official GitHub repository"
     url: "https://github.com/OpenHands/OpenHands"
-    local: "workspace/hub/проекты/ai_tech/стор/req39_openhands/первоисточники/8b6c4c3aabee9821.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req39_openhands/первоисточники/8b6c4c3aabee9821.txt"
     author: "OpenHands"
     date: 2026-12-22
     license: "MIT"
@@ -1196,7 +1196,7 @@ sources:
     kind: "repo"
     title: "OpenAI Agents SDK (Python) — official GitHub repository"
     url: "https://github.com/openai/openai-agents-python"
-    local: "workspace/hub/проекты/ai_tech/стор/req42_openai_agents_sdk/первоисточники/58b41f4ac54444fe.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req42_openai_agents_sdk/первоисточники/58b41f4ac54444fe.txt"
     author: "OpenAI"
     date: 2026-12-22
     license: "MIT"
@@ -1205,7 +1205,7 @@ sources:
     kind: "documentation"
     title: "SWE-agent official documentation — Getting Started"
     url: "https://swe-agent.com/latest/"
-    local: "workspace/hub/проекты/ai_tech/стор/req40_swe_agent/первоисточники/2cbff51e14115304.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req40_swe_agent/первоисточники/2cbff51e14115304.txt"
     author: "Princeton University / Stanford University"
     date: 2026-12-22
     license: "unknown"
@@ -1214,7 +1214,7 @@ sources:
     kind: "repo"
     title: "Deep Agents — official GitHub repository"
     url: "https://github.com/langchain-ai/deepagents"
-    local: "workspace/hub/проекты/ai_tech/стор/req41_deep_agents/первоисточники/6ec93be8d0c90dd3.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req41_deep_agents/первоисточники/6ec93be8d0c90dd3.txt"
     author: "LangChain"
     date: 2026-12-22
     license: "MIT"
@@ -1223,7 +1223,7 @@ sources:
     kind: "documentation"
     title: "Inspect AI — official documentation, Welcome"
     url: "https://inspect.aisi.org.uk/"
-    local: "workspace/hub/проекты/ai_tech/стор/req43_inspect_ai/первоисточники/b05e0922b943f81e.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req43_inspect_ai/первоисточники/b05e0922b943f81e.txt"
     author: "UK AI Security Institute / Meridian Labs"
     date: 2026-12-22
     license: "unknown"
@@ -1232,7 +1232,7 @@ sources:
     kind: "guidance"
     title: "NIST AI 600-1 — Generative Artificial Intelligence Profile"
     url: "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
-    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/6e73620ab6b64e90.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/6e73620ab6b64e90.txt"
     author: "NIST"
     date: 2026-12-22
     license: unknown
@@ -1241,7 +1241,7 @@ sources:
     kind: "guidance"
     title: "NIST AI RMF 1.0 (NIST AI 100-1)"
     url: "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
-    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/7576edb531d98488.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/7576edb531d98488.txt"
     author: "NIST"
     date: 2026-12-22
     license: unknown
@@ -1250,7 +1250,7 @@ sources:
     kind: "paper"
     title: "The Instruction Hierarchy: Training LLMs to Prioritize Privileged Instructions (arXiv:2404.13208)"
     url: "https://arxiv.org/abs/2404.13208"
-    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/0fcecec118be91c9.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/0fcecec118be91c9.txt"
     author: "Eric Wallace et al."
     date: 2026-12-22
     license: unknown
@@ -1259,7 +1259,7 @@ sources:
     kind: "paper"
     title: "AgentSpec: Customizable Runtime Enforcement for Safe and Reliable LLM Agents (arXiv:2503.18666, ICSE 2026)"
     url: "https://arxiv.org/abs/2503.18666"
-    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/2cb5d6d82c0fc766.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/2cb5d6d82c0fc766.txt"
     author: "Haoyu Wang, Christopher M. Poskitt, Jun Sun"
     date: 2026-12-22
     license: unknown
@@ -1268,7 +1268,7 @@ sources:
     kind: "paper"
     title: "GuardAgent: Safeguard LLM Agents by a Guard Agent via Knowledge-Enabled Reasoning (arXiv:2406.09187, ICML 2025)"
     url: "https://arxiv.org/abs/2406.09187"
-    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/706ac8a1d0124513.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/706ac8a1d0124513.txt"
     author: "Zhen Xiang et al."
     date: 2026-12-22
     license: unknown
@@ -1277,7 +1277,7 @@ sources:
     kind: "paper"
     title: "Identifying the Risks of LM Agents with an LM-Emulated Sandbox (ToolEmu, arXiv:2309.15817)"
     url: "https://arxiv.org/abs/2309.15817"
-    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/697f5dc6e63dac11.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/697f5dc6e63dac11.txt"
     author: "Yangjun Ruan et al."
     date: 2026-12-22
     license: unknown
@@ -1286,7 +1286,7 @@ sources:
     kind: "paper"
     title: "Multi-IF: Benchmarking LLMs on Multi-Turn and Multilingual Instructions Following (arXiv:2410.15553)"
     url: "https://arxiv.org/abs/2410.15553"
-    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/ed26fb8542f8d77c.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/ed26fb8542f8d77c.txt"
     author: "Yun He et al."
     date: 2026-12-22
     license: unknown
@@ -1295,8 +1295,44 @@ sources:
     kind: "specification"
     title: "Agent Skills — Specification"
     url: "https://agentskills.io/specification"
-    local: "workspace/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/48e45d392445d17f.txt"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/ai_tech/стор/req44_agent_governance/первоисточники/48e45d392445d17f.txt"
     author: "Agent Skills"
     date: 2026-12-22
     license: unknown
+    status: "проверено"
+  - id: S-145
+    kind: "repo"
+    title: "Magnitude — official GitHub repository README"
+    url: "https://github.com/magnitudedev/magnitude"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/magnitudedev-magnitude/README.md"
+    author: "magnitudedev"
+    date: 2026-12-23
+    license: "Apache-2.0"
+    status: "проверено"
+  - id: S-146
+    kind: "documentation"
+    title: "Magnitude inference — Compatibility floors and supported backends"
+    url: "https://github.com/magnitudedev/magnitude/blob/main/inference/docs/compatibility.md"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/magnitudedev-magnitude/inference/docs/compatibility.md"
+    author: "magnitudedev"
+    date: 2026-12-23
+    license: "Apache-2.0"
+    status: "проверено"
+  - id: S-147
+    kind: "documentation"
+    title: "Magnitude docs — Hardware and memory requirements"
+    url: "https://github.com/magnitudedev/magnitude/blob/main/docs/hardware.mdx"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/magnitudedev-magnitude/docs/hardware.mdx"
+    author: "magnitudedev"
+    date: 2026-12-23
+    license: "Apache-2.0"
+    status: "проверено"
+  - id: S-148
+    kind: "documentation"
+    title: "Magnitude docs — Supported models, local GGUF discovery, drafters"
+    url: "https://github.com/magnitudedev/magnitude/blob/main/docs/models.mdx"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/magnitudedev-magnitude/docs/models.mdx"
+    author: "magnitudedev"
+    date: 2026-12-23
+    license: "Apache-2.0"
     status: "проверено"

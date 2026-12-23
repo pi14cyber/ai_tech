@@ -88,9 +88,7 @@
     ],
     "optional_dirs": [
       ".tmp",
-      "internal",
-      "quota",
-      "voice-operator"
+      "internal"
     ],
     "unknown_root_entries_allowed": false,
     "empty_slot_marker": ".keep",
@@ -185,7 +183,7 @@
         "migrations",
         "utilities"
       ],
-      "flat_scripts_allowed": true
+      "flat_scripts_allowed": false
     },
     "extensions": {
       "required": true,
@@ -324,7 +322,7 @@
     "gitignored": true
   },
   "workspace": {
-    "root_children_must_be_nodes": false,
+    "root_children_must_be_nodes": true,
     "level1_workspace_children_must_be_nodes": true,
     "level2_leaf_dirs": [
       "drafts",
@@ -339,8 +337,17 @@
     ],
     "level1_each_own_git_repository": true,
     "forbid_root_submodules": true,
-    "legacy_workspace_allowed": true,
-    "validate_nodes_when_present": true
+    "legacy_workspace_allowed": false,
+    "validate_nodes_when_present": true,
+    "leaf_workspace_allowed_at_depth": [
+      1,
+      2
+    ],
+    "leaf_dirs": [
+      "drafts",
+      "artifacts",
+      "final"
+    ]
   },
   "git": {
     "root_gitignore_full_paths": [

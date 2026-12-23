@@ -9,8 +9,8 @@
  */
 
 const path = require('node:path');
-const хранилище = require('../src/хранилище.js');
-const { получить } = require('../src/сеть.js');
+const хранилище = require('../src/archive/хранилище.js');
+const { получить } = require('../src/collectors/сеть.js');
 
 const СПРАВКА = `Добор канала из t.me/s.
 

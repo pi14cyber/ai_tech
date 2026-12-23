@@ -1068,3 +1068,31 @@ facts:
     status: подтверждён
     verified: 2026-12-22
     tags: [Agent Skills, progressive disclosure, контекст, навыки]
+  - id: F-153
+    claim: "Официальный README Magnitude (magnitudedev/magnitude, Apache 2.0) описывает его как открытый inference-движок, распределяющий модели по GPU, RAM и SSD; заявлены Apple Silicon, NVIDIA, AMD, Intel и CPU, компиляция/оптимизация ядер под конкретное железо и модель, подбор speculative drafter, предзагрузка экспертов из RAM/SSD и OpenAI-совместимый API для подключения агентов. Это официальное описание проекта, а не независимая оценка производительности."
+    source: "S-145"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-23
+    tags: [Magnitude, inference engine, local LLM, Apache-2.0]
+  - id: F-154
+    claim: "Официальный документ compatibility.md задаёт floors Magnitude: CUDA — compute capability 8.0 (Ampere: RTX 30 series, A100 и новее), драйвер R525/CUDA 12.0 на Linux и Windows x64; Metal — macOS 15 на Apple Silicon; Vulkan — устройства Vulkan 1.3 с указанными обязательными возможностями; CPU — x86-64-v2 или AArch64. Новее поколения могут быть выше минимального floor."
+    source: "S-146"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-23
+    tags: [Magnitude, CUDA, Vulkan, hardware requirements]
+  - id: F-155
+    claim: "Официальная документация Magnitude по оборудованию: на Windows/Linux NVIDIA поддерживается через CUDA начиная с Ampere; VRAM должна вмещать хотя бы активных экспертов, остальные эксперты MoE могут читаться из RAM/SSD, но это медленнее модели, целиком помещающейся в память. При нехватке памяти контекст сокращается до наибольшей степени двойки, но не ниже 32K; при нескольких GPU движок может разделить модель между ними или оставить её на одной карте, если так быстрее."
+    source: "S-147"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-23
+    tags: [Magnitude, VRAM, RAM, SSD, multi-GPU]
+  - id: F-156
+    claim: "Официальная документация Magnitude по моделям: движок запускает только модели поддерживаемых семейств (любой квант или fine-tune семейства), а не произвольные GGUF-архитектуры; уже имеющиеся локальные GGUF из LM Studio, Ollama, llama.cpp или Hugging Face cache находятся и запускаются на месте без копирования. Неподдерживаемые файлы помечаются «Doesn't run in Magnitude yet». Для ускорения рекомендуется drafter; скорость на странице рекомендаций оцениваемая."
+    source: "S-148"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-23
+    tags: [Magnitude, supported models, GGUF, speculative decoding]

@@ -3,7 +3,7 @@
 **Идентификатор:** `req_00d_method`
 **Дата:** 18.10.2026
 **Каналы:** один, на выбор по покрытию темы
-**Ответ писать в:** `workspace/responses/req_00d_method.answer.md`
+**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_00d_method.answer.md`
 **Вопросов:** 4 (предел — шесть)
 **Состояние:** отвечено 4 из 4 — в архиве, ответ рядом: `req_00d_method.answer.md`
 

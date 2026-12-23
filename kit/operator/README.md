@@ -17,7 +17,7 @@
 он читает шину `dsh-telegram` (`http://127.0.0.1:8082`: `/health`, `/sessions`, поток `/events`),
 очереди внешнего модуля tg-bridge (`http://127.0.0.1:8083/health`) и время изменения
 журналов `~/.dsh/sessions/.../session.v4.jsonl.zstd`. Ещё один обязательный признак —
-отработка инбокса hub: свежесть файлов `workspace/research/<id>/` и живой node-процесс
+отработка инбокса hub: свежесть файлов `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>/` и живой node-процесс
 с «отработать-инбокс» в командной строке. Пока он идёт или файлы свежие, DSH не
 считается простаивающим — такое прерывать нельзя.
 
@@ -32,7 +32,7 @@ node kit/operator/tools/dsh-sessions.js --проверка-сессии[=<sessio
   идёт ли отработка инбокса. Код 0 — активной работы нет, 3 — есть работающая или
   ждущая сессия, 1 — шина недоступна.
 - `--следить` — постоянно читает поток событий, пишет состояние в
-  `workspace/voice-operator/dsh-sessions.json`. С `--тг` после `--порог-тишины`
+  `workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator/dsh-sessions.json`. С `--тг` после `--порог-тишины`
   секунд без событий, без изменений журналов и без отработки инбокса отправляет одно
   сообщение в Телеграм (тот же чат `notifyChatId`, что у `dsh-telegram`, через локальный
   Bot API relay).
@@ -59,7 +59,7 @@ node kit/operator/tools/tg-bus-running-patch.js --apply
 ```
 
 Без `--path` скрипт обрабатывает две копии: `~/.dsh/profiles/desktop/node_modules/dsh-telegram/lib/index.js`
-и `~/Documents/deepseek-harness/default-workspace/tg-bus/index.js`. Перед
+и `~/Documents/deepseek-harness/default-workspace/n0001_ai_tech/n0001_workspace/artifacts/tg-bus/index.js`. Перед
 записью создаётся резервная копия `<файл>.bak-tg-bus-running`. `--check`
 возвращает 0, только если все существующие цели уже пропатчены. При
 обновлении `dsh-telegram` патч теряется — повторите `--apply`.

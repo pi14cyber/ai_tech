@@ -7,8 +7,8 @@
 **Задача запроса:** найти релевантные источники и алгоритмы — **без кода**: как в опубликованных стандартах связывают артефакт, его версию, решение о допуске и кто что подписал
 **Внешний сервис:** (имя сервиса)
 **Сервис проверен:** да / нет (нет — ворота заблокированы, задание в очередь)
-**Исполнитель запроса:** человек (агент в сеть не ходит; ответ положить в `workspace/responses/inbox/`)
-**Ответ писать в:** `workspace/responses/req_03b_provenance_versions.answer.md`
+**Исполнитель запроса:** человек (агент в сеть не ходит; ответ положить в `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox/`)
+**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_03b_provenance_versions.answer.md`
 **Заготовка ответа:** `internal/draft/responses/inbox/req_03b_provenance_versions.answer.md`
 **Вопросов:** 5
 **Пакет:** 1 из 1

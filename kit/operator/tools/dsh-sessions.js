@@ -7,7 +7,7 @@
  *   tg-bus плагина dsh-telegram  : GET /health, /sessions, /events?since=N (SSE)
  *   внешний модуль tg-bridge     : GET /health (очереди запросов, activeSessionId)
  *   журналы сессий DSH           : ~/.dsh/sessions/.../session.v4.jsonl.zstd (mtime)
- *   отработка инбокса hub        : workspace/research/<id>/ (свежесть файлов) и
+ *   отработка инбокса hub        : workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>/ (свежесть файлов) и
  *                                  процесс node с «отработать-инбокс» в командной строке
  *
  * Команды:
@@ -24,7 +24,7 @@
  *
  * Коды: 0 — снимок/цикл штатный; 3 — в снимке есть работающая или ждущая сессия;
  *       1 — шина недоступна (снимок без шины печатает то, что знает по журналам).
- * Состояние слежения — workspace/voice-operator/dsh-sessions.json (вне git).
+ * Состояние слежения — workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator/dsh-sessions.json (вне git).
  */
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -39,7 +39,7 @@ export const RELAY_URL = (process.env.TG_RELAY_URL || 'http://127.0.0.1:8081').r
 export const DSH_HOME = process.env.DSH_HOME || join(homedir(), '.dsh');
 export const NATIVE_STATUS_FILE = join(DSH_HOME, 'voice-operator', 'native-status.json');
 export const STATE_FILE = process.env.OPERATOR_ACTIVITY_FILE
-  || fileURLToPath(new URL('../../../workspace/voice-operator/dsh-sessions.json', import.meta.url));
+  || fileURLToPath(new URL('../../../workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator/dsh-sessions.json', import.meta.url));
 export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
 const BUSY_STATES = new Set(['running', 'waiting']);
@@ -161,7 +161,7 @@ export async function postRestartCheck(sessionId = process.env.DSH_SESSION_ID) {
   return { ok: checks.every((c) => c.pass), sessionId, checks, notes };
 }
 
-/** Свежесть файлов workspace/research/<id>/ — признак идущей отработки инбокса hub. */
+/** Свежесть файлов workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>/ — признак идущей отработки инбокса hub. */
 export function newestHubActivityAge(researchDir, now = Date.now()) {
   let newest = 0;
   try {
@@ -238,7 +238,7 @@ export function inboxWatcherPending(state) {
 }
 
 export function inboxWatcherBusy() {
-  try { return inboxWatcherPending(JSON.parse(readFileSync(join(REPO_ROOT, 'workspace', 'inbox-watcher', 'service-state.json'), 'utf8'))); } catch { return false; }
+  try { return inboxWatcherPending(JSON.parse(readFileSync(join(REPO_ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-watcher', 'service-state.json'), 'utf8'))); } catch { return false; }
 }
 
 export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [], nativeBusyIds = [], nativeCompactionIds = [], nativeTypingUntilMs = 0, inboxPending = false, now = Date.now() } = {}) {
@@ -426,7 +426,7 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
             hubPids = hubInboxProcessIds();
           }
           const age = newestLogAge(sessionsLogDir(), now);
-          const hubAge = newestHubActivityAge(join(REPO_ROOT, 'workspace', 'research'), now);
+          const hubAge = newestHubActivityAge(join(REPO_ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'research'), now);
           const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), now });
           if (summary.idle && state.idleSince === null) {
             // Тишина уже длится logAge мс: порог — это время с последней активности.
@@ -507,7 +507,7 @@ async function main() {
   const logAge = newestLogAge(sessionsLogDir());
   const queues = bus?.moduleHealth?.queues || {};
   const sessions = bus?.sessions || [];
-  const hubAge = newestHubActivityAge(join(REPO_ROOT, 'workspace', 'research'));
+  const hubAge = newestHubActivityAge(join(REPO_ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'research'));
   const hubPids = hubInboxProcessIds();
   const now = Date.now();
   const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), now });

@@ -33,7 +33,7 @@
    model selection. Не писать в агрегаты сырые тексты сообщений и
    tool/result. Конкретные имена событий из ответа требуют локальной
    проверки по нашему журналу.
-2. **Сделать read-only агрегатор** `session.v4.jsonl.zstd → workspace/metrics/`
+2. **Сделать read-only агрегатор** `session.v4.jsonl.zstd → workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/`
    без изменения исходных журналов; сначала baseline, потом пилоты.
 3. **Схема метрик в духе OTel GenAI и оценки агентов:** task success,
    pass@k/pass^k (где применимо), число шагов, повторы, токены на

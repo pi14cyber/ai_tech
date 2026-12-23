@@ -1,8 +1,8 @@
 
 
-## Переименование в workspace/strategy и разведение слоёв (15.12.2026)
+## Переименование в workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy и разведение слоёв (15.12.2026)
 
-Зона `workspace/goals/` переименована в `workspace/strategy/`; цели человека — `O-NNN` в
+Зона `workspace/n0001_ai_tech/n0001_workspace/artifacts/goals/` переименована в `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/`; цели человека — `O-NNN` в
 `objectives.json` (+ `revision`), `OBJECTIVES.md` генерируется. Скрипты: `strategy.py` и
 `verify_strategy.py` (22-й блок приёмки «Стратегия: цели, планы, сводки»). Шаблон `goal.md` →
 `objective.md`; в сводке добавлена «Уверенность» (не оценена/зелёная/жёлтая/красная).

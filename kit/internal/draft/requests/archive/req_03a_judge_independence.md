@@ -7,8 +7,8 @@
 **Задача запроса:** найти релевантные источники и алгоритмы — **без кода**: как в существующей практике обеспечивают независимость проверяющего от автора и как отличают проверку от самоотчёта
 **Внешний сервис:** (имя сервиса)
 **Сервис проверен:** да / нет (нет — ворота заблокированы, задание в очередь)
-**Исполнитель запроса:** человек (агент в сеть не ходит; ответ положить в `workspace/responses/inbox/`)
-**Ответ писать в:** `workspace/responses/req_03a_judge_independence.answer.md`
+**Исполнитель запроса:** человек (агент в сеть не ходит; ответ положить в `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox/`)
+**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_03a_judge_independence.answer.md`
 **Заготовка ответа:** `internal/draft/responses/inbox/req_03a_judge_independence.answer.md`
 **Вопросов:** 5
 **Пакет:** 1 из 1

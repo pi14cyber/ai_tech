@@ -22,16 +22,16 @@ function fixture() {
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, typeof data === 'string' ? data : JSON.stringify(data, null, 2));
   };
-  mk('workspace', 'hub', 'state');
+  mk('workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state');
   mk('hub', 'knowledge', 'facts');
   mk('hub', 'knowledge', 'hypotheses');
   mk('hub', 'collection', 'sources');
-  mk('workspace', 'hub', 'проекты', 'A');
-  mk('workspace', 'hub', 'проекты', 'B');
+  mk('workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'проекты', 'A');
+  mk('workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'проекты', 'B');
   mk('inbox', 'requests');
   mk('inbox', 'answers');
 
-  wr('workspace/hub/проекты/A/реестр.json', {
+  wr('workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/A/реестр.json', {
     project: 'A',
     sources: [
       { name: 'a1', status: 'active', records: 10, lastRun: '2026-12-01T10:00:00Z' },
@@ -39,13 +39,13 @@ function fixture() {
     ],
     requests: { queued: 1, applied: 0, rejected: 0, всего: 1 },
   });
-  wr('workspace/hub/проекты/A/стор/аудит.json', {
+  wr('workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/A/стор/аудит.json', {
     сформирован: '2026-12-15T10:00:00Z',
     всего: 10,
     сОшибкой: 1,
     источники: [{ проект: 'A', источник: 'a1', ошибка: 'HTTP 429' }],
   });
-  wr('workspace/hub/проекты/B/реестр.json', {
+  wr('workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты/B/реестр.json', {
     project: 'B',
     sources: [{ name: 'b1', status: 'active', records: 0 }],
     requests: { queued: 0, applied: 1, rejected: 0, всего: 1 },
@@ -102,7 +102,7 @@ check('сводка собирается с кодом 0', () => {
   assert.match(out, /сводка: источников 3/);
 });
 
-const digestPath = path.join(root, 'workspace', 'hub', 'state', 'digest_latest.json');
+const digestPath = path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'digest_latest.json');
 const digest = JSON.parse(fs.readFileSync(digestPath, 'utf8'));
 
 check('секции идут в заданном порядке', () => {
@@ -143,12 +143,12 @@ check('voice_summary не длиннее 600 символов', () => {
 check('JSON не больше 4 КБ, MD не больше 800 слов', () => {
   const raw = fs.readFileSync(digestPath);
   assert.ok(raw.length <= 4096, 'JSON ' + raw.length + ' байт');
-  const md = fs.readFileSync(path.join(root, 'workspace', 'hub', 'state', 'digest_latest.md'), 'utf8');
+  const md = fs.readFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'digest_latest.md'), 'utf8');
   assert.ok(md.split(/\s+/).filter(Boolean).length <= 800);
 });
 
 check('журнал сводок получил строку', () => {
-  const lines = fs.readFileSync(path.join(root, 'workspace', 'hub', 'state', 'журнал-сводок.ndjson'), 'utf8')
+  const lines = fs.readFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'журнал-сводок.ndjson'), 'utf8')
     .trim().split('\n');
   assert.strictEqual(lines.length, 1);
   const row = JSON.parse(lines[0]);
@@ -156,7 +156,7 @@ check('журнал сводок получил строку', () => {
 });
 
 check('живой лок даёт код 2 и не перезаписывает сводку', () => {
-  const lock = path.join(root, 'workspace', 'hub', 'state', 'hub.lock');
+  const lock = path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'hub.lock');
   fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, started_at: new Date().toISOString() }));
   const before = fs.readFileSync(digestPath, 'utf8');
   const status = runStatus(root);
@@ -166,7 +166,7 @@ check('живой лок даёт код 2 и не перезаписывает 
 });
 
 check('мёртвый лок не мешает сборке', () => {
-  const lock = path.join(root, 'workspace', 'hub', 'state', 'hub.lock');
+  const lock = path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'hub', 'state', 'hub.lock');
   fs.writeFileSync(lock, JSON.stringify({ pid: 999999, started_at: '2026-01-01T00:00:00Z' }));
   const status = runStatus(root);
   assert.strictEqual(status, 0);

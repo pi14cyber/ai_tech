@@ -941,7 +941,7 @@ window.__ModuleLoader__.load({
       return () => { observer.disconnect(); clearInterval(poll); if (frame !== null) cancelAnimationFrame(frame); };
     }
 
-    // Hot-test audio constants (kit/scripts/голос-чат.py listen()/say()).
+    // Hot-test audio constants (kit/checks/tests/голос-чат.py listen()/say()).
     // Normalized to Float32 [-1..1]; hot test used int16 units divided by 32768.
     const HOTTEST = {
       preRollMs: 360,

@@ -190,7 +190,7 @@
 
 **Оговорки.** У `anthropics/skills` и `vercel-labs/agent-skills` корневой лицензии нет — только чтение и идеи, без переноса текста. `N1arko/redaktura-skills` под CC BY 4.0: перенос возможен только с атрибуцией, поэтому формулировки свои, а не цитаты. `impeccable` и `ui-ux-pro-max` распространяют навык копиями в десятки каталогов — это антипример к нашему правилу «только ссылки, без копий». `redpolitika.md` — экземпляр редполитики проекта 77К, данные владельца, в набор не входит.
 
-**Что из этого вошло в набор:** карточка `kit/knowledge/03_practices/russian_text.md` (типографика, канцелярит, маркеры машинного текста, оценка, форма редполитики, конфликт тире), 17-я проверка `kit/scripts/verify_ru_text.py`, 31-й шаблон `kit/templates/redpolicy.md` и строки в `repo_registry.md`/`contributions.md`. Код и чужие тексты не переносились. Файлы владельца разложены: пример редполитики — `kit/internal/draft/examples/redpolitika-77k.md`, xlsx — в `inbox/`, дубль удалён.
+**Что из этого вошло в набор:** карточка `kit/knowledge/03_practices/russian_text.md` (типографика, канцелярит, маркеры машинного текста, оценка, форма редполитики, конфликт тире), 17-я проверка `kit/checks/tests/verify_ru_text.py`, 31-й шаблон `kit/templates/reviews/redpolicy.md` и строки в `repo_registry.md`/`contributions.md`. Код и чужие тексты не переносились. Файлы владельца разложены: пример редполитики — `kit/internal/draft/examples/redpolitika-77k.md`, xlsx — в `inbox/`, дубль удалён.
 
 ## 2. Практики, которые стоит взять
 

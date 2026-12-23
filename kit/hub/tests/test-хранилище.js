@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const корень = fs.mkdtempSync(path.join(os.tmpdir(), 'watcher-хранилище-'));
 process.env.HUB_ROOT = корень;
-const х = require('../src/хранилище');
+const х = require('../src/archive/хранилище');
 
 let пройдено = 0;
 let провалено = 0;

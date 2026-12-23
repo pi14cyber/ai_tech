@@ -11,7 +11,7 @@ const { spawnSync } = require('node:child_process');
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-test-'));
 process.env.HUB_DATA = path.join(tempRoot, 'hub-data');
-const { создатьПланировщик, разобратьRetryAfter } = require('../src/планировщик');
+const { создатьПланировщик, разобратьRetryAfter } = require('../src/collectors/планировщик');
 
 let passed = 0;
 function ok(name, condition) {
@@ -116,8 +116,8 @@ function newBox(name, settings = {}, random = () => 0.5) {
 
   console.log('\nинтеграция с сеть.js: 429 пишет backoff и Retry-After');
   {
-    const сеть = require('../src/сеть');
-    const планировщик = require('../src/планировщик');
+    const сеть = require('../src/collectors/сеть');
+    const планировщик = require('../src/collectors/планировщик');
     сеть.сброситьСчётчики();
     const originalFetch = global.fetch;
     try {

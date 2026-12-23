@@ -91,7 +91,7 @@
 кто их владелец, чем они проверяются и что остаётся человеку.
 
 Документ не заменяет собой `kit/AGENTS.md`, `kit/METHODOLOGY.md`,
-`kit/STRUCTURE.md` или `kit/rules/canon.json`: он связывает их в одну карту.
+`kit/STRUCTURE.md` или `kit/rules/canon/canon.json`: он связывает их в одну карту.
 Если правило поведения расходится с `AGENTS.md`, прав канон правил; если
 число или статус — прав `canon.json`. Этот файл отвечает на вопрос «какие
 сущности и на какую строгость проверки мы вообще обещаем», а не задаёт
@@ -127,21 +127,21 @@ Markdown-реестры (`REGISTRY-*`, `OBJECTIVES.md`, `CHECKS.md`) — про�
 | **Факт F-ID** | `kit/knowledge/facts.yaml`; владелец — агент после разбора | `AGENTS.md` §3; шаблоны кейса и запроса | `verify_facts.py`: поля, ссылка на S-ID, уровень, статус, дубль утверждения — **H/F**; истинность — **E** | `m4-external-check` |
 | **Карточка знания** | `kit/knowledge/**/*.md`; владелец — агент | `knowledge/INDEX.md`, `templates/knowledge-card.md` | `verify_knowledge.py`: паспорт, срок, индекс — **H/F**; смысл и качество источника — **E** | `m4-external-check`, `m1-repo-search`, `08-documents` |
 | **Навык** | `kit/skills/<имя>/SKILL.md`; владелец — владелец набора | `skills/INDEX.md`, `STRUCTURE.md`, `m7-skill-writer` | `verify_skills.py` — шапка, имя, размер, граница (**H**); `verify_adapters.py` — ссылки (**H**); `verify_consistency.py` — число и реестр (**H/F**); `eval_skills.py --check` — форма отчёта (**F/E**) | загружается по триггеру; пишется через `m7-skill-writer` |
-| **Кандидат в навык** | `workspace/skills/candidates.md`; владелец — человек | `m7-skill-writer`, `templates/skill-candidate.md` | форма и журнал — **F**; решение о включении — **M** | `m7-skill-writer` |
-| **Проверка (verify)** | `kit/scripts/verify*.py`, `check_hashes.json`; владелец — владелец набора | `AGENTS.md` §13, `canon.json.checks_expected`, `CHECKS.md` | `verify_canon.py` — состав, хэши, версия (**H**); `verify_sandbox.py` — совпадение копии (**H**); коды 0/1/2 | запускается агентом перед объявлением готовности |
-| **Шаблон** | `kit/templates/<имя>.md`; владелец — владелец набора | `STRUCTURE.md`, `templates/README.md`, `canon.counts.templates` | `verify_consistency.py` — число и таблицы (**H/F**); `verify_docs.py` — ссылки (**H/F**) | копируется в `workspace/` или внутреннюю зону; агент шаблоны не правит |
+| **Кандидат в навык** | `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/candidates.md`; владелец — человек | `m7-skill-writer`, `templates/skill-candidate.md` | форма и журнал — **F**; решение о включении — **M** | `m7-skill-writer` |
+| **Проверка (verify)** | `kit/checks/tests/verify*.py`, `check_hashes.json`; владелец — владелец набора | `AGENTS.md` §13, `canon.json.checks_expected`, `CHECKS.md` | `verify_canon.py` — состав, хэши, версия (**H**); `verify_sandbox.py` — совпадение копии (**H**); коды 0/1/2 | запускается агентом перед объявлением готовности |
+| **Шаблон** | `kit/templates/<имя>.md`; владелец — владелец набора | `STRUCTURE.md`, `templates/README.md`, `canon.counts.templates` | `verify_consistency.py` — число и таблицы (**H/F**); `verify_docs.py` — ссылки (**H/F**) | копируется в `workspace/n0001_ai_tech/n0001_workspace/artifacts/` или внутреннюю зону; агент шаблоны не правит |
 | **Входящая единица и журнал** | `inbox/` + таблица в `inbox/README.md`; владелец — человек приносит, агент разбирает | `INBOX-PIPELINE.md`, `inbox/README.md`, `inbox.py` | `verify_inbox.py` + `inbox.py check` (**H**): зоны, журнал, статусы, TXT, депозит, кейс, выезд; `selftest_inbox.py` (**H** e2e) | правила пайплайна; запросы — `m4-external-check` |
-| **Кейс и депозит** | `workspace/cases/…`; владелец — агент | `templates/case.md`, `INBOX-PIPELINE.md` | `inbox.py check` / `verify_inbox.py`: существование пути кейса и депозита, F/S в журнале — **H/F**; качество разбора — **E** | этапы работы и `m4` |
-| **Запрос и ответ** | `workspace/requests`, `workspace/responses` (у проекта — внутренние зоны); владелец — человек отправляет | `AGENTS.md` §4, `m4-external-check`, `templates/request-*`, `response-*` | `verify_requests.py` — шапка, разделы, Q-нумерация, пара (**H/F**); `verify_research.py` — полнота по Q, ссылки/белые пятна (**H/F**); `pair_rules.py --selftest` (**H**) | `m4-external-check` |
-| **Состояние** | `workspace/state.md`; владелец — агент, поля решения/подписи — человек | `AGENTS.md` §6, §11, `templates/state.md` | `check_workspace.py` — обязательные блоки и заполненность некоторых полей (**H/F**); верность состояния — **E/M** | `m2-work-router`, `m3-judge` |
-| **Версия результата** | одна строка в `workspace/state.md`; владелец — агент | `AGENTS.md` §5–§6 | `check_workspace.py` — наличие/форма (**F**); совпадение с отчётами — дисциплина и судья (**E**) | `m3-judge`, этапы `04–06` |
-| **Решение и подпись человека** | `workspace/state.md`, `workspace/memory/decisions.md`; владелец — только человек | `AGENTS.md` §5, `templates/decisions.md` | **не автоматизируется**; агент не вписывает подпись; проверка — человек и судья (**E/M**) | `m3-judge`, `04`, `05`, `07` |
-| **Гипотеза, допущение, доказательство** | `workspace/hadi-tracker.md`, `assumptions.md`, `research/`, интервью; владелец — человек и агент | `METHODOLOGY.md`, `templates/hadi-tracker.md`, `assumptions.md`, `interview.md` | `verify_planning.py` — форма плана/критериев (**F**); сила сигнала и вердикт — **E/M** | `01`, `02`, `03`, `05`, `07`, `p1` |
-| **Артефакт и обязательство** | `workspace/artifact.md`, записи разговоров; владелец — агент собирает, человек показывает | `METHODOLOGY.md`, `templates/artifact.md`, `interview.md` | `check_workspace.py` — форма/поля (**F**); показ только после судьи и подписи (**M**) | `04`, `07`, `m3-judge` |
+| **Кейс и депозит** | `workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/…`; владелец — агент | `templates/case.md`, `INBOX-PIPELINE.md` | `inbox.py check` / `verify_inbox.py`: существование пути кейса и депозита, F/S в журнале — **H/F**; качество разбора — **E** | этапы работы и `m4` |
+| **Запрос и ответ** | `workspace/n0001_ai_tech/n0001_workspace/artifacts/requests`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses` (у проекта — внутренние зоны); владелец — человек отправляет | `AGENTS.md` §4, `m4-external-check`, `templates/request-*`, `response-*` | `verify_requests.py` — шапка, разделы, Q-нумерация, пара (**H/F**); `verify_research.py` — полнота по Q, ссылки/белые пятна (**H/F**); `pair_rules.py --selftest` (**H**) | `m4-external-check` |
+| **Состояние** | `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`; владелец — агент, поля решения/подписи — человек | `AGENTS.md` §6, §11, `templates/state.md` | `check_workspace.py` — обязательные блоки и заполненность некоторых полей (**H/F**); верность состояния — **E/M** | `m2-work-router`, `m3-judge` |
+| **Версия результата** | одна строка в `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`; владелец — агент | `AGENTS.md` §5–§6 | `check_workspace.py` — наличие/форма (**F**); совпадение с отчётами — дисциплина и судья (**E**) | `m3-judge`, этапы `04–06` |
+| **Решение и подпись человека** | `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/memory/decisions.md`; владелец — только человек | `AGENTS.md` §5, `templates/decisions.md` | **не автоматизируется**; агент не вписывает подпись; проверка — человек и судья (**E/M**) | `m3-judge`, `04`, `05`, `07` |
+| **Гипотеза, допущение, доказательство** | `workspace/n0001_ai_tech/n0001_workspace/artifacts/hadi-tracker.md`, `assumptions.md`, `research/`, интервью; владелец — человек и агент | `METHODOLOGY.md`, `templates/hadi-tracker.md`, `assumptions.md`, `interview.md` | `verify_planning.py` — форма плана/критериев (**F**); сила сигнала и вердикт — **E/M** | `01`, `02`, `03`, `05`, `07`, `p1` |
+| **Артефакт и обязательство** | `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifact.md`, записи разговоров; владелец — агент собирает, человек показывает | `METHODOLOGY.md`, `templates/artifact.md`, `interview.md` | `check_workspace.py` — форма/поля (**F**); показ только после судьи и подписи (**M**) | `04`, `07`, `m3-judge` |
 | **Шаг маршрута** | `kit/START.md`, `m2-work-router`, `turn.py`; владелец — агент | `AGENTS.md` §1, `START.md` | косвенно через состояние и план (**F**); отдельного жёсткого теста каждого перехода нет | `m2-work-router` |
-| **Цель O-NNN, план P-NNN, сводка B-NNN** | `workspace/strategy/`; владелец — человек ставит цель, агент ведёт план | `AGENTS.md` §17, `strategy.py`, `templates/objective.md`, `plan.md`, `brief.md` | `verify_strategy.py` — реестры, ссылки, поля, форма сводки (**H/F**); достижение цели — **M/E** | `m5-planning-router`, `p1`–`p3` |
-| **Носители, зоны, адаптеры** | `kit/`, `workspace/`, `inbox/`, `.dsh/.claude/.agents`; владелец — правила зон | `AGENTS.md` §10, `STRUCTURE.md` | `verify_structure.py`, `verify_layers.py`, `verify_docs.py`, `verify_adapters.py`, `verify_sandbox.py` (**H**) | все агенты и оболочки |
-| **Голосовой навык и линтер** | `kit/skills/m8-plain-russian-voice/`, `kit/scripts/voice_lint.py`; владелец — владелец набора | `skills/INDEX.md`, `STRUCTURE.md`, `m8` | навык проходит те же **H**-проверки, что другие; `voice_lint.py --selftest` — отдельный **F/E**-контур; смысл и TTS — **E/M** | `m8-plain-russian-voice` |
+| **Цель O-NNN, план P-NNN, сводка B-NNN** | `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/`; владелец — человек ставит цель, агент ведёт план | `AGENTS.md` §17, `strategy.py`, `templates/objective.md`, `plan.md`, `brief.md` | `verify_strategy.py` — реестры, ссылки, поля, форма сводки (**H/F**); достижение цели — **M/E** | `m5-planning-router`, `p1`–`p3` |
+| **Носители, зоны, адаптеры** | `kit/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/`, `inbox/`, `.dsh/.claude/.agents`; владелец — правила зон | `AGENTS.md` §10, `STRUCTURE.md` | `verify_structure.py`, `verify_layers.py`, `verify_docs.py`, `verify_adapters.py`, `verify_sandbox.py` (**H**) | все агенты и оболочки |
+| **Голосовой навык и линтер** | `kit/skills/m8-plain-russian-voice/`, `kit/checks/tests/voice_lint.py`; владелец — владелец набора | `skills/INDEX.md`, `STRUCTURE.md`, `m8` | навык проходит те же **H**-проверки, что другие; `voice_lint.py --selftest` — отдельный **F/E**-контур; смысл и TTS — **E/M** | `m8-plain-russian-voice` |
 
 ## 3. Связи и жизненные циклы
 
@@ -186,7 +186,7 @@ Markdown-реестры (`REGISTRY-*`, `OBJECTIVES.md`, `CHECKS.md`) — про�
    проверка, навык/роль.
 2. Если сущность претендует на **H**, нужна машинная проверка и тест на
    дефект; без этого она остаётся **F**, **E** или **M**.
-3. Новые числа, лимиты и статусы вносятся в `kit/rules/canon.json`, а не
+3. Новые числа, лимиты и статусы вносятся в `kit/rules/canon/canon.json`, а не
    только в текст. Человеческое описание сверяется с каноном.
 4. Производные реестры пересобираются генератором; руками их не правят.
 5. Изменение фиксируется в `kit/CHANGELOG.md`; при смысловом изменении
@@ -208,7 +208,7 @@ Markdown-реестры (`REGISTRY-*`, `OBJECTIVES.md`, `CHECKS.md`) — про�
 
 Дата: 20.12.2026. Статус: основополагающая карта машинного слоя.
 Дополняет `kit/ONTOLOGY.md` и не заменяет `kit/AGENTS.md`,
-`kit/METHODOLOGY.md` или `kit/rules/canon.json`.
+`kit/METHODOLOGY.md` или `kit/rules/canon/canon.json`.
 
 ## 1. На какой теории основана карта
 
@@ -246,8 +246,8 @@ ai_tech — не кодинг-агент и не замена модели. Эт
 |---|---|---|---|
 | **Agent loop** | маршрут `START.md` → `m2-work-router` → `turn.py`, `state.md`, стоп-условия §11, циклы HADI и инбокса, `selftest_inbox` | есть состояние, возврат к проверке, остановка при исчерпании лимитов; E2E проверяет цикл инбокса | нет автономного рантайм-цикла; шаг ведёт человек или оболочка; отдельного жёсткого теста маршрута мало |
 | **LLM integration** | провайдера нет; оболочка DSH даёт модель. ai_tech задаёт инструкции, контекст, навыки и формат ответа | модель заменяема; правила и качество вывода не привязаны к одному вендору | нет своего роутинга, кэша и учёта стоимости; это осознанно не наш слой |
-| **Tools & actions** | `kit/scripts/`, 22 навыка, шаблоны, проверки, `voice_lint.py`; будущий `hub` | действия оформлены как воспроизводимые процедуры и команды; машинные проверки до объявления готовности | не все инструменты входят в единую приёмку; `hub` пока не модуль; часть операций живёт правилами, а не кодом |
-| **Memory & context** | `state.md`, `workspace/`, кейсы, F/S-реестры, `knowledge/INDEX.md`, `skills/INDEX.md`, прогрессивное раскрытие навыков | долгие задачи опираются на файлы, а не на чат; есть провенанс источников и freshness TTL | бюджет контекста и компакция не измеряются набором; часть лучшей теории остаётся во внутренних черновиках |
+| **Tools & actions** | `kit/checks/tests/`, 22 навыка, шаблоны, проверки, `voice_lint.py`; будущий `hub` | действия оформлены как воспроизводимые процедуры и команды; машинные проверки до объявления готовности | не все инструменты входят в единую приёмку; `hub` пока не модуль; часть операций живёт правилами, а не кодом |
+| **Memory & context** | `state.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/`, кейсы, F/S-реестры, `knowledge/INDEX.md`, `skills/INDEX.md`, прогрессивное раскрытие навыков | долгие задачи опираются на файлы, а не на чат; есть провенанс источников и freshness TTL | бюджет контекста и компакция не измеряются набором; часть лучшей теории остаётся во внутренних черновиках |
 | **Safety & permissions** | зоны `AGENTS.md` §10, запрет сети, подпись человека, коды 0/1/2, read-only песочница и адаптеры только ссылками, жёсткая приёмка инбокса | ошибка становится видимой; агент не может подменить подпись или обойти отказ; секреты вне git | нет policy-as-code для каждого инструмента; нет карантина/trust-tier сторонних навыков; проверки не покрывают смысл |
 | **Orchestration** | один агент; подагенты только по прямой просьбе; голосовой помощник и исполнитель — разные роли; `m3-judge` как отдельный проход | нет лишнего multi-agent по умолчанию; независимая проверка сохраняется | границы оркестрации закреплены текстом, а не рантайм-политикой; голосовой контур пока живёт отдельно от `hub` |
 | **Extensibility** | `kit/skills/` (22), `m7-skill-writer`, `repo_registry.md`, адаптеры трёх оболочек, шаблоны, `canon.json` | контракт навыка, триггеры, проверка до включения, реестр источников и лицензий | поведенческий `skill-eval` ручной; `canon.json` не содержит онтологию, только числа/якоря; trust-tier и скан внешних навыков не реализованы |
@@ -256,7 +256,7 @@ ai_tech — не кодинг-агент и не замена модели. Эт
 
 Сильнейшая сторона ai_tech — **проверяемая среда**, а не объём промпта:
 
-- 22 блока `python kit/scripts/verify.py` с кодами 0/1/2;
+- 22 блока `python kit/checks/verify.py` с кодами 0/1/2;
 - `verify_canon.py` сверяет числа, якоря и sha256 тел проверок;
 - `selftest_inbox.py` и `pair_rules.py --selftest` проверяют цикл, а не
   только наличие файлов;
@@ -292,7 +292,7 @@ ai_tech — не кодинг-агент и не замена модели. Эт
 4. **Поведение навыков оценивается вручную.** `eval_skills.py` проверяет
    форму отчёта, но не запускает модель; без прогона навык не доказан.
 5. **Метрики и наблюдаемость опыта пусты.** `activity-map.md` и
-   `workspace/profile.md` не заполнены, прогонов метрик ноль. Без этого
+   `workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md` не заполнены, прогонов метрик ноль. Без этого
    harness engineering остаётся статичной дисциплиной, а не обучением на
    обратной связи.
 6. **Нет автоматического бюджета контекста и компакции.** Есть
