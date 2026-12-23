@@ -103,7 +103,7 @@ test('очередь показывается по shortId сессии', () => 
   assert.equal(out.rows[0].shortId, 'bbbb2222');
 });
 
-test('любая сессия с непустой очередью блокирует общий idle-перезапуск', () => {
+test('непустая очередь Telegram-модуля отображается, но не блокирует idle-перезапуск', () => {
   const s = makeState();
   const out = activitySummary(s, {
     sessions: [
@@ -114,9 +114,23 @@ test('любая сессия с непустой очередью блокир�
     logAgeMs: 400000,
     quietMs: 300000,
   });
-  assert.equal(out.busyCount, 1);
-  assert.deepEqual(out.busyIds, [S2]);
-  assert.equal(out.idle, false);
+  assert.equal(out.busyCount, 0);
+  assert.deepEqual(out.busyIds, []);
+  assert.equal(out.rows.find((r) => r.id === S2).queue, 1, 'счётчик остаётся видимым для диагностики');
+  assert.equal(out.idle, true, 'залипшая очередь не должна держать вечный busy');
+});
+
+test('SSE-сессия вне /sessions считается занятой только пока события свежие', () => {
+  const s = makeState();
+  applyEvent(s, { seq: 1, time: 1000, sessionId: S2, type: 'turn/start' });
+  const fresh = activitySummary(s, { sessions: [], logAgeMs: 400000, quietMs: 300000, now: 100000 });
+  assert.equal(fresh.busyCount, 1);
+  assert.deepEqual(fresh.busyIds, [S2]);
+  assert.equal(fresh.idle, false);
+  const stale = activitySummary(s, { sessions: [], logAgeMs: 400000, quietMs: 300000, now: 301001 });
+  assert.equal(stale.busyCount, 0);
+  assert.deepEqual(stale.busyIds, []);
+  assert.equal(stale.idle, true, 'потерянный turn/end не блокирует рестарт навсегда');
 });
 
 test('нативный running/pendingInteraction из uiSession.sessionStatus блокирует idle-перезапуск', () => {

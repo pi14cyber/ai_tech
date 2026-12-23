@@ -1180,3 +1180,17 @@ facts:
     status: подтверждён
     verified: 2026-12-23
     tags: [Heritrix3, релиз, архивный краулер]
+  - id: F-169
+    claim: "Публичный репозиторий google-research/harness2 (Harness², Recursive Agent Harnessing for an Open World) — исследовательский Apache-2.0 Python-фреймворк для рекурсивного улучшения агентной обвязки при замороженных весах LLM: task-level Propose–Probe–Compose и harnessing-level обновление improvement harness. Проверено по README и метаданным коммита 6868817518876de8fd170c6a8354daca273b6191 23.12.2026; это не DeepSeek Harness."
+    source: "S-161"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-23
+    tags: [Harness2, google-research, agent harness, recursive optimization]
+  - id: F-170
+    claim: "В pyproject.toml google-research/harness2 указаны name=\"harness2\", version=\"0.1.0\", license=\"Apache-2.0\", requires-python=\">=3.12,<3.14\" и классификатор Operating System :: POSIX. Это метаданные проекта; применимость к Windows и заявленные в статье приросты качества независимо не проверялись."
+    source: "S-162"
+    level: "внешнее"
+    status: "подтверждён"
+    verified: 2026-12-23
+    tags: [Harness2, license, Python, POSIX]

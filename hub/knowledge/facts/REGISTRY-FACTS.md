@@ -172,5 +172,7 @@
 | F-166 | Страница релизов mikf/gallery-dl на 23.12.2026 показывает тег v1.32.23 и сообщает, что активная разработка перенесена на Codeberg (в ответе указана v1.32.22). | S-158 | внешнее | подтверждён | 2026-12-23 |
 | F-167 | CLI-документация Browsertrix Crawler документирует опции -w/--workers, --postLoadDelay, --pageExtraDelay/--delay, --profile/--loadProfile и --useRobots/--robots. | S-159 | внешнее | подтверждён | 2026-12-23 |
 | F-168 | Страница релизов internetarchive/heritrix3 на 23.12.2026 показывает релиз 3.20.0 (в ответе указан 3.19.0). | S-160 | внешнее | подтверждён | 2026-12-23 |
+| F-169 | Публичный репозиторий google-research/harness2 (Harness², Recursive Agent Harnessing for an Open World) — исследовательский Apache-2.0 Python-фреймворк для рекурсивного улучшения агентной обвязки при замороженных весах LLM: task-level Propose–Probe–Compose и harnessing-level обновление improvement harness. Проверено по README и метаданным коммита 6868817518876de8fd170c6a8354daca273b6191 23.12.2026; это не DeepSeek Harness. | S-161 | внешнее | подтверждён | 2026-12-23 |
+| F-170 | В pyproject.toml google-research/harness2 указаны name=\"harness2\", version=\"0.1.0\", license=\"Apache-2.0\", requires-python=\">=3.12,<3.14\" и классификатор Operating System :: POSIX. Это метаданные проекта; применимость к Windows и заявленные в статье приросты качества независимо не проверялись. | S-162 | внешнее | подтверждён | 2026-12-23 |
 
-Фактов: 168.
+Фактов: 170.

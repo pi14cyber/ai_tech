@@ -267,11 +267,20 @@ export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = 
     };
   });
   rows.sort((a, b) => (b.state === 'running' ? 1 : 0) - (a.state === 'running' ? 1 : 0) || b.updatedAt - a.updatedAt);
-  // Бездействие — это отсутствие работы ВО ВСЕХ сессиях: активный или
-  // ожидающий ход, а также непустая очередь сообщений любой сессии.
-  const busyIds = new Set(rows.filter((r) => r.state === 'running' || r.state === 'waiting' || r.queue > 0).map((r) => r.id));
-  // Сессии, о которых знает только поток событий (их ещё нет в /sessions), тоже считаем.
-  for (const s of busySessions(state)) if (!rows.some((r) => r.id === s.id)) busyIds.add(s.id);
+  // Бездействие — это отсутствие реально работающих/ожидающих сессий.
+  // `queue` — наблюдательное зеркало Telegram-модуля: оно может залипнуть
+  // после ошибки хода или рестарта шины, поэтому в busyIds не входит.
+  // Пока живая сессия running/waiting, её очередь и так не даст idle.
+  const busyIds = new Set(rows.filter((r) => r.state === 'running' || r.state === 'waiting').map((r) => r.id));
+  const rowIds = new Set(rows.map((r) => r.id));
+  // Сессии, о которых знает только поток событий (их ещё нет в /sessions),
+  // считаем занятыми лишь пока события по ним свежие. Пропущенный turn/end
+  // не должен держать рестарт вечно.
+  for (const s of busySessions(state)) {
+    if (rowIds.has(s.id)) continue;
+    const lastEventAt = Number(s.lastEventAt || s.turnStartedAt || 0);
+    if (lastEventAt > 0 && now - lastEventAt < quietMs) busyIds.add(s.id);
+  }
   // Тот же смысл занятости, что у нативной левой панели DSH: running или
   // pendingInteraction. Снимок присылает клиент; устаревший (>30 с) игнорируем.
   for (const id of Array.isArray(nativeBusyIds) ? nativeBusyIds : []) busyIds.add(String(id));

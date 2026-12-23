@@ -554,7 +554,7 @@ def main(argv=None) -> int:
                    help="для отклонённого ответа: новая уточнённая пара запрос→ответ (можно несколько раз)")
     p.add_argument("--не-повторять", dest="not_repeat", action="store_true",
                    help="для отклонённого ответа: не повторять запрос (нужна --причина)")
-    p.add_argument("--причина", default="", help="причина решения по отклонённому ответу")
+    p.add_argument("--причина", dest="reason", default="", help="причина решения по отклонённому ответу")
     add_common(p)
     p.set_defaults(func=cmd_close)
 

@@ -1444,3 +1444,21 @@ sources:
     date: 2026-12-23
     license: "не проверялось в сохранённом фрагменте"
     status: "проверено"
+  - id: S-161
+    kind: "repo"
+    title: "google-research/harness2 — official repository README"
+    url: "https://github.com/google-research/harness2"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/google-research-harness2/README.md"
+    author: "Google Research"
+    date: 2026-12-23
+    license: "Apache-2.0"
+    status: "проверено"
+  - id: S-162
+    kind: "repo"
+    title: "google-research/harness2 — pyproject metadata"
+    url: "https://github.com/google-research/harness2/blob/main/pyproject.toml"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/google-research-harness2/pyproject.toml"
+    author: "Google Research"
+    date: 2026-12-23
+    license: "Apache-2.0"
+    status: "проверено"

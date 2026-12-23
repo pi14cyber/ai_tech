@@ -164,5 +164,7 @@
 | S-158 | documentation | Releases · mikf/gallery-dl | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/6d34554c9f214bfe.pdf | не проверялось в сохранённом фрагменте | проверено |
 | S-159 | documentation | Browsertrix Crawler — All Command-Line Options | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/eee4a91f578eebc9.pdf | не проверялось в сохранённом фрагменте | проверено |
 | S-160 | documentation | Releases · internetarchive/heritrix3 | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/43ab8fcabfafdc76.pdf | не проверялось в сохранённом фрагменте | проверено |
+| S-161 | repo | google-research/harness2 — official repository README | workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/google-research-harness2/README.md | Apache-2.0 | проверено |
+| S-162 | repo | google-research/harness2 — pyproject metadata | workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/google-research-harness2/pyproject.toml | Apache-2.0 | проверено |
 
-Источников: 160.
+Источников: 162.
