@@ -209,52 +209,48 @@ function собратьUrlsИзФайла(путь) {
   return итог;
 }
 
+function заголовокПохожНаОшибку(значение) {
+  const текст = String(значение || '').replace(/\s+/g, ' ').trim();
+  if (!текст) return false;
+  return /(?:^|[-–—|:]\s*)(?:error(?=\s*[:.\-–—]|\s*$)|ошибка(?=\s*(?:[:.\-–—]|\d)|\s*$)|403|404|500|502|503|access\s+denied|access\s+forbidden|forbidden|not\s+found|page\s+not\s+found|temporarily\s+unavailable|service\s+unavailable|too\s+many\s+requests|request\s+could\s+not\s+be\s+satisfied|just\s+a\s+moment|attention\s+required|verify\s+you\s+are\s+human|checking\s+your\s+browser|доступ\s+ограничен|подозрительная\s+активность|проверка\s+запроса|не\s+уда[её]тся\s+дать\s+ответ|не\s+уда[её]тся\s+получить\s+доступ\s+к\s+сайту|этот\s+сайт\s+не\s+работает|this\s+site\s+can(?:'|’)?t\s+be\s+reached|this\s+page\s+isn(?:'|’)?t\s+working)(?=$|[\s.:;!?—–|-])/iu.test(текст);
+}
+
 function напечататьСтраницу(url, арг) {
   if (!fs.existsSync(СКРИПТ_ПЕЧАТИ)) throw new Error(`не найден скрипт печати: ${СКРИПТ_ПЕЧАТИ}`);
   const временная = fs.mkdtempSync(path.join(os.tmpdir(), 'watcher-первоисточник-'));
   const выход = path.join(временная, 'page.pdf');
-  try {
-    const параметры = [СКРИПТ_ПЕЧАТИ, url, `--папка=${временная}`, `--выход=${выход}`];
-    // Заголовок берём из живого DOM (OG/Twitter/H1/document.title), а не из
-    // метаданных PDF: так страницы ошибок и заглушки отсеиваются до архива.
-    const лимитСтраницы = Math.min(60000, Math.max(15000, Number(арг.таймаутПечати) || 60000));
-    параметры.push('--проверить-заголовок', `--таймаут=${лимитСтраницы}`);
-    if (арг.окно) параметры.push('--окно');
-    if (арг.а4) параметры.push('--а4');
-    if (арг.безКолонтитулов) параметры.push('--без-колонтитулов');
-    const запуск = spawnSync(process.execPath, параметры, {
-      encoding: 'utf8',
-      timeout: арг.таймаутПечати,
-      windowsHide: true,
-      maxBuffer: 16 * 1024 * 1024,
+  const лимитСтраницы = Math.min(60000, Math.max(15000, Number(арг.таймаутПечати) || 60000));
+  const общие = [СКРИПТ_ПЕЧАТИ, url, `--папка=${временная}`, `--выход=${выход}`, `--таймаут=${лимитСтраницы}`];
+  if (арг.окно) общие.push('--окно');
+  if (арг.а4) общие.push('--а4');
+  if (арг.безКолонтитулов) общие.push('--без-колонтитулов');
+  function запустить(дополнительные) {
+    const запуск = spawnSync(process.execPath, [...общие, ...дополнительные], {
+      encoding: 'utf8', timeout: арг.таймаутПечати, windowsHide: true, maxBuffer: 16 * 1024 * 1024,
     });
     const текстОшибки = `${запуск.stderr || ''}\n${запуск.stdout || ''}`.trim();
-    if (запуск.error) {
-      const ошибка = new Error(`печать страницы: ${запуск.error.message}`);
-      ошибка.код = 'failed';
-      throw ошибка;
-    }
+    if (запуск.error) { const ошибка = new Error(`печать страницы: ${запуск.error.message}`); ошибка.код = 'failed'; throw ошибка; }
     if (запуск.status !== 0) {
       const ошибка = new Error(текстОшибки || `печать страницы завершилась с кодом ${запуск.status}`);
-      ошибка.код = запуск.status === 3 ? 'blocked' : 'failed';
-      throw ошибка;
+      ошибка.код = запуск.status === 3 ? 'blocked' : 'failed'; throw ошибка;
     }
     if (!fs.existsSync(выход)) throw new Error('Chrome не записал PDF');
     const метаФайл = `${выход}.json`;
-    const мета = fs.existsSync(метаФайл) ? JSON.parse(fs.readFileSync(метаФайл, 'utf8')) : {};
-    const буфер = fs.readFileSync(выход);
+    return fs.existsSync(метаФайл) ? JSON.parse(fs.readFileSync(метаФайл, 'utf8')) : {};
+  }
+  try {
+    // Быстрый print-to-pdf по умолчанию. Медленный CDP с DOM-заголовком —
+    // только если PDF-метаданные не дали заголовок или он похож на ошибку.
+    let мета = запустить([]);
+    if (!String(мета.title || '').trim() || заголовокПохожНаОшибку(мета.title)) {
+      мета = запустить(['--проверить-заголовок']);
+    }
     if (!String(мета.title || '').trim()) {
-      const ошибка = new Error('не получен заголовок страницы; успешность выкачки не подтверждена');
-      ошибка.код = 'failed';
-      throw ошибка;
+      const ошибка = new Error('не получен заголовок страницы; успешность выкачки не подтверждена'); ошибка.код = 'failed'; throw ошибка;
     }
     return {
-      буфер,
-      finalUrl: мета.finalUrl || url,
-      title: мета.title || null,
-      titleSource: мета.titleSource || null,
-      titleCandidates: мета.titleCandidates || null,
-      meta: мета,
+      буфер: fs.readFileSync(выход), finalUrl: мета.finalUrl || url, title: мета.title || null,
+      titleSource: мета.titleSource || null, titleCandidates: мета.titleCandidates || null, meta: мета,
     };
   } finally {
     try { fs.rmSync(временная, { recursive: true, force: true }); } catch { /* */ }
@@ -286,6 +282,12 @@ async function выполнитьЗадачу(url, вид, арг) {
       корень: арг.корень,
       архив: арг.архив,
     });
+  }
+  const доступ = await сеть.доступ(url);
+  if (!доступ || !доступ.разрешено) {
+    const ошибка = new Error(`robots.txt закрывает ${url}${доступ?.шаблон ? ` (шаблон «${доступ.шаблон}»)` : ''}`);
+    ошибка.код = 'blocked';
+    throw ошибка;
   }
   await планировщик.ожидатьСлот(url);
   const печать = напечататьСтраницу(url, арг);
@@ -413,7 +415,7 @@ async function main() {
         if (!httpStatus && (статус === 'blocked' || /защит|проверк|access denied|доступ огранич|403|429|503/i.test(String(ошибка.message || '')))) {
           httpStatus = 403;
         }
-        if ([403, 429, 502, 503, 504].includes(httpStatus)) {
+        if ([403, 413, 429, 502, 503, 504].includes(httpStatus)) {
           await планировщик.зафиксироватьИсход(url, { ok: false, status: httpStatus });
         }
       }
@@ -473,11 +475,12 @@ async function main() {
       for (const { пункт, проверка } of отложить) {
         const запись = {
           url: пункт.url, kind: пункт.kind, host: проверка.host,
-          reason: проверка.reason, until: проверка.untilIso,
-          untilMs: проверка.until, waitMs: проверка.waitMs,
+          reason: проверка.reason, until: проверка.untilIso || null,
+          untilMs: проверка.until || null, waitMs: проверка.waitMs ?? null,
         };
         отложенные.push(запись);
-        console.log(`отложено: ${пункт.url} [${пункт.kind}] — ${проверка.host} в backoff до ${проверка.untilIso} (${Math.ceil(проверка.waitMs / 1000)} с); повторить позже`);
+        const когда = проверка.blocked ? 'бессрочно (403; нужен ручной разбор)' : `до ${проверка.untilIso} (${Math.ceil(проверка.waitMs / 1000)} с)`;
+        console.log(`отложено: ${пункт.url} [${пункт.kind}] — ${проверка.host} ${когда}; повторить позже`);
       }
       break;
     }

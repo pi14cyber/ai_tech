@@ -87,23 +87,31 @@ function newBox(name, settings = {}, random = () => 0.5) {
   {
     const b = newBox('backoff', {
       интервалХостаМс: 0, джиттерХостаМс: 0, максНаХостЗаЧас: 20,
-      базаBackoffМс: 1000, максBackoffМс: 60000, джиттерBackoffМс: 0,
+      базаBackoffМс: 1000, максBackoffМс: 60000, джиттерBackoffМс: 0, максRetryAfterМс: 3600000,
     }, () => 0);
-    await b.sched.ожидатьСлот('https://example.org/1');
-    const r1 = await b.sched.зафиксироватьИсход('https://example.org/1', { ok: false, status: 403 });
-    ok('403 даёт base backoff', r1.backoffUntil === b.now + 1000 && r1.failures === 1);
-    const r2 = await b.sched.зафиксироватьИсход('https://example.org/2', { ok: false, status: 429, retryAfter: '7' });
-    ok('429 с Retry-After 7s: экспонента 2s не перебивает заголовок', r2.backoffUntil === b.now + 7000 && r2.failures === 2);
-    const waited = await b.sched.ожидатьСлот('https://example.org/3');
+    await b.sched.ожидатьСлот('https://blocked.example/1');
+    const r1 = await b.sched.зафиксироватьИсход('https://blocked.example/1', { ok: false, status: 403 });
+    ok('403 — терминальная блокировка без backoff', r1.blocked === true && r1.backoffUntil === 0);
+    await assert.rejects(() => b.sched.ожидатьСлот('https://blocked.example/next'), (e) => e.код === 'blocked_host');
+    ok('заблокированный по 403 хост не получает новый слот', b.sched.проверитьBackoff('https://blocked.example/next').reason === 'blocked');
+    await b.sched.ожидатьСлот('https://throttle.example/1');
+    const r2 = await b.sched.зафиксироватьИсход('https://throttle.example/1', { ok: false, status: 429, retryAfter: '7' });
+    ok('429 с Retry-After 7s: экспонента 1s не перебивает заголовок', r2.backoffUntil === b.now + 7000 && r2.failures === 1);
+    const waited = await b.sched.ожидатьСлот('https://throttle.example/2');
     ok('следующий слот ждёт backoff хоста', waited.waitMs >= 7000);
-    const r3 = await b.sched.зафиксироватьИсход('https://example.org/3', { ok: true });
+    const r3 = await b.sched.зафиксироватьИсход('https://throttle.example/2', { ok: true });
     ok('успех сбрасывает failures и backoff', r3.failures === 0 && r3.backoffUntil === 0);
-    const noWait = await b.sched.ожидатьСлот('https://example.org/4');
+    const noWait = await b.sched.ожидатьСлот('https://throttle.example/3');
     ok('после успеха backoff снят', noWait.waitMs === 0);
-    const r404 = await b.sched.зафиксироватьИсход('https://example.org/4', { ok: false, status: 404 });
+    const r404 = await b.sched.зафиксироватьИсход('https://throttle.example/3', { ok: false, status: 404 });
     ok('404 не включает ban-backoff', r404.failures === 0 && r404.backoffUntil === 0);
-    const r502 = await b.sched.зафиксироватьИсход('https://example.org/4', { ok: false, status: 502 });
+    const r502 = await b.sched.зафиксироватьИсход('https://throttle.example/3', { ok: false, status: 502 });
     ok('502 включает backoff', r502.failures === 1 && r502.backoffUntil > b.now);
+    await b.sched.ожидатьСлот('https://cap.example/1');
+    const r413 = await b.sched.зафиксироватьИсход('https://cap.example/1', { ok: false, status: 413 });
+    ok('413 включает backoff даже без Retry-After', r413.failures === 1 && r413.backoffUntil > b.now);
+    const rBig = await b.sched.зафиксироватьИсход('https://cap.example/2', { ok: false, status: 429, retryAfter: '999999' });
+    ok('Retry-After ограничен максRetryAfterМс', rBig.backoffUntil === b.now + 3600000);
   }
 
   console.log('\nразбор Retry-After');
@@ -138,14 +146,20 @@ function newBox(name, settings = {}, random = () => 0.5) {
   console.log('\nпроверка backoff без сна и пакетный обход заблокированного хоста');
   {
     const b = newBox('deferred-check', { интервалХостаМс: 0, джиттерХостаМс: 0, базаBackoffМс: 10000, максBackoffМс: 60000, джиттерBackoffМс: 0 }, () => 0);
-    await b.sched.ожидатьСлот('https://blocked.example/a');
-    await b.sched.зафиксироватьИсход('https://blocked.example/a', { ok: false, status: 403 });
+    await b.sched.ожидатьСлот('https://throttled.example/a');
+    await b.sched.зафиксироватьИсход('https://throttled.example/a', { ok: false, status: 429 });
     const before = b.sched.сколькоЗаЧас();
-    const check = b.sched.проверитьBackoff('https://blocked.example/b');
+    const check = b.sched.проверитьBackoff('https://throttled.example/b');
     ok('активный backoff виден без ожидания и не тратит слот', check.отложен === true && check.waitMs > 0 && b.sched.сколькоЗаЧас() === before);
     ok('другой хост не отложен', b.sched.проверитьBackoff('https://clean.example/b').отложен === false);
     b.advance(check.waitMs + 1);
-    ok('после истечения backoff хост снова доступен', b.sched.проверитьBackoff('https://blocked.example/b').отложен === false);
+    ok('после истечения backoff хост снова доступен', b.sched.проверитьBackoff('https://throttled.example/b').отложен === false);
+    const blocked = newBox('blocked-403', { интервалХостаМс: 0, джиттерХостаМс: 0 }, () => 0);
+    await blocked.sched.ожидатьСлот('https://waf.example/a');
+    await blocked.sched.зафиксироватьИсход('https://waf.example/a', { ok: false, status: 403 });
+    blocked.advance(365 * 24 * 3600 * 1000);
+    ok('403 не разблокируется сам по времени', blocked.sched.проверитьBackoff('https://waf.example/b').reason === 'blocked');
+    await assert.rejects(() => blocked.sched.ожидатьСлот('https://waf.example/b'), (e) => e.код === 'blocked_host');
   }
   {
     const box = fs.mkdtempSync(path.join(os.tmpdir(), 'planner-batch-'));
@@ -192,6 +206,20 @@ function newBox(name, settings = {}, random = () => 0.5) {
     } finally {
       fs.rmSync(box, { recursive: true, force: true });
     }
+  }
+
+  console.log('\nCrawl-delay из robots поднимает интервал хоста');
+  {
+    const b = newBox('crawl-delay', { интервалХостаМс: 1000, джиттерХостаМс: 0, максНаХостЗаЧас: 20 }, () => 0);
+    await b.sched.ожидатьСлот('https://crawl.example/a');
+    await b.sched.установитьCrawlDelay('crawl.example', 3);
+    const next = await b.sched.ожидатьСлот('https://crawl.example/b');
+    ok('crawl-delay 3s даёт паузу 3000ms вместо 1000ms', next.waitMs === 3000);
+    const other = await b.sched.ожидатьСлот('https://other.example/a');
+    ok('crawl-delay не влияет на другой хост', other.waitMs === 0);
+    await b.sched.установитьCrawlDelay('crawl.example', 0);
+    const afterReset = await b.sched.ожидатьСлот('https://crawl.example/c');
+    ok('сброс crawl-delay возвращает базовый интервал', afterReset.waitMs === 1000);
   }
 
   fs.rmSync(tempRoot, { recursive: true, force: true });

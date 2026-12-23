@@ -23,9 +23,12 @@ const НАСТРОЙКИ = {
   базаBackoffМс: 30000,
   максBackoffМс: 15 * 60 * 1000,
   джиттерBackoffМс: 3000,
+  максRetryAfterМс: 6 * 60 * 60 * 1000,
+  максCrawlDelayМс: 24 * 60 * 60 * 1000,
   таймаутБлокировкиМс: 30000,
 };
-const BACKOFF_STATUSES = new Set([403, 429, 502, 503, 504]);
+// 403 — терминальная блокировка (WAF/anti-bot), без автоматических повторов.
+const BACKOFF_STATUSES = new Set([413, 429, 502, 503, 504]);
 const пауза = (мс) => new Promise((готово) => setTimeout(готово, мс));
 
 function разобратьRetryAfter(value, now = Date.now()) {
@@ -70,6 +73,8 @@ function создатьПланировщик({
               lastAt: Number(h.lastAt) || 0,
               failures: Number(h.failures) || 0,
               backoffUntil: Number(h.backoffUntil) || 0,
+              blocked: Boolean(h.blocked),
+              crawlDelayMs: Math.max(0, Number(h.crawlDelayMs) || 0),
             };
           }
         }
@@ -102,7 +107,9 @@ function создатьПланировщик({
     for (const [host, h] of Object.entries(state.хосты)) {
       if ((Number(h.lastAt) || 0) < граница
         && (Number(h.backoffUntil) || 0) <= now
-        && (Number(h.failures) || 0) === 0) {
+        && (Number(h.failures) || 0) === 0
+        && !h.blocked
+        && !(Number(h.crawlDelayMs) || 0)) {
         delete state.хосты[host];
       }
     }
@@ -159,8 +166,14 @@ function создатьПланировщик({
         throw error;
       }
       const h = state.хосты[host] || { lastAt: 0, failures: 0, backoffUntil: 0 };
+      if (h.blocked) {
+        const error = new Error(`хост ${host} заблокирован по 403; автоматический повтор запрещён (нужен ручной разбор)`);
+        error.код = 'blocked_host';
+        throw error;
+      }
       const джиттер = Math.max(0, Math.floor(случайного() * опции.джиттерХостаМс));
-      const earliest = (Number(h.lastAt) || 0) + опции.интервалХостаМс + джиттер;
+      const интервал = Math.max(опции.интервалХостаМс, Number(h.crawlDelayMs) || 0);
+      const earliest = (Number(h.lastAt) || 0) + интервал + джиттер;
       const slot = Math.max(now, earliest, Number(h.backoffUntil) || 0);
       state.запросы.push({ at: slot, host });
       h.lastAt = slot;
@@ -182,9 +195,15 @@ function создатьПланировщик({
       почистить(state, now);
       const h = state.хосты[host] || { lastAt: 0, failures: 0, backoffUntil: 0 };
       const status = Number(исход.status) || 0;
-      const retryMs = разобратьRetryAfter(исход.retryAfter ?? исход.retryAfterSec, now);
+      const retryMs = Math.min(опции.максRetryAfterМс, разобратьRetryAfter(исход.retryAfter ?? исход.retryAfterSec, now));
       if (исход.ok) {
         h.failures = 0;
+        h.backoffUntil = 0;
+        h.blocked = false;
+      } else if (status === 403) {
+        // WAF/anti-bot: повтор идентичного запроса только эскалирует блокировку.
+        h.blocked = true;
+        h.failures = (Number(h.failures) || 0) + 1;
         h.backoffUntil = 0;
       } else if (BACKOFF_STATUSES.has(status) || retryMs > 0) {
         h.failures = (Number(h.failures) || 0) + 1;
@@ -206,7 +225,11 @@ function создатьПланировщик({
     if (url.protocol !== 'https:') throw new Error(`только https: ${адрес}`);
     const now = сейчас();
     const state = прочитать();
-    const until = Number(state.хосты[url.host]?.backoffUntil) || 0;
+    const h = state.хосты[url.host];
+    if (h && h.blocked) {
+      return { отложен: true, host: url.host, reason: 'blocked', waitMs: 0, until: 0, untilIso: null, blocked: true };
+    }
+    const until = Number(h?.backoffUntil) || 0;
     if (until > now) {
       return {
         отложен: true,
@@ -218,6 +241,24 @@ function создатьПланировщик({
       };
     }
     return { отложен: false, host: url.host };
+  }
+
+  async function установитьCrawlDelay(хост, секунды) {
+    const host = String(хост || '').trim();
+    if (!host) return;
+    const значение = Number(секунды);
+    const crawlDelayMs = Number.isFinite(значение) && значение > 0
+      ? Math.min(опции.максCrawlDelayМс, Math.round(значение * 1000))
+      : 0;
+    await сБлокировкой(() => {
+      const state = прочитать();
+      const h = state.хосты[host] || { lastAt: 0, failures: 0, backoffUntil: 0 };
+      if (Number(h.crawlDelayMs) !== crawlDelayMs) {
+        h.crawlDelayMs = crawlDelayMs;
+        state.хосты[host] = h;
+        записать(state);
+      }
+    });
   }
 
   function сколькоЗаЧас() {
@@ -235,6 +276,7 @@ function создатьПланировщик({
     файл,
     настройки: опции,
     ожидатьСлот,
+    установитьCrawlDelay,
     зафиксироватьИсход,
     проверитьBackoff,
     сколькоЗаЧас,
@@ -251,6 +293,7 @@ module.exports = {
   файл: поУмолчанию.файл,
   настройки: поУмолчанию.настройки,
   ожидатьСлот: поУмолчанию.ожидатьСлот,
+  установитьCrawlDelay: поУмолчанию.установитьCrawlDelay,
   зафиксироватьИсход: поУмолчанию.зафиксироватьИсход,
   проверитьBackoff: поУмолчанию.проверитьBackoff,
   сколькоЗаЧас: поУмолчанию.сколькоЗаЧас,

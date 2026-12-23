@@ -181,15 +181,22 @@ function изФайла(хост) {
   try {
     const данные = JSON.parse(fs.readFileSync(файл, 'utf8'));
     if (!данные.до || данные.до < Date.now()) return null;
-    return данные.правила || [];
+    return {
+      правила: данные.правила || [],
+      crawlDelay: Math.max(0, Number(данные.crawlDelay) || 0),
+    };
   } catch {
     return null;
   }
 }
 
-function вФайл(хост, правила) {
+function вФайл(хост, правила, crawlDelay = 0) {
   fs.mkdirSync(КЭШ, { recursive: true });
-  fs.writeFileSync(файлКэша(хост), JSON.stringify({ до: Date.now() + СУТКИ, правила }, null, 1), 'utf8');
+  fs.writeFileSync(файлКэша(хост), JSON.stringify({
+    до: Date.now() + СУТКИ,
+    правила,
+    crawlDelay: Number(crawlDelay) || 0,
+  }, null, 1), 'utf8');
 }
 
 /** Правила для хоста: память → файл → загрузка. 404 означает «всё можно». */
@@ -200,7 +207,8 @@ async function роботс(адрес) {
 
   const изПамяти = изФайла(url.host);
   if (изПамяти) {
-    const готово = { правила: изПамяти, crawlDelay: 0, найдено: true, источник: 'файл' };
+    const готово = { правила: изПамяти.правила, crawlDelay: изПамяти.crawlDelay, найдено: true, источник: 'файл' };
+    await планировщик.установитьCrawlDelay(url.host, готово.crawlDelay);
     кэшРоботс.set(url.origin, готово);
     return готово;
   }
@@ -209,12 +217,13 @@ async function роботс(адрес) {
   try {
     const ответ = await получить(`${url.origin}/robots.txt`);
     готово = { ...разобрать(ответ.тело), источник: 'сеть' };
-    вФайл(url.host, готово.правила);
+    вФайл(url.host, готово.правила, готово.crawlDelay);
   } catch (ошибка) {
     if (String(ошибка.message).includes('HTTP 404')) готово = { правила: [], crawlDelay: 0, найдено: false, источник: 'нет файла' };
     else if (String(ошибка.message).includes('HTTP 4')) готово = { правила: [], crawlDelay: 0, найдено: false, источник: 'нет доступа' };
     else throw ошибка;
   }
+  await планировщик.установитьCrawlDelay(url.host, готово.crawlDelay || 0);
   кэшРоботс.set(url.origin, готово);
   return готово;
 }
@@ -222,7 +231,7 @@ async function роботс(адрес) {
 /** Можно ли ходить по адресу: решение с шаблоном, который его накрыл. */
 async function доступ(адрес) {
   const правила = await роботс(адрес);
-  return { ...проверить(правила.правила, путьЗапроса(адрес)), источник: правила.источник };
+  return { ...проверить(правила.правила, путьЗапроса(адрес)), источник: правила.источник, crawlDelay: правила.crawlDelay || 0 };
 }
 
 module.exports = {
