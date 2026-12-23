@@ -195,6 +195,19 @@ allowlist: клон не делался. Команда `gh skills install …` 
 
 Документация: OpenAI PLANS.md, Claude Code sessions/todo, Gemini CLI, OpenCode скачаны; LangGraph и OpenHands — таймаут, остаются «найдено». arXiv 2609.00006 уже был в `kit/internal/docs/harness/originals/`, прочитан (11 production coding harnesses).
 
+
+## Из ответа req_48: инструменты вежливой выкачки (23.12.2026)
+
+Основание: ответ на `req_48_source_download_repos` от 23.12.2026 и запрос владельца на углублённый разбор кода. Клонируем только для чтения с `--depth 1`; чужой код не переносим, берём только проверяемые алгоритмы/параметры. Коммиты и выводы — в отчёте `workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/req48-code-audit-2026-12-23.md`.
+
+| Репозиторий | URL | Лицензия | Что даёт | Что взяли | Куда в наборе | Клонировать когда |
+|---|---|---|---|---|---|---|
+| urllib3/urllib3 | github.com/urllib3/urllib3 | MIT (по ответу) | Retry, Retry-After, backoff и джиттер | приёмы Retry/лимиты | не перенесено | разбор алгоритмов повторов |
+| requests-cache/requests-cache | github.com/requests-cache/requests-cache | BSD-2-Clause (по ответу) | персистентный HTTP-кэш, условные запросы | приёмы ETag/304-кэша | не перенесено | разбор условного кэша |
+| jd/tenacity | github.com/jd/tenacity | Apache-2.0 (по ответу) | стратегии повторов и ожиданий | ориентир backoff | не перенесено | разбор алгоритмов повторов |
+| scrapy/protego | github.com/scrapy/protego | BSD-3-Clause (проверено в сохранённой странице) | разбор robots.txt | сверка с нашим парсером | не перенесено | разбор robots-парсера |
+| gildas-lormeau/single-file-cli | github.com/gildas-lormeau/single-file-cli | AGPL-3.0 (проверено в сохранённой странице) | CLI-сохранение страниц и браузерный профиль | идея attach к ручному профилю | не перенесено | разбор браузерного контура |
+
 ## Как добавить источник из ответа внешнего валидатора
 
 1. Валидатор возвращает строки: репозиторий, URL, лицензия, что даёт, последний коммит, тесты/документация.
