@@ -17,5 +17,7 @@
 правила недельного бюджета — `docs/BUDGET.md`.
 
 Установка (DSH Desktop): `plugin_manager` → `install_bundle` с каталогом
-`D:\github\ai_tech\kit\quota`; затем команда `/quota` в новом сообщении.
+`D:\github\ai_tech\kit\extensions\quota`; затем команда `/quota` в новом сообщении.
+Этот же снапшот читают HUD/нижняя панель голосового оператора; при сбое
+записи они показывают последнее успешное значение.
 Проверка кода: `node --test tests/*.test.js`.

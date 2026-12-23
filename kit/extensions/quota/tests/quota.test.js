@@ -7,6 +7,7 @@ import {
   parseOpenCodeUsage,
   parseDeepSeekBalance,
   formatQuotaReport,
+  METRICS_DIR,
 } from '../index.js'
 
 test('OpenCode Go usage: percent is used, remaining is 100 - percent', () => {
@@ -59,4 +60,13 @@ test('client shows quota as a separate conversation.view tab next to trajectory,
   assert.match(source, /order:\s*20/)
   assert.match(source, /label:\s*\(\)\s*=>\s*translate\('title'\)/)
   assert.doesNotMatch(source, /conversation\.composer\.dock/)
+})
+
+test('snapshot is persisted in the repository owner metrics directory, not under kit/workspace', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url))
+  const repoRoot = path.resolve(here, '..', '..', '..', '..')
+  assert.equal(
+    path.resolve(METRICS_DIR),
+    path.join(repoRoot, 'workspace', 'n0001_ai_tech', 'n0001_workspace', 'artifacts', 'metrics'),
+  )
 })

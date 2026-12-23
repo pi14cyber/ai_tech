@@ -210,7 +210,7 @@ export function snapshotDirty(cwd, tool = 'unknown', extras = []) {
   const signature = crypto.createHash('sha256').update(files.map((f) => f.rel + '\0' + f.sha256).join('\0')).digest('hex');
   if (lastSnapshot.get(cwd) === signature) return { skipped: true, signature };
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const dest = path.join(cwd, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'checkpoints', 'governance-guard', `${stamp}-${process.pid}-${++snapshotCounter}`);
+  const dest = path.join(cwd, 'hub', '.state', 'governance-guard', `${stamp}-${process.pid}-${++snapshotCounter}`);
   for (const file of files) {
     const target = path.join(dest, 'files', file.rel);
     fs.mkdirSync(path.dirname(target), { recursive: true });

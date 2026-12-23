@@ -233,6 +233,27 @@ test('running из /sessions — прямой статус DSH, даже без 
   assert.equal(out.idle, true);
 });
 
+test('живые фоновые job-процессы DSH блокируют idle-рестарт', () => {
+  const out = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: false, updatedAt: 1 }],
+    logAgeMs: 500000, quietMs: 300000, hubActivityAgeMs: 500000,
+    jobPids: [4212, 4212], now: 1000000,
+  });
+  assert.equal(out.busyCount, 0, 'сессия уже idle');
+  assert.equal(out.jobBusy, true);
+  assert.deepEqual(out.backgroundJobPids, [4212]);
+  assert.equal(out.busyNow, true);
+  assert.equal(out.idle, false);
+  assert.match(formatSnapshot(out), /фоновые job-процессы DSH: 4212/);
+  const free = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: false, updatedAt: 1 }],
+    logAgeMs: 500000, quietMs: 300000, hubActivityAgeMs: 500000,
+    jobPids: [], now: 1000000,
+  });
+  assert.equal(free.jobBusy, false);
+  assert.equal(free.idle, true);
+});
+
 test('parseSseChunk читает data-кадры и пропускает ping', () => {
   const text = ': ping\n\ndata: {"seq":7,"sessionId":"s","type":"turn/start"}\n\ndata: not-json\n\n';
   const frames = parseSseChunk(text);

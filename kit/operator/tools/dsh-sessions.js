@@ -241,7 +241,17 @@ export function inboxWatcherBusy() {
   try { return inboxWatcherPending(JSON.parse(readFileSync(join(REPO_ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-watcher', 'service-state.json'), 'utf8'))); } catch { return false; }
 }
 
-export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [], nativeBusyIds = [], nativeCompactionIds = [], nativeTypingUntilMs = 0, inboxPending = false, now = Date.now() } = {}) {
+/** PID-ы живых дочерних DSH-раннеров фоновых tool jobs (кроме постоянного CUA-сервера). */
+export function activeBackgroundJobPids() {
+  if (process.platform !== 'win32') return [];
+  try {
+    const cmd = "Get-CimInstance Win32_Process -Filter \"Name='DeepSeek Harness.exe'\" | Where-Object { $_.CommandLine -like '*dsh-subprocess-local*runner.js*' -and $_.CommandLine -notlike '*dsh-cua-windows*' } | ForEach-Object { $_.ProcessId }";
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { encoding: 'utf8', timeout: 6000, windowsHide: true });
+    return [...new Set(out.split(/\s+/).map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0))];
+  } catch { return []; }
+}
+
+export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [], nativeBusyIds = [], nativeCompactionIds = [], nativeTypingUntilMs = 0, inboxPending = false, jobPids = [], now = Date.now() } = {}) {
   const rows = sessions.map((raw) => {
     const id = String(raw.id);
     const st = state.sessions[id] || {};
@@ -291,6 +301,8 @@ export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = 
   const compactionBusy = compactionBusyIds.length > 0;
   const busyCount = busyIds.size;
   const hubBusy = hubPids.length > 0;
+  const backgroundJobPids = [...new Set((Array.isArray(jobPids) ? jobPids : []).map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0))];
+  const jobBusy = backgroundJobPids.length > 0;
   // Окно тишины после печати начинается только когда статус «Печать…» уже
   // закончился (lastKey + 10 с), и длится полный quietMs.
   const typingQuietRemainingMs = nativeTypingUntilMs > 0 ? Math.max(0, nativeTypingUntilMs + quietMs - now) : 0;
@@ -298,12 +310,12 @@ export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = 
   const inboxBusy = !!inboxPending;
   // Для HUD: пока идёт работа, отсчёт ещё не начался; после её окончания
   // показываем остаток тишины по тому же расчёту, что и разрешение рестарта.
-  const busyNow = busyCount > 0 || hubBusy || inboxBusy || compactionBusy || nativeTypingUntilMs > now;
+  const busyNow = busyCount > 0 || hubBusy || jobBusy || inboxBusy || compactionBusy || nativeTypingUntilMs > now;
   const logQuietRemainingMs = Number.isFinite(logAgeMs) ? Math.max(0, quietMs - logAgeMs) : 0;
   const hubQuietRemainingMs = Number.isFinite(hubActivityAgeMs) ? Math.max(0, quietMs - hubActivityAgeMs) : 0;
   const quietRemainingMs = busyNow ? 0 : Math.max(logQuietRemainingMs, hubQuietRemainingMs, typingQuietRemainingMs);
   const idle = !busyNow && quietRemainingMs === 0;
-  return { busyCount, idle, rows, busyIds: [...busyIds], logAgeMs, hubBusy, hubPids, hubActivityAgeMs, inboxBusy, compactionBusy, compactionBusyIds, nativeTypingUntilMs, typingQuietRemainingMs, busyNow, quietRemainingMs };
+  return { busyCount, idle, rows, busyIds: [...busyIds], logAgeMs, hubBusy, hubPids, hubActivityAgeMs, inboxBusy, compactionBusy, compactionBusyIds, jobBusy, backgroundJobPids, nativeTypingUntilMs, typingQuietRemainingMs, busyNow, quietRemainingMs };
 }
 
 /** Короткий человекочитаемый отчёт для --снимок. */
@@ -311,12 +323,13 @@ export function formatSnapshot(summary) {
   const lines = [];
   const active = summary.rows.filter((r) => r.state === 'running' || r.state === 'waiting');
   if (summary.compactionBusy) lines.push(`идёт компактирование: ${(summary.compactionBusyIds || []).join(', ')}`);
-  const tail = summary.busyCount > 0
+  const tail = summary.busyCount > 0 || summary.jobBusy
     ? 'в DSH есть активность'
     : summary.idle
       ? 'в DSH нет активной работы'
       : (Number.isFinite(summary.logAgeMs) ? `журналы сессий менялись ${Math.round(summary.logAgeMs / 1000)} с назад` : 'активность неизвестна');
   lines.push(`сессий: ${summary.rows.length}; работают/ждут: ${summary.busyCount}; ${tail}`);
+  if (summary.jobBusy) lines.push(`фоновые job-процессы DSH: ${summary.backgroundJobPids.join(', ')} — не прерывать`);
   if (summary.hubBusy) lines.push(`отработка инбокса: идёт (pid ${summary.hubPids.join(', ')}) — не прерывать`);
   else if (summary.hubActivityAgeMs < 300000) lines.push(`отработка инбокса: файлы research менялись ${Math.round(summary.hubActivityAgeMs / 1000)} с назад`);
   for (const r of (active.length ? active : summary.rows.slice(0, 5))) {
@@ -518,8 +531,9 @@ async function main() {
   const sessions = bus?.sessions || [];
   const hubAge = newestHubActivityAge(join(REPO_ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'research'));
   const hubPids = hubInboxProcessIds();
+  const jobPids = activeBackgroundJobPids();
   const now = Date.now();
-  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), now });
+  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), jobPids, now });
   if (json) console.log(JSON.stringify({ ...summary, state: { seq: state.seq, idleSince: state.idleSince } }, null, 2));
   else console.log(formatSnapshot(summary));
   return bus ? (summary.busyCount ? 3 : 0) : 1;
