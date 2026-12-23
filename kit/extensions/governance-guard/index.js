@@ -98,7 +98,7 @@ export function detectDenial(execution) {
   return classifyDenial(execution)?.reason;
 }
 
-const ROLE_BINDINGS = path.join(REPO_ROOT, 'workspace', 'n0001_ai_tech', 'n0001_workspace', 'artifacts', 'role-bindings');
+const ROLE_BINDINGS = path.join(REPO_ROOT, 'hub', '.state', 'role-bindings');
 const READ_ONLY_TOOL_NAMES = new Set(['read', 'grep', 'glob', 'list', 'search', 'view', 'read_file', 'ls']);
 
 export function classifyRoleDenial(execution, bindingsDir = ROLE_BINDINGS) {

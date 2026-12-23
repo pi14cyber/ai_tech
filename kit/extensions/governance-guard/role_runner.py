@@ -28,7 +28,7 @@ except Exception:
     pass
 
 ROOT = Path(__file__).resolve().parents[3]
-BINDINGS = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "role-bindings"
+BINDINGS = ROOT / "hub" / ".state" / "role-bindings"
 ASSIGNMENTS = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "role-assignments"
 READ_ONLY_TOOLS = {"read", "grep", "glob", "list", "search", "view", "read_file", "ls"}
 SESSION_RE = re.compile(r"^[A-Za-z0-9._-]+$")
