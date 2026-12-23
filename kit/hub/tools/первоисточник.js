@@ -50,6 +50,7 @@ const СПРАВКА = `Сохранение первоисточника по U
   --окно                     печатать страницу в видимом Chrome (сайты за Cloudflare)
   --а4                       печатать страницу на A4 (медленный путь Chrome)
   --без-колонтитулов         не печатать колонтитулы страницы
+  --обновить                 перепроверить URL: для документа с ETag/Last-Modified — условный GET (304 переиспользует архив); для страницы — перепечатать, не брать готовый архив
   --сухо                     только показать, что будет сохранено, без сети и Chrome
   --справка                  эта справка
 
@@ -80,6 +81,7 @@ function аргументы(список) {
     окно: false,
     а4: false,
     безКолонтитулов: false,
+    обновить: false,
     сухо: false,
     справка: false,
   };
@@ -116,6 +118,7 @@ function аргументы(список) {
       case 'окно': итог.окно = true; break;
       case 'а4': итог.а4 = true; break;
       case 'без-колонтитулов': итог.безКолонтитулов = true; break;
+      case 'обновить': итог.обновить = true; break;
       case 'сухо': итог.сухо = true; break;
       case 'справка': case 'h': итог.справка = true; break;
       default: throw new Error(`неизвестный ключ: --${ключ}`);
@@ -263,13 +266,54 @@ function классифицироватьОшибку(ошибка) {
   return 'failed';
 }
 
+function результатИзПрежнего(прежний, url, арг, kind) {
+  if (!прежний || !прежний.manifest) return null;
+  const manifest = прежний.manifest;
+  const захват = (manifest.captures || []).find((x) => x.url === url) || (manifest.captures || [])[0] || {};
+  const project = захват.project || арг.проект;
+  const source = захват.source || арг.источник;
+  let txtFile;
+  try {
+    txtFile = path.join(первоисточники.папкаПроекции(арг.корень, project, source), `${manifest.docId}.txt`);
+  } catch { return null; }
+  if (!fs.existsSync(txtFile)) return null;
+  const папкаХаба = первоисточники.папкаАрхива(арг.корень, арг.архив);
+  const папкаПроекта = path.dirname(txtFile);
+  return {
+    ok: true, status: 'ok', reason: null, ocrNeeded: false, createdPdf: false, addedCapture: false,
+    docId: manifest.docId, sha256Pdf: manifest.pdf?.sha256 || null, sha256Txt: manifest.text?.sha256 || null,
+    pdfFile: прежний.pdfFile, manifestFile: прежний.manifestFile, txtFile,
+    pointerFile: path.join(папкаПроекта, `${manifest.docId}.json`),
+    projectIndex: path.join(папкаПроекта, 'index.jsonl'), hubIndex: path.join(папкаХаба, 'index.jsonl'),
+    pages: manifest.pdf?.pages ?? null, bytes: manifest.pdf?.bytes ?? 0, chars: manifest.text?.chars ?? 0,
+    extractor: { method: manifest.text?.method || null, version: manifest.text?.version || null },
+    title: захват.title || null, titleSource: захват.titleSource || null,
+    url: захват.url || url, kind: захват.kind || kind, statusText: 'ok', reused: true,
+  };
+}
+
 async function выполнитьЗадачу(url, вид, арг) {
+  const папкаХаба = первоисточники.папкаАрхива(арг.корень, арг.архив);
+  const прежний = первоисточники.найтиСохранённый(папкаХаба, url);
   if (вид === 'документ') {
+    if (!арг.обновить) {
+      const повтор = результатИзПрежнего(прежний, url, арг, 'linked-pdf');
+      if (повтор) return повтор;
+    }
+    const etag = прежний?.manifest?.http?.etag || null;
+    const lastModified = прежний?.manifest?.http?.lastModified || null;
     const загрузка = await первоисточники.скачатьPdf(url, {
       получитьБуфер: сеть.получитьБуфер,
       доступ: сеть.доступ,
+      etag: арг.обновить ? etag : null,
+      lastModified: арг.обновить ? lastModified : null,
       максимумБайт: арг.максБайт,
     });
+    if (загрузка.notModified) {
+      const повтор = результатИзПрежнего(прежний, url, арг, 'linked-pdf');
+      if (повтор) return повтор;
+      throw new Error('сервер ответил 304, но прежний архив недоступен для переиспользования');
+    }
     return первоисточники.сохранитьPdf({
       буфер: загрузка.буфер,
       url,
@@ -281,7 +325,13 @@ async function выполнитьЗадачу(url, вид, арг) {
       запись: арг.запись,
       корень: арг.корень,
       архив: арг.архив,
+      etag: загрузка.etag || null,
+      lastModified: загрузка.lastModified || null,
     });
+  }
+  if (!арг.обновить) {
+    const повтор = результатИзПрежнего(прежний, url, арг, 'page-pdf');
+    if (повтор) return повтор;
   }
   const доступ = await сеть.доступ(url);
   if (!доступ || !доступ.разрешено) {
@@ -318,10 +368,10 @@ function записатьОтчёт(файл, данные) {
 
 function вывестиРезультат(р) {
   if (р.status === 'ok') {
-    console.log(`сохранено: ${р.docId} [${р.kind}] ${р.title || р.url}`);
+    console.log(`${р.reused ? 'из архива' : 'сохранено'}: ${р.docId} [${р.kind}] ${р.title || р.url}`);
     console.log(`  PDF: ${р.pdfFile} (${р.pages} стр., ${р.bytes} байт)`);
     console.log(`  TXT: ${р.txtFile} (${р.chars} символов, ${р.extractor?.method || '?'})`);
-    console.log(`  манифест: ${р.manifestFile}; sha256 PDF: ${р.sha256Pdf}`);
+    console.log(`  манифест: ${р.manifestFile}; sha256 PDF: ${р.sha256Pdf}${р.reused ? '; повторная загрузка не выполнялась' : ''}`);
   } else if (р.status === 'no-text') {
     console.log(`нужен OCR: ${р.docId} [${р.kind}] ${р.title || р.url}`);
     console.log(`  PDF: ${р.pdfFile} (${р.pages} стр., ${р.bytes} байт); TXT не создан`);

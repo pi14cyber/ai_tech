@@ -15,6 +15,10 @@ const пути = require('../../config/paths');
 const КОРЕНЬ = пути.КОРЕНЬ;
 const КЭШ = path.join(пути.СОСТОЯНИЕ, 'robots');
 const ПРЕДСТАВЛЕНИЕ = 'watcher/0.1 (+local collector; robots.txt respected)';
+function представление() {
+  const контакт = String(process.env.HUB_CONTACT_EMAIL || '').trim();
+  return контакт ? `${ПРЕДСТАВЛЕНИЕ} contact:${контакт}` : ПРЕДСТАВЛЕНИЕ;
+}
 const СУТКИ = 24 * 60 * 60 * 1000;
 
 const настройки = {
@@ -42,7 +46,7 @@ async function получить(адрес, { заголовки = {}, etag, las
   const url = new URL(адрес);
   if (url.protocol !== 'https:') throw new Error(`только https: ${адрес}`);
   await планировщик.ожидатьСлот(адрес);
-  const шапка = { 'user-agent': ПРЕДСТАВЛЕНИЕ, accept: '*/*', ...заголовки };
+  const шапка = { 'user-agent': представление(), accept: '*/*', ...заголовки };
   if (etag) шапка['if-none-match'] = etag;
   if (lastModified) шапка['if-modified-since'] = lastModified;
 
@@ -82,6 +86,8 @@ async function получить(адрес, { заголовки = {}, etag, las
  */
 async function получитьБуфер(адрес, {
   заголовки = {},
+  etag,
+  lastModified,
   таймаутМс,
   максимумБайт = 100 * 1024 * 1024,
 } = {}) {
@@ -89,7 +95,9 @@ async function получитьБуфер(адрес, {
   if (url.protocol !== 'https:') throw new Error(`только https: ${адрес}`);
   if (!Number.isFinite(максимумБайт) || максимумБайт <= 0) throw new Error('максимумБайт: положительное число');
   await планировщик.ожидатьСлот(адрес);
-  const шапка = { 'user-agent': ПРЕДСТАВЛЕНИЕ, accept: '*/*', ...заголовки };
+  const шапка = { 'user-agent': представление(), accept: '*/*', ...заголовки };
+  if (etag) шапка['if-none-match'] = etag;
+  if (lastModified) шапка['if-modified-since'] = lastModified;
   let ответ;
   try {
     ответ = await fetch(адрес, {
@@ -105,11 +113,20 @@ async function получитьБуфер(адрес, {
     try { await ответ.body?.cancel?.(); } catch { /* */ }
     throw new Error(`редирект на не-https: ${итоговый.toString()}`);
   }
-  if (!ответ.ok) {
+  if (!ответ.ok && ответ.status !== 304) {
     const retryAfter = ответ.headers.get('retry-after');
     try { await ответ.body?.cancel?.(); } catch { /* */ }
     await планировщик.зафиксироватьИсход(адрес, { ok: false, status: ответ.status, retryAfter });
     throw new Error(`HTTP ${ответ.status}: ${адрес}`);
+  }
+  if (ответ.status === 304) {
+    await планировщик.зафиксироватьИсход(адрес, { ok: true });
+    return {
+      статус: 304, буфер: Buffer.alloc(0), тип: ответ.headers.get('content-type') || '',
+      etag: ответ.headers.get('etag') || etag || null,
+      lastModified: ответ.headers.get('last-modified') || lastModified || null,
+      url: ответ.url || адрес, bytes: 0,
+    };
   }
   const длина = Number(ответ.headers.get('content-length') || 0);
   if (Number.isFinite(длина) && длина > максимумБайт) {
@@ -236,6 +253,7 @@ async function доступ(адрес) {
 
 module.exports = {
   ПРЕДСТАВЛЕНИЕ,
+  представление,
   настройки,
   получить,
   получитьБуфер,

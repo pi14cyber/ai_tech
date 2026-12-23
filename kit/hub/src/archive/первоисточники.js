@@ -147,6 +147,8 @@ function проверитьРасширениеPdf(тип, буфер, отку�
 async function скачатьPdf(адрес, {
   получитьБуфер,
   доступ,
+  etag = null,
+  lastModified = null,
   максимумБайт = 100 * 1024 * 1024,
 } = {}) {
   const url = проверитьHttps(адрес);
@@ -162,8 +164,17 @@ async function скачатьPdf(адрес, {
   }
   const ответ = await получитьБуфер(url.toString(), {
     максимумБайт,
+    etag,
+    lastModified,
     заголовки: { accept: 'application/pdf,application/octet-stream;q=0.9,*/*;q=0.1' },
   });
+  if (ответ?.статус === 304) {
+    return {
+      notModified: true, etag: ответ.etag || etag || null,
+      lastModified: ответ.lastModified || lastModified || null,
+      url: url.toString(), finalUrl: ответ.url || url.toString(), статус: 304,
+    };
+  }
   const буфер = ответ?.буфер;
   if (!Buffer.isBuffer(буфер)) throw new Error('загрузка PDF: сервер не вернул буфер');
   if (буфер.length > максимумБайт) throw new Error(`PDF больше лимита ${максимумБайт} байт`);
@@ -175,6 +186,8 @@ async function скачатьPdf(адрес, {
     finalUrl: ответ.url || url.toString(),
     статус: ответ.статус ?? null,
     bytes: буфер.length,
+    etag: ответ.etag || null,
+    lastModified: ответ.lastModified || null,
   };
 }
 
@@ -383,6 +396,8 @@ function сохранитьPdf(параметры) {
     запись = null,
     корень,
     архив = null,
+    etag = null,
+    lastModified = null,
     now = new Date().toISOString(),
     извлечьТекст = извлечьТекстPdf,
   } = параметры || {};
@@ -525,6 +540,12 @@ function сохранитьPdf(параметры) {
     text: текстМета,
     status: статус,
     reason: причина,
+    ...(etag || lastModified ? {
+      http: {
+        etag: etag || null,
+        lastModified: lastModified || null,
+      },
+    } : {}),
     createdAt: существующийМанифест?.createdAt || now,
     updatedAt: now,
   };
@@ -670,6 +691,29 @@ function записатьОшибку(архив, данные) {
   }
 }
 
+/** Последний успешный архивный документ по точному URL; нужен для 304/повторного использования. */
+function найтиСохранённый(папкаХаба, url) {
+  try {
+    const indexFile = path.join(папкаХаба, 'index.jsonl');
+    if (!fs.existsSync(indexFile)) return null;
+    const строки = fs.readFileSync(indexFile, 'utf8').split(/\r?\n/).filter(Boolean);
+    for (let i = строки.length - 1; i >= 0; i -= 1) {
+      let entry;
+      try { entry = JSON.parse(строки[i]); } catch { continue; }
+      if (!entry || entry.url !== url || entry.status !== 'ok') continue;
+      const manifestFile = path.join(папкаХаба, `${entry.docId}.json`);
+      if (!fs.existsSync(manifestFile)) continue;
+      let manifest;
+      try { manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')); } catch { continue; }
+      if (!manifest || manifest.status !== 'ok' || !manifest.pdf?.file || !manifest.text) continue;
+      const pdfFile = path.join(папкаХаба, manifest.pdf.file);
+      if (!fs.existsSync(pdfFile)) continue;
+      return { entry, manifest, manifestFile, pdfFile };
+    }
+  } catch { /* архив нечитаем — просто качаем заново */ }
+  return null;
+}
+
 module.exports = {
   ПОРОГ_СИМВОЛОВ_НА_СТРАНИЦУ,
   ИМЯ_ПРОЕКТА,
@@ -690,6 +734,7 @@ module.exports = {
   собратьТекстИзСтраниц,
   извлечьТекстPdf,
   сохранитьPdf,
+  найтиСохранённый,
   пересобратьИндексАрхива,
   пересобратьИндексПроекта,
   ссылкиИзЗаписи,
