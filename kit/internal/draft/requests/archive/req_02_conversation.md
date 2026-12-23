@@ -4,7 +4,7 @@
 **Дата:** 19.10.2026
 **Каналы:** один, на выбор по покрытию темы
 **Категория:** `быстрая` — короткий объём, один канал; запускать в режиме быстрого поиска
-**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_02_conversation.answer.md`
+**Ответ писать в:** `hub/archive/originals/legacy-responses/req_02_conversation.answer.md`
 **Вопросов:** 4 (предел — шесть)
 **Состояние:** отвечено 4 из 4 — в архиве, ответ рядом: `req_02_conversation.answer.md`
 

@@ -1537,7 +1537,7 @@ class VoiceConductor {
   pathsFor(workspace, taskId, options) {
     const root = resolve(workspace);
     const taskDirRel = `.dsh/voice-operator/tasks/${taskId}`;
-    const resultDirRel = options.resultDir || 'workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator';
+    const resultDirRel = options.resultDir || 'hub/.state/voice-operator';
     const resultJsonRel = `${resultDirRel}/${taskId}.result.json`;
     const resultMdRel = `${resultDirRel}/${taskId}.result.md`;
     const taskDir = safeWorkspacePath(root, taskDirRel);
@@ -3249,7 +3249,7 @@ class VoiceConductor {
           if (!/[\\/]/.test(rel)) {
             const resultDir = String(this.state.paths?.resultDir || '').trim();
             if (resultDir) candidates.push(resolve(resultDir, basename(rel)));
-            if (root) candidates.push(resolve(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'voice-operator', basename(rel)));
+            if (root) candidates.push(resolve(root, 'hub', '.state', 'voice-operator', basename(rel)));
           }
         }
         let full = '';
@@ -5397,7 +5397,7 @@ export class VoiceOperatorService extends TypertRemoteService {
     }
     let quotaSnapshot = null;
     try {
-      const file = join(runtime.workspaceDir(), 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'metrics', 'quota-state.json');
+      const file = join(runtime.workspaceDir(), 'hub', '.state', 'metrics', 'quota-state.json');
       if (existsSync(file)) quotaSnapshot = JSON.parse(readFileSync(file, 'utf8'));
     } catch { /* optional quota snapshot */ }
     let info = { model: { provider: '', model: '' } };
@@ -5435,7 +5435,7 @@ export class VoiceOperatorService extends TypertRemoteService {
     } catch { /* no pending focus */ }
     let inboxInfo = null;
     try {
-      const watcherFile = join(runtime.workspaceDir(), 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-watcher', 'service-state.json');
+      const watcherFile = join(runtime.workspaceDir(), 'kit', 'operator', 'tools', 'inbox-watcher', 'service-state.json');
       const watcher = JSON.parse(readFileSync(watcherFile, 'utf8'));
       const active = Object.entries(watcher || {}).filter(([, item]) => item && ['running', 'retry_wait'].includes(item.status));
       if (active.length) {
@@ -5443,7 +5443,7 @@ export class VoiceOperatorService extends TypertRemoteService {
         const sessions = [];
         for (const [id] of active) {
           try {
-            const claim = JSON.parse(readFileSync(join(runtime.workspaceDir(), 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-claims', `${id}.json`), 'utf8'));
+            const claim = JSON.parse(readFileSync(join(runtime.workspaceDir(), 'hub', '.state', 'inbox-claims', `${id}.json`), 'utf8'));
             if (claim?.sessionId) sessions.push(String(claim.sessionId));
           } catch { /* claim may not exist */ }
         }

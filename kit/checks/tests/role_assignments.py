@@ -3,14 +3,14 @@
 """Проверка записей о назначении ролей и доказательств независимости.
 
 Контракт роли — kit/roles/contracts.json. Запись назначения лежит в
-workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments/<assignmentId>.json (личная зона, вне git).
+hub/checks/reports/roles/<assignmentId>.json (личная зона, вне git).
 Это v1-проверка декларации: она ловит логические противоречия (тот же
 автор и оценщик, один контекст, неверно заявленный I2/I3, изменённый
 артефакт), но не заменяет доверенный раннер и техническую изоляцию прав.
 
 Команды:
-    python kit/checks/tests/role_assignments.py check workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments/A-001.json
-    python kit/checks/tests/role_assignments.py check workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments
+    python kit/checks/tests/role_assignments.py check hub/checks/reports/roles/A-001.json
+    python kit/checks/tests/role_assignments.py check hub/checks/reports/roles
     python kit/checks/tests/role_assignments.py --self-test
 """
 

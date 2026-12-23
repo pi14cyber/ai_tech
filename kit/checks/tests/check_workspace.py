@@ -7,11 +7,11 @@
 отчёт ворот, отчёт судьи, журнал находок, состояние.
 
 Что проверяет (только если файлы есть):
- 1. `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` — есть блок шага, режим, счётчик вопросов, решение судьи,
+ 1. `hub/.state/owner/state.md` — есть блок шага, режим, счётчик вопросов, решение судьи,
     версия результата, исход ворот. Версия читается и как число, и как фраза
     «N — пояснение» (формы пишут именно фразу). Строка «Показ состоялся» —
     событие показа, а не подпись.
- 2. Отчёты ворот `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/prevalidation-*.md` — исход ровно из четырёх,
+ 2. Отчёты ворот `hub/knowledge/research/prevalidation-*.md` — исход ровно из четырёх,
     не меньше двух строк `Q` с адресом и датой,
     при исходе «прошло» остальные требования выполнены. Указанный в состоянии
     путь к отчёту обязан существовать на диске.
@@ -27,7 +27,7 @@
     артефакта, таблица состояния, строка «Показ состоялся»); показ, записанный
     только в таблицу, — тоже показ, и он обязан сойтись с полем «Статус»,
     решением судьи, подписью человека и журналом решений.
- 7. `workspace/n0001_ai_tech/n0001_workspace/artifacts/memory/decisions.md` — цитата, канал, дата и автор решения: «Кто
+ 7. `hub/knowledge/decisions/owner-memory/decisions.md` — цитата, канал, дата и автор решения: «Кто
     решил: агент» — код 1, решение принимает человек.
 
 Чего не проверяет: качество содержания, правдивость цитат, ход разговора; путь
@@ -345,7 +345,7 @@ def main():
                 if not sent.startswith("да"):
                     problems.append("state.md — запрос составлен, но человеком не отправлен: правки остановлены")
 
-    # Проверка поля «Уровень готовности делиться» в workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md
+    # Проверка поля «Уровень готовности делиться» в hub/.state/owner/profile.md
     # приостановлена решением владельца 22.12.2026: это вопрос онбординга
     # человека, он не должен блокировать техническую приёмку. Вернуть в
     # проверку только отдельным явным решением, когда профиль будет заполнен.
@@ -635,7 +635,7 @@ def main():
                       if outcome_of(field(read(report), "Исход ворот") or "") == "прошло"]
             if not passed:
                 problems.append("artifact.md — исход проверки «прошло», а отчёта предвалидации с исходом "
-                                "«прошло» в workspace/n0001_ai_tech/n0001_workspace/artifacts/research нет: ворота не пройдены")
+                                "«прошло» в hub/knowledge/research нет: ворота не пройдены")
             declared_report = field(content, "Отчёт предвалидации")
             if declared_report is not None and not path_exists_any(declared_report):
                 problems.append("artifact.md — отчёт предвалидации указан, но файла нет: %s" % declared_report)
@@ -681,9 +681,9 @@ def self_test():
     ok_root = os.path.join(base, "ok")
     bad_root = os.path.join(base, "bad")
     for root in (ok_root, bad_root):
-        os.makedirs(os.path.join(root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "research"))
-        os.makedirs(os.path.join(root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "responses"))
-        open(os.path.join(root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "responses", "req_01.answer.md"), "w",
+        os.makedirs(os.path.join(root, "hub", "knowledge", "research"))
+        os.makedirs(os.path.join(root, "hub", "archive", "originals", "legacy-responses"))
+        open(os.path.join(root, "hub", "archive", "originals", "legacy-responses", "req_01.answer.md"), "w",
              encoding="utf-8").write(
                  "# Ответ\n\nQ1.1: по данным сервиса ставка составляет 12 тысяч рублей в месяц, "
                  "источник — прайс-лист на сайте, проверено 01.10.2026, ссылка сохранена в отчёте.\n"
@@ -695,7 +695,7 @@ def self_test():
         "- **Режим:** обычный\n- **Задано вопросов:** 4\n"
         "- **Номер сессии:** 1\n"
         "- **Контур:** внешний\n- **Исход ворот:** прошло\n"
-        "- **Отчёт предвалидации:** workspace/n0001_ai_tech/n0001_workspace/artifacts/research/prevalidation-2026-10-20.md\n"
+        "- **Отчёт предвалидации:** hub/knowledge/research/prevalidation-2026-10-20.md\n"
         "- **Версия результата:** 1 — растёт при каждой переделке\n- **Готов к показу:** да\n"
         "- **Решение судьи:** показывать\n"
         "- **Решение человека:** «давай» | telegram | 20.10.2026\n"
@@ -714,14 +714,14 @@ def self_test():
     )
     artifact = (
         "# Артефакт\n\n- **Статус:** показан человеку\n"
-        "- **Версия результата:** 1 — единственный источник workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md\n"
+        "- **Версия результата:** 1 — единственный источник hub/.state/owner/state.md\n"
         "- **Кто собрал:** агент\n- **Исход проверки:** прошло\n"
-        "- **Отчёт предвалидации:** workspace/n0001_ai_tech/n0001_workspace/artifacts/research/prevalidation-2026-10-20.md\n"
+        "- **Отчёт предвалидации:** hub/knowledge/research/prevalidation-2026-10-20.md\n"
         "- **Текст сообщения человеку (до 80 слов):** Здравствуйте, собрал сводку.\n"
     )
     judge = (
         "# Отчёт судьи\n\n- **Что проверяли:** артефакт\n- **Кто проверял:** другой агент\n"
-        "- **Версия результата:** 1 — из workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md\n- **Итог проверок:** 1 из 9\n\n"
+        "- **Версия результата:** 1 — из hub/.state/owner/state.md\n- **Итог проверок:** 1 из 9\n\n"
         "| # | Что проверено | Как | Результат |\n|---|---|---|---|\n"
         "| 1 | числа | чтение | да |\n\n- **Решение судьи:** показывать\n"
     )
@@ -731,16 +731,16 @@ def self_test():
         "| 20.10.2026 | показать | проверено | «давай» | telegram | 20.10.2026 | Иван | встреча |\n"
     )
     for root in (ok_root, bad_root):
-        open(os.path.join(root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "state.md"), "w", encoding="utf-8").write(state)
-        open(os.path.join(root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "research", "prevalidation-2026-10-20.md"),
+        open(os.path.join(root, "hub", ".state", "owner", "state.md"), "w", encoding="utf-8").write(state)
+        open(os.path.join(root, "hub", "knowledge", "research", "prevalidation-2026-10-20.md"),
              "w", encoding="utf-8").write(report)
         open(os.path.join(root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "artifact.md"), "w", encoding="utf-8").write(artifact)
         open(os.path.join(root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "judge-report-2026-10-20.md"),
              "w", encoding="utf-8").write(judge)
-        os.makedirs(os.path.join(root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "memory"))
-        open(os.path.join(root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "memory", "decisions.md"),
+        os.makedirs(os.path.join(root, "hub", "knowledge", "decisions", "owner-memory"))
+        open(os.path.join(root, "hub", "knowledge", "decisions", "owner-memory", "decisions.md"),
              "w", encoding="utf-8").write(decisions)
-    bad_report = os.path.join(bad_root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "research", "prevalidation-2026-10-20.md")
+    bad_report = os.path.join(bad_root, "hub", "knowledge", "research", "prevalidation-2026-10-20.md")
     content = open(bad_report, encoding="utf-8").read().replace(":** прошло", ":** ____", 1)
     open(bad_report, "w", encoding="utf-8").write(content)
 
@@ -749,7 +749,7 @@ def self_test():
     esc_state = (state
                  .replace("Раундов без прогресса:** 0", "Раундов без прогресса:** 2")
                  .replace("Повторяющийся блокер:** нет", "Повторяющийся блокер:** 2 круга"))
-    open(os.path.join(esc_root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "state.md"), "w", encoding="utf-8").write(esc_state)
+    open(os.path.join(esc_root, "hub", ".state", "owner", "state.md"), "w", encoding="utf-8").write(esc_state)
 
     nojudge_root = os.path.join(base, "nojudge")
     shutil.copytree(ok_root, nojudge_root)
@@ -758,7 +758,7 @@ def self_test():
     # Ворота — условие сборки: «прошло» без файла отчёта предвалидации — код 1.
     noreport_root = os.path.join(base, "noreport")
     shutil.copytree(ok_root, noreport_root)
-    os.remove(os.path.join(noreport_root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "research", "prevalidation-2026-10-20.md"))
+    os.remove(os.path.join(noreport_root, "hub", "knowledge", "research", "prevalidation-2026-10-20.md"))
 
     # Судья не автор: «сам автор» — код 1 (независимость не строковое сравнение),
     # пустое «Кто проверял» — код 1 (парсер не берёт соседнюю строку).
@@ -778,7 +778,7 @@ def self_test():
     # «Кто решил: агент» в журнале — код 1: решение принимает человек.
     agent_root = os.path.join(base, "agentdecisions")
     shutil.copytree(ok_root, agent_root)
-    agent_path = os.path.join(agent_root, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "memory", "decisions.md")
+    agent_path = os.path.join(agent_root, "hub", "knowledge", "decisions", "owner-memory", "decisions.md")
     agent_text = open(agent_path, encoding="utf-8").read()
     open(agent_path, "w", encoding="utf-8").write(agent_text.replace("| Иван |", "| агент |"))
 

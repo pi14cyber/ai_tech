@@ -161,12 +161,12 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/checks/tests/verify_strategy.py` | проверка workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy|plans|briefs: реестры, ссылки, доказательства, блоки сводки |
 | `kit/checks/tests/verify_hub_archive.py` | строгая проверка архива первоисточников hub (docId=sha256 PDF, хэши PDF/TXT, манифест↔index↔проекция, сироты) и снимка реестров watcher |
 | `kit/checks/tests/verify_hypotheses.py` | H-реестр `hub/knowledge/hypotheses/hypotheses.yaml`: H-NNN ↔ O-NNN, статусы, сроки, evidence_facts F-ID |
-| `kit/checks/tests/role_assignments.py` | проверка записей назначения ролей в `workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments`: автор/оценщик, модель, контекст, замороженные критерии, хеши, права, I1–I3; `--self-test` |
+| `kit/checks/tests/role_assignments.py` | проверка записей назначения ролей в `hub/checks/reports/roles`: автор/оценщик, модель, контекст, замороженные критерии, хеши, права, I1–I3; `--self-test` |
 | `kit/checks/tests/verify_secrets.py` | L-12: блокирует секреты в staged-изменениях для pre-commit; `--self-test` |
 | `kit/extensions/git-hooks/pre-commit` | активный git-хук: `git config core.hooksPath kit/hooks`; вызывает `verify_secrets.py --staged` |
 | `kit/checks/tests/practice_review.py` | короткий обзор релевантных практик перед задачей по `03_practices/registry.json`; `--task --record` пишет след в metrics |
 | `kit/checks/tests/verify_governance.py` | проверка реестров законов, стандартов и практик: поля, ID, ссылки на механизмы и факты; `--strict-laws` показывает незрелость |
-| `kit/checks/tests/find.py` | локальный поиск по F/S, карточкам, навыкам, клонам, законам, стандартам, принципам и практикам (кэш в workspace/n0001_ai_tech/n0001_workspace/artifacts/.cache) |
+| `kit/checks/tests/find.py` | локальный поиск по F/S, карточкам, навыкам, клонам, законам, стандартам, принципам и практикам (кэш в hub/.state/cache/legacy-find) |
 | `kit/checks/tests/turn.py` | детерминированный движок хода по таблице m2 |
 | `kit/checks/tests/inbox.py` | пайплайн инбокса: журнал, зоны, приём единицы, запрос, закрытие, проверка (механика 77K) |
 | `kit/checks/tests/inbox_owner.py` | владелец запроса: закрепить за сессией, ждать «ответ записан», показать ДОКАЧКУ/импакт, закрыть только свои |
@@ -177,16 +177,16 @@ DeepSeek API, перечисляет остальные активные мар�
 | `kit/REFERENCE.md` | справочник: таблица возможностей оболочки и границы (вынесено из AGENTS §16) |
 | `kit/checks/tests/gen_registry_md.py` | сборка реестров `REGISTRY-FACTS.md` и `REGISTRY-SOURCES.md` из YAML, `--check` |
 | `kit/checks/tests/inbox_to_txt.py` | TXT-first: копии тяжёлых файлов инбокса и архива, реестр TXT |
-| `kit/checks/tests/verify_txt_pairs.py` | пары «тяжёлый файл → TXT» и реестр `workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-txt/REGISTRY.md` |
+| `kit/checks/tests/verify_txt_pairs.py` | пары «тяжёлый файл → TXT» и реестр `hub/archive/texts/inbox/REGISTRY.md` |
 | `kit/checks/tests/sources_status.py` | проверка списка первоисточников «Открыто / Частично / Закрыто» |
 | `kit/checks/tests/verify_skill_search.py` | формальный триггер «не хватает умения»: поле состояния, журнал поиска скиллов, кандидат |
 | `kit/checks/tests/verify_impact.py` | импакт ответов на реестры F/S (`**Импакт:** F-…, S-…`) |
 | `kit/checks/tests/verify_roles.py` | структура шести `ROLE.md`, их machine-контракты в `roles/contracts.json`, полномочия и запреты, ссылки из `ROLES.md`, отсутствие копий общих навыков, записи назначений ролей |
-| `kit/checks/tests/aggregate_trajectories.py` | read-only агрегатор DSH-траекторий в `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json`: usage, шаги, tool calls, повторы, approvals, compaction; без текстов сообщений |
-| `kit/checks/tests/weekly_monitor.py` | дешёвый недельный монитор методолога без LLM и сети: сигналы по локальным метрикам, `git log`, временным файлам → `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/weekly-signal.json`; `--self-test` |
+| `kit/checks/tests/aggregate_trajectories.py` | read-only агрегатор DSH-траекторий в `hub/.state/metrics/summary.json`: usage, шаги, tool calls, повторы, approvals, compaction; без текстов сообщений |
+| `kit/checks/tests/weekly_monitor.py` | дешёвый недельный монитор методолога без LLM и сети: сигналы по локальным метрикам, `git log`, временным файлам → `hub/.state/metrics/weekly-signal.json`; `--self-test` |
 | `kit/checks/tests/check_application_packs.py` | пакеты заявок: папка только для активного адресата, реестр `APPLICATIONS.md` |
 | `kit/checks/tests/verify_facts.py` | реестр фактов `workspace/n0001_ai_tech/n0001_workspace/artifacts/facts.yaml` (если заведён) |
-| `kit/checks/tests/gen_answers_index.py` | индекс архивных ответов `workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/ANSWERS-INDEX.md` и проверка |
+| `kit/checks/tests/gen_answers_index.py` | индекс архивных ответов `hub/knowledge/research/cases/ANSWERS-INDEX.md` и проверка |
 | `kit/checks/tests/verify_questions.py` | проверка вопросов владельцу: нумерация, «Ответ:», порядок, без таблиц |
 | `kit/checks/tests/verify_inbox.py` | 18-я проверка приёмки: зоны, журнал, пары, Q-полнота, депозиты/кейсы, TXT-пары, первоисточники, факты, индекс ответов |
 | `kit/checks/tests/selftest_inbox.py` | e2e-самопроверка цикла инбокса на песочнице |

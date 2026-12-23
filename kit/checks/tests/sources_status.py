@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Статус первоисточников: «Открыто / Частично закрыты / Закрыто» (парность с 77K).
 
-Проверяет список `workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/harness-engineering/ПЕРВОИСТОЧНИКИ.md`:
+Проверяет список `hub/archive/originals/sources/harness-engineering/ПЕРВОИСТОЧНИКИ.md`:
 секции на месте, у закрытых строк есть существующий путь, у частичных — путь и
 хвост «не хватает:». Только stdlib. Коды: 0/1/2.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
-LIST = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "sources" / "harness-engineering" / "ПЕРВОИСТОЧНИКИ.md"
+LIST = ROOT / "hub" / "archive" / "originals" / "sources" / "harness-engineering" / "ПЕРВОИСТОЧНИКИ.md"
 SECTIONS = ("## Открыто", "## Частично закрыты", "## Закрыто")
 PATH_RE = re.compile(r"`([^`]+)`")
 

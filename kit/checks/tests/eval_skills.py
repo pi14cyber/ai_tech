@@ -13,7 +13,7 @@
 1. `--matrix` печатает матрицу прогона: на каждый навык из `kit/skills/INDEX.md`
    — имя, триггеры и три пронумерованных промпта-заготовки.
 2. `--matrix-out ПУТЬ` пишет ту же матрицу в файл (по умолчанию
-   `workspace/n0001_ai_tech/n0001_workspace/artifacts/eval/skills-matrix.md`; каталог создаётся).
+   `hub/checks/reports/evals/skills-matrix.md`; каталог создаётся).
 3. `--check ПУТЬ` проверяет заполненный отчёт по форме
    `kit/templates/reviews/skill-eval.md`: имя навыка из набора, три промпта,
    результат по каждому, словарь вердиктов, счёт и дата.
@@ -87,7 +87,7 @@ def matrix_markdown(skills):
         "# Матрица прогона навыков",
         "",
         "**Как пользоваться.** По каждому навыку заполнить три промпта в отдельном файле",
-        "формы `kit/templates/reviews/skill-eval.md` (копия в `workspace/n0001_ai_tech/n0001_workspace/artifacts/eval/skill-<имя>-<дата>.md`)",
+        "формы `kit/templates/reviews/skill-eval.md` (копия в `hub/checks/reports/evals/skill-<имя>-<дата>.md`)",
         "и прогнать его человеком или агентом. Проверка формы:",
         "`python kit/checks/tests/eval_skills.py --check <файл>`.",
         "",
@@ -167,7 +167,7 @@ def main():
         description="Офлайн-контур оценки навыков: матрица прогона и проверка отчёта.")
     parser.add_argument("--matrix", action="store_true", help="напечатать матрицу прогона")
     parser.add_argument("--matrix-out", metavar="PATH",
-                        help="записать матрицу в файл (по умолчанию workspace/n0001_ai_tech/n0001_workspace/artifacts/eval/skills-matrix.md)")
+                        help="записать матрицу в файл (по умолчанию hub/checks/reports/evals/skills-matrix.md)")
     parser.add_argument("--check", metavar="PATH", help="проверить заполненный отчёт")
     parser.add_argument("--json", action="store_true", help="машиночитаемый вывод проверки")
     args = parser.parse_args()
@@ -205,7 +205,7 @@ def main():
     elif args.matrix:
         path = None
     else:
-        path = os.path.join(ROOT, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "eval", "skills-matrix.md")
+        path = os.path.join(ROOT, "hub", "checks", "reports", "evals", "skills-matrix.md")
     if path:
         folder = os.path.dirname(os.path.abspath(path))
         if folder and not os.path.isdir(folder):

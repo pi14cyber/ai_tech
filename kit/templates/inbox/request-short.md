@@ -1,6 +1,6 @@
 # ШАБЛОН: короткий запрос
 
-**Куда:** скопировать в `workspace/n0001_ai_tech/n0001_workspace/artifacts/requests/<id>.md` (у проекта — в его внутренней папке запросов того же назначения). Заготовка ответа создаётся вместе с запросом: `kit/templates/inbox/response-short.md` → `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/<id>.answer.md`.
+**Куда:** скопировать в `hub/archive/originals/legacy-requests/<id>.md` (у проекта — в его внутренней папке запросов того же назначения). Заготовка ответа создаётся вместе с запросом: `kit/templates/inbox/response-short.md` → `hub/archive/originals/legacy-responses/<id>.answer.md`.
 
 **Проверка:** `python kit/checks/tests/verify_requests.py` — шесть разделов, нумерация от `Q1.1`, не больше шести вопросов и наличие пары «запрос — ответ»; полноту ответа проверяет `python kit/checks/tests/verify_research.py`.
 
@@ -13,9 +13,9 @@
 **Задача запроса:** найти релевантные источники и алгоритмы — **без кода**: ссылки, названия источников, описания подходов словами, шаги и критерии применимости
 **Внешний сервис:** (имя сервиса; канал — только внешний сервис, на 100%)
 **Сервис проверен:** да / нет (нет — ворота заблокированы, задание в очередь)
-**Исполнитель запроса:** человек (агент в сеть не ходит: он составил запрос; ответ положить в `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox/`)
-**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_XX_short.answer.md`
-**Заготовка ответа:** `kit/templates/inbox/response-short.md` — копировать в `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_XX_short.answer.md` и заполнять; она уже содержит требования «источники и алгоритмы, без кода»
+**Исполнитель запроса:** человек (агент в сеть не ходит: он составил запрос; ответ положить в `hub/archive/originals/legacy-responses/inbox/`)
+**Ответ писать в:** `hub/archive/originals/legacy-responses/req_XX_short.answer.md`
+**Заготовка ответа:** `kit/templates/inbox/response-short.md` — копировать в `hub/archive/originals/legacy-responses/req_XX_short.answer.md` и заполнять; она уже содержит требования «источники и алгоритмы, без кода»
 **Вопросов:** ____ (вписать числом: от трёх до пяти; предел короткого — пять, больше — в полный запрос)
 **Пакет:** N из M (нумерация вопросов в каждом пакете своя, от `Q1.1`)
 **Состояние:** заполняется автоматически: `python kit/checks/tests/verify_state.py --write`

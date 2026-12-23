@@ -5,7 +5,7 @@
 
 ## Вход
 
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/quota-state.json` — свежий снимок плагина `/quota`.
+`hub/.state/metrics/quota-state.json` — свежий снимок плагина `/quota`.
 Он обновляется при загрузке плагина, вызове `/quota` и опросе UI (кэш 15 с;
 кнопка «Обновить» форсирует запрос). Поля: `schema`, `at`, `opencode`
 (`ok`, `windows[].remainingPercent`, `usedPercent`, `resetsAt`), `deepseek`
@@ -13,7 +13,7 @@
 
 Методолог читает только `remainingPercent`/`available` и дату; остальное —
 подсказка. Проценты не равны токенам: абсолютный недельный лимит токенов
-задаёт владелец, а базовая линия — `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json`.
+задаёт владелец, а базовая линия — `hub/.state/metrics/summary.json`.
 
 ## Алгоритм
 

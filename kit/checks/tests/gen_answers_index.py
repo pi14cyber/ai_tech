@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Индекс ответов (аналог 77K): архивные пары запрос→ответ и их статусы.
 
-Сканирует `workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/**/req_*/`, собирает `workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/ANSWERS-INDEX.md`
+Сканирует `hub/knowledge/research/cases/**/req_*/`, собирает `hub/knowledge/research/cases/ANSWERS-INDEX.md`
 и сверяет его с диском.
 
     python kit/checks/tests/gen_answers_index.py --write
@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
-CASES = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "cases"
+CASES = ROOT / "hub" / "knowledge" / "research" / "cases"
 INDEX = CASES / "ANSWERS-INDEX.md"
 STATUS_RE = re.compile(r"Статус обработки:?\s*\**\s*([^\n]*)")
 
@@ -61,7 +61,7 @@ def check() -> list[str]:
     problems: list[str] = []
     found = pairs()
     if found and not INDEX.exists():
-        return ["нет индекса ответов: workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/ANSWERS-INDEX.md"]
+        return ["нет индекса ответов: hub/knowledge/research/cases/ANSWERS-INDEX.md"]
     if INDEX.exists():
         text = INDEX.read_text(encoding="utf-8", errors="replace")
         for rid, folder, status, answer in found:

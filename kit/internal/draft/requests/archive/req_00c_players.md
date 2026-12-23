@@ -3,7 +3,7 @@
 **Идентификатор:** `req_00c_players`
 **Дата:** 18.10.2026
 **Каналы:** один, на выбор по покрытию темы
-**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_00c_players.answer.md`
+**Ответ писать в:** `hub/archive/originals/legacy-responses/req_00c_players.answer.md`
 **Вопросов:** 5 (предел — шесть)
 **Состояние:** отвечено 5 из 5 — в архиве, ответ рядом: `req_00c_players.answer.md`
 

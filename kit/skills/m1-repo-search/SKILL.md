@@ -44,7 +44,7 @@ description: "Мета-навык поиска готового решения �
 
 ### Шаг 0. Глобальный поиск скиллов (обязателен)
 
-До поиска: `python kit/checks/tests/capability.py "<операция>"` — сверка с триггерами навыков, скриптов и шаблонов. `не покрыто` → причина «не покрыто проверкой»; `покрыто`, но две неудачи подряд → «две неудачи»; повтор вручную → «повтор». Запиши в `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` поле «Нужен навык: <операция> — причина: …» (turn.py направит сюда) и сними после решения. Поиск: `python kit/checks/tests/skills_search.py "<операция>" --all` — скрипт сам пишет строку в `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/searches.md`; проверка — `kit/checks/tests/verify_skill_search.py` в приёмке. Смотрим свои навыки, клоны, каталог yzfly, skills.sh, GitHub, DSH plugins. Найдено готовое — проверить чтением и зафиксировать; не найдено — записать «глобально не найдено» и идти дальше. Результаты — `[внешнее]`; установка — вручную или клоном по `hub/knowledge/research/external/repo_registry.md`.
+До поиска: `python kit/checks/tests/capability.py "<операция>"` — сверка с триггерами навыков, скриптов и шаблонов. `не покрыто` → причина «не покрыто проверкой»; `покрыто`, но две неудачи подряд → «две неудачи»; повтор вручную → «повтор». Запиши в `hub/.state/owner/state.md` поле «Нужен навык: <операция> — причина: …» (turn.py направит сюда) и сними после решения. Поиск: `python kit/checks/tests/skills_search.py "<операция>" --all` — скрипт сам пишет строку в `hub/knowledge/organization/skills/searches.md`; проверка — `kit/checks/tests/verify_skill_search.py` в приёмке. Смотрим свои навыки, клоны, каталог yzfly, skills.sh, GitHub, DSH plugins. Найдено готовое — проверить чтением и зафиксировать; не найдено — записать «глобально не найдено» и идти дальше. Результаты — `[внешнее]`; установка — вручную или клоном по `hub/knowledge/research/external/repo_registry.md`.
 
 ### Шаг 1. Сформулировать задачу операционно
 
@@ -101,16 +101,16 @@ description: "Мета-навык поиска готового решения �
 
 ## Куда писать
 
-Форма — `kit/templates/inbox/research-repos.md`, копия в `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/repos.md`.
+Форма — `kit/templates/inbox/research-repos.md`, копия в `hub/knowledge/research/repos.md`.
 
-- Список найденного и решение — `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/repos.md`.
-- Разбор выбранного — `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<тема>.md`: наблюдения со ссылками на файлы и номера строк.
-- Решение — `workspace/n0001_ai_tech/n0001_workspace/artifacts/memory/decisions.md` или журнал решений проекта.
+- Список найденного и решение — `hub/knowledge/research/repos.md`.
+- Разбор выбранного — `hub/knowledge/research/<тема>.md`: наблюдения со ссылками на файлы и номера строк.
+- Решение — `hub/knowledge/decisions/owner-memory/decisions.md` или журнал решений проекта.
 - Факт, который пригодится и другим, — в базу знаний по правилам карточек.
 
 ## Возврат
 
-`m1` — ветка, а не шаг маршрута: строка «Текущий шаг» в `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` не меняется. Закончил разбор — вернись в тот шаг, из которого вышел (обычно `02`, `03`, `04` или `08`), назови решение одной фразой и запиши его в `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/repos.md`. Начинать маршрут заново или застревать в поиске запрещено.
+`m1` — ветка, а не шаг маршрута: строка «Текущий шаг» в `hub/.state/owner/state.md` не меняется. Закончил разбор — вернись в тот шаг, из которого вышел (обычно `02`, `03`, `04` или `08`), назови решение одной фразой и запиши его в `hub/knowledge/research/repos.md`. Начинать маршрут заново или застревать в поиске запрещено.
 
 ## Стоп-условия
 

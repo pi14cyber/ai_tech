@@ -411,7 +411,7 @@
     "AGENTS.md": [
       "kit/START.md",
       "kit/AGENTS.md",
-      "workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md",
+      "hub/.state/owner/state.md",
       "kit/internal/"
     ],
     "kit/AGENTS.md": [

@@ -1188,7 +1188,7 @@ facts:
     verified: 2026-12-23
     tags: [Harness2, google-research, agent harness, recursive optimization]
   - id: F-170
-    claim: "В pyproject.toml google-research/harness2 указаны name=\"harness2\", version=\"0.1.0\", license=\"Apache-2.0\", requires-python=\">=3.12,<3.14\" и классификатор Operating System :: POSIX. Это метаданные проекта; применимость к Windows и заявленные в статье приросты качества независимо не проверялись."
+    claim: "В pyproject.toml google-research/harness2 указаны имя harness2, версия 0.1.0, лицензия Apache-2.0, requires-python >=3.12,<3.14 и классификатор POSIX. Это метаданные проекта; применимость к Windows и заявленные в статье приросты качества независимо не проверялись."
     source: "S-162"
     level: "внешнее"
     status: "подтверждён"

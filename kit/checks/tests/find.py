@@ -4,7 +4,7 @@
 
 Ищет по: реестру фактов и источников (F-ID/S-ID), карточкам знаний, реестру навыков и
 `SKILL.md`, а также по `SKILL.md` в клонах `kit/internal/research/`. Кэш —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/.cache/find-index.json` (TTL 24 ч, пересборка `--refresh`).
+`hub/.state/cache/legacy-find/find-index.json` (TTL 24 ч, пересборка `--refresh`).
 
     python kit/checks/tests/find.py "harness"
     python kit/checks/tests/find.py "реестр" --only facts,skills
@@ -25,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
 KIT = ROOT / "kit"
-CACHE = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / ".cache" / "find-index.json"
+CACHE = ROOT / "hub" / ".state" / "cache" / "legacy-find" / "find-index.json"
 TTL = 24 * 3600
 CATS = ("facts", "sources", "cards", "skills", "clones", "laws", "standards", "principles", "practices")
 

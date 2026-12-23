@@ -27,7 +27,7 @@ read-target files only for high-confidence token patterns. It does **not**
 classify permissions, track data flows between calls, or cover every
 exfiltration channel. It never prints the matched secret.
 Denials and snapshot events are appended without secret values to
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/governance-guard.jsonl` for later measurement.
+`hub/.state/metrics/governance-guard.jsonl` for later measurement.
 
 Install in the active DSH profile with Plugins → Add plugin or
 `plugin_manager install_bundle` targeting this absolute directory. Check

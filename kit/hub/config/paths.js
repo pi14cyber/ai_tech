@@ -5,9 +5,9 @@
  *
  *   КОРЕНЬ   — корень репозитория ai_tech (код и методика);
  *   ДАННЫЕ   — workspace/n0001_ai_tech/n0001_workspace/artifacts/hub: состояние, проекции, архив (в git не входит);
- *   СОСТОЯНИЕ — workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/state: реестр подписок, состояние опроса, кэш robots, журналы;
- *   ПРОЕКТЫ  — workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/проекты: заявки и стор проектов;
- *   АРХИВ    — workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники (можно переопределить HUB_ARCHIVE).
+ *   СОСТОЯНИЕ — hub/.state/hub-legacy: реестр подписок, состояние опроса, кэш robots, журналы;
+ *   ПРОЕКТЫ  — hub/collection/records/hub-projects: заявки и стор проектов;
+ *   АРХИВ    — hub/archive/originals (можно переопределить HUB_ARCHIVE).
  *
  * Переменные окружения: HUB_ROOT (корень проекта), HUB_DATA (каталог данных),
  * HUB_ARCHIVE (архив первоисточников).

@@ -15,7 +15,7 @@ const ROOT = path.resolve(__dirname, '..', '..', '..');
 const CHROME = process.env.DSH_DEBUG_CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const PORT = Number(process.env.DSH_DEBUG_CHROME_PORT) || 9222;
 const PROFILE = process.env.DSH_DEBUG_CHROME_PROFILE
-  || path.join(ROOT, 'workspace', 'n0001_ai_tech', 'n0001_workspace', 'artifacts', '.hub-profile');
+  || path.join(ROOT, 'hub', '.state', 'cache', 'hub-profile');
 
 let child = null;
 let последнийЛог = 0;

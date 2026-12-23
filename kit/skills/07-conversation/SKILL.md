@@ -96,7 +96,7 @@ description: "Шаг 4. Живой разговор: подготовка, во�
 - `workspace/n0001_ai_tech/n0001_workspace/artifacts/interviews/<дата>-<кто>.md` по шаблону интервью: цель, страшный вопрос, дословные ответы с метками, что считать данными, следующая дата.
 - `workspace/n0001_ai_tech/n0001_workspace/artifacts/assumptions.md` — статусы допущений: подтверждено / ослаблено / убито, со ссылкой на цитату.
 - `workspace/n0001_ai_tech/n0001_workspace/artifacts/hadi-tracker.md` — этап «Данные»: обязательства или метрики.
-- `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` — шаг и следующий разговор.
+- `hub/.state/owner/state.md` — шаг и следующий разговор.
 
 ## Стоп-условия
 

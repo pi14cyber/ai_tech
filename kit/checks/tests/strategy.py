@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Стратегия: цели человека (O-NNN), планы исполнения (P) и сводки (B).
 
-Одна зона `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/`:
+Одна зона `hub/knowledge/organization/strategy/`:
     objectives.json      — канон целей человека O-NNN (единственный источник истины)
     OBJECTIVES.md        — генерируемое представление для чтения
     method.md            — форма метода m5 (создаётся при планировании)
@@ -10,7 +10,7 @@
     week-summaries/B-NNN.md — недельные сводки: прогресс, уверенность, риски, решение человека, следующий шаг
 
 Важно: это цели ЧЕЛОВЕКА (стратегия). Цель агента в харнессе — `/goal` оболочки и
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`; проектные планы задач (task-master, BMAD, GSD, Spec Kit, beads) —
+`hub/.state/owner/state.md`; проектные планы задач (task-master, BMAD, GSD, Spec Kit, beads) —
 внешний слой. Не путать и не дублировать.
 
     python kit/checks/tests/strategy.py новая-цель "Название" --контур внутренний --критерий "..."
@@ -57,7 +57,7 @@ ZONE_README = """# Стратегия: цели, планы и сводки
 | Планы исполнения P-NNN | `plans/P-NNN.md` + `plans/README.md` | агент и человек |
 | Сводки B-NNN | `week-summaries/B-NNN.md` + `week-summaries/README.md` | агент генерирует; «Решение человека» — человек |
 
-Не путать слои: `/goal` оболочки и `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` — рантайм-цель агента на сессию
+Не путать слои: `/goal` оболочки и `hub/.state/owner/state.md` — рантайм-цель агента на сессию
 (одно исполнение, раунды, лимиты); O-NNN здесь — стратегическая цель человека на месяцы;
 проектные планы задач (task-master, BMAD, GSD, Spec Kit, beads) — внешний слой, мы его не
 копируем. В `/goal` ставится задача сессии, а не копия O-NNN.
@@ -114,7 +114,7 @@ def save_objectives(objectives: list[dict]) -> None:
 
 def render_objectives_md(objectives: list[dict]) -> str:
     lines = ["# Цели человека (сгенерировано)", "",
-             "Источник — `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/objectives.json`; руками не править. Это стратегические "
+             "Источник — `hub/knowledge/organization/strategy/objectives.json`; руками не править. Это стратегические "
              "цели человека (O-NNN), а не `/goal` агента в харнессе. Проверка — "
              "`python kit/checks/tests/verify_strategy.py`.", "",
              "| ID | Цель | Контур | Статус | Горизонт | Критерий | Планы | Рев. |",
@@ -154,7 +154,7 @@ def cmd_new_objective(args) -> int:
                  "review": {"trigger": "—", "decision": ""}, "created": today(), "updated": today()}
     objectives.append(objective)
     save_objectives(objectives)
-    print("цель человека создана: %s → workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/objectives.json (+ OBJECTIVES.md)" % oid)
+    print("цель человека создана: %s → hub/knowledge/organization/strategy/objectives.json (+ OBJECTIVES.md)" % oid)
     return 0
 
 
@@ -162,7 +162,7 @@ def cmd_new_plan(args) -> int:
     ensure_dirs()
     objectives = load_objectives()
     if not any(o.get("id") == args.цель for o in objectives):
-        print("ИТОГ: 1 — цель %s не найдена в workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/objectives.json" % args.цель)
+        print("ИТОГ: 1 — цель %s не найдена в hub/knowledge/organization/strategy/objectives.json" % args.цель)
         return 1
     pid = next_id("P", PLANS)
     text = read(TPL / "plan.md")
@@ -174,7 +174,7 @@ def cmd_new_plan(args) -> int:
     text = text.replace("**Дата создания:** ГГГГ-ММ-ДД", "**Дата создания:** %s" % today())
     text = text.replace("**Следующий пересмотр:** ГГГГ-ММ-ДД", "**Следующий пересмотр:** —")
     write(PLANS / (pid + ".md"), text)
-    append_row(PLANS, "| %s | %s | %s | в работе | %s | `%s` |" % (pid, args.название.replace("|", "/"), args.цель, args.метод, "workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/plans/%s.md" % pid))
+    append_row(PLANS, "| %s | %s | %s | в работе | %s | `%s` |" % (pid, args.название.replace("|", "/"), args.цель, args.метод, "hub/knowledge/organization/strategy/plans/%s.md" % pid))
     for obj in objectives:
         if obj.get("id") == args.цель:
             obj.setdefault("links", {}).setdefault("plans", [])
@@ -183,7 +183,7 @@ def cmd_new_plan(args) -> int:
             obj["revision"] = int(obj.get("revision", 1)) + 1
             obj["updated"] = today()
     save_objectives(objectives)
-    print("план создан: %s → workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/plans/%s.md" % (pid, pid))
+    print("план создан: %s → hub/knowledge/organization/strategy/plans/%s.md" % (pid, pid))
     return 0
 
 
@@ -266,8 +266,8 @@ def cmd_brief(args) -> int:
         next_step = ("- " + todo[0]["title"]) if todo else "- план выполнен: передать человеку и закрыть цель"
         lines += ["", "## Следующий шаг", "", next_step, ""]
         write(WEEK_SUMMARIES / (bid + ".md"), "\n".join(lines))
-        append_row(WEEK_SUMMARIES, "| %s | %s | %s | черновик | `%s` |" % (bid, today(), pid, "workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/week-summaries/%s.md" % bid))
-        created.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/week-summaries/%s.md" % bid)
+        append_row(WEEK_SUMMARIES, "| %s | %s | %s | черновик | `%s` |" % (bid, today(), pid, "hub/knowledge/organization/strategy/week-summaries/%s.md" % bid))
+        created.append("hub/knowledge/organization/strategy/week-summaries/%s.md" % bid)
     print("сводка создана: " + ", ".join(created))
     return 0
 
@@ -290,7 +290,7 @@ def cmd_status(_args) -> int:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Стратегия: цели человека, планы и сводки (workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/)")
+    parser = argparse.ArgumentParser(description="Стратегия: цели человека, планы и сводки (hub/knowledge/organization/strategy/)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     objective = sub.add_parser("новая-цель")
     objective.add_argument("название")

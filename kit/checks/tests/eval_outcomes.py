@@ -35,8 +35,8 @@ except Exception:
     pass
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_OUTCOMES = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "metrics" / "outcomes.jsonl"
-DEFAULT_REPORT = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "metrics" / "outcomes-report.json"
+DEFAULT_OUTCOMES = ROOT / "hub" / ".state" / "metrics" / "outcomes.jsonl"
+DEFAULT_REPORT = ROOT / "hub" / ".state" / "metrics" / "outcomes-report.json"
 SCHEMA = "ai-tech-outcome-run-1"
 REPORT_SCHEMA = "ai-tech-outcome-report-1"
 OUTCOMES = ("accepted", "rejected", "error", "timeout", "cancelled")

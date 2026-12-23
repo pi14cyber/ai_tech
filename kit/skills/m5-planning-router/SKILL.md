@@ -40,10 +40,10 @@ description: "Мета-навык выбора метода планирован
 
 ## Порядок
 
-1. Прочитать `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`; если есть `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md` — прочитать и его: второй план не начинается поверх незакрытого.
+1. Прочитать `hub/.state/owner/state.md`; если есть `hub/knowledge/organization/strategy/method.md` — прочитать и его: второй план не начинается поверх незакрытого.
 2. Классифицировать запрос по таблице выше; неясно — задать один вопрос.
 3. Назвать метод и причину одной фразой: «берём 5 Whys, потому что причина неясна, а следствие наблюдаемо».
-4. Записать выбор в `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md`, блок «Метод» (форма — `kit/templates/management/planning.md`).
+4. Записать выбор в `hub/knowledge/organization/strategy/method.md`, блок «Метод» (форма — `kit/templates/management/planning.md`).
 5. Загрузить навык метода целиком и работать по нему. Два метода не грузятся.
 6. После метода вернуться в шаг: корневая причина → `01-field-filter` или `02-hadi-hypothesis`; цель и результаты → `02-hadi-hypothesis`; порядок вариантов → `01-field-filter`.
 
@@ -68,9 +68,9 @@ description: "Мета-навык выбора метода планирован
 
 ## Что выдать
 
-Результат метода переносится в `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/objectives.json` (цель человека O-NNN) и `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/plans/` (план P-NNN); один метод — один план; форма метода — `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md`. `/goal` оболочки — рантайм-цель агента, не путать.
+Результат метода переносится в `hub/knowledge/organization/strategy/objectives.json` (цель человека O-NNN) и `hub/knowledge/organization/strategy/plans/` (план P-NNN); один метод — один план; форма метода — `hub/knowledge/organization/strategy/method.md`. `/goal` оболочки — рантайм-цель агента, не путать.
 
-Один метод, одну фразу причины выбора, запись в `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md` и один следующий шаг. Плана в чате нет: план собирается в файле по навыку метода.
+Один метод, одну фразу причины выбора, запись в `hub/knowledge/organization/strategy/method.md` и один следующий шаг. Плана в чате нет: план собирается в файле по навыку метода.
 
 ## Чего не делать
 

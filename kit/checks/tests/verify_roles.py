@@ -23,7 +23,7 @@ ROLES_DIR = ROOT / "kit" / "roles"
 ROLES_DOC = ROOT / "kit" / "ROLES.md"
 SKILLS_DIR = ROOT / "kit" / "skills"
 CONTRACTS = ROLES_DIR / "contracts.json"
-ASSIGNMENTS = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "role-assignments"
+ASSIGNMENTS = ROOT / "hub" / "checks" / "reports" / "roles"
 
 EXPECTED = ["owner", "operator", "executor", "evaluator", "methodologist", "external-validator"]
 REQUIRED = [

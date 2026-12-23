@@ -13,7 +13,7 @@
 
 Ключи берутся только через `ctx.credentials`; в ответ/лог не выводятся.
 Один GET на провайдера, таймаут 3 с, без LLM-вызова и фонового опроса.
-Для методолога плагин публикует `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/quota-state.json`;
+Для методолога плагин публикует `hub/.state/metrics/quota-state.json`;
 правила недельного бюджета — `docs/BUDGET.md`.
 
 Установка (DSH Desktop): `plugin_manager` → `install_bundle` с каталогом

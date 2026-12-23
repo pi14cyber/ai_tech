@@ -55,8 +55,8 @@ DSH-навыков.
   сейчас 1362 записи) и локальных клонов с `SKILL.md`/README;
 - `--online`: skills.sh API + DSH plugin catalog (jsDelivr);
 - `--github`: GitHub repository search;
-- `--all`: всё перечисленное; журнал — `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/searches.md`;
-- кэш — `workspace/n0001_ai_tech/n0001_workspace/artifacts/.cache/skills-search.json`, TTL 24 часа;
+- `--all`: всё перечисленное; журнал — `hub/knowledge/organization/skills/searches.md`;
+- кэш — `hub/.state/cache/legacy-find/skills-search.json`, TTL 24 часа;
 - найденное — только `[внешнее]`, не установка и не доверие.
 
 Ограничения: GitHub API без токена ограничен по частоте; каталог плагинов
@@ -89,7 +89,7 @@ DSH-навыков.
    что предлагаем изменить. Выход — пакет предложений владельцу, а не
    самовольная перестройка.
 2. **Свести источники в один реестр кандидатов.** Сейчас есть журнал поиска
-   (`workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/searches.md`) и `repo_registry.md`, но нет единой
+   (`hub/knowledge/organization/skills/searches.md`) и `repo_registry.md`, но нет единой
    машиночитаемой карточки кандидата с URL, лицензией, коммитом, sha256,
    датой, вердиктом. Это следующий шаг после `SKILLS.md`.
 3. **Добавить `dsh-skill-lint` как внешний фильтр T2→T1.** Сначала прочитать

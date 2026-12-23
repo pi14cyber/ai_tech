@@ -41,22 +41,22 @@
 
 | Сущность | Носитель | Кто пишет | Жизненный цикл |
 |---|---|---|---|
-| Проблема | `workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md`, `state.md` | человек + агент | одна на сессию, пересматривается после вердикта |
+| Проблема | `hub/.state/owner/profile.md`, `state.md` | человек + агент | одна на сессию, пересматривается после вердикта |
 | Поле | `workspace/n0001_ai_tech/n0001_workspace/artifacts/field-choice.md` | человек выбирает, агент предлагает | выбрано → проверено гипотезой |
 | Гипотеза | `workspace/n0001_ai_tech/n0001_workspace/artifacts/hadi-tracker.md` | агент, критерий — человек | черновик → подтверждена/убита |
 | Допущение | `workspace/n0001_ai_tech/n0001_workspace/artifacts/assumptions.md` | агент, статус — человек | UNTESTED → SUPPORTED/KILLED |
-| Доказательство | `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/`, `interview.md` | агент из ответов/разговоров | `[база]/[внешнее]/[рынок]` + сила 1–19 |
+| Доказательство | `hub/knowledge/research/`, `interview.md` | агент из ответов/разговоров | `[база]/[внешнее]/[рынок]` + сила 1–19 |
 | Артефакт | `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifact.md`, файлы | агент, показ — человек | черновик → показан → обязательство |
 | Обязательство | `interview.md`, `decisions.md` | человек и собеседник | новое время/деньги/репутация |
 | Решение и подпись | `state.md`, `memory/decisions.md` | **только человек** | цитата + канал + дата |
-| Состояние | `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` | агент | шаг, ветка, счётчики, следующее действие |
+| Состояние | `hub/.state/owner/state.md` | агент | шаг, ветка, счётчики, следующее действие |
 | Входящая единица | `inbox/` + журнал | человек приносит, агент разбирает | непрочитано → в работе → разобрано |
-| Кейс и депозит | `workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/` | агент | кейс + куда лёг факт |
+| Кейс и депозит | `hub/knowledge/research/cases/` | агент | кейс + куда лёг факт |
 | Запрос и ответ | `inbox/запросы|answers/` | агент составляет, человек отправляет | ждёт-ответа → разобран → вывезен |
 | Карточка знания | `kit/knowledge/` | агент после ресёрча/прогона | паспорт + срок годности + индекс |
 | Навык | `kit/skills/<имя>/SKILL.md` | владелец в режиме разработки | триггер → загрузка → артефакт |
 | Проверка | `kit/checks/tests/verify_*.py` | владелец | 0/1/2, отчёт покрытия |
-| Кандидат в навык | `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/candidates.md` | агент | сигнал → решение человека |
+| Кандидат в навык | `hub/knowledge/organization/skills/candidates.md` | агент | сигнал → решение человека |
 | Запрос владельца | `kit/internal/dev/owner-requests.md` (план) | агент | `R-NNN`: принят → внедрён/отклонён |
 
 **Связь верхнего уровня:**
@@ -68,9 +68,9 @@
 | Слой | Что держит | Файлы | Инвариант |
 |---|---|---|---|
 | Вход человека | простоту и один экран | `README.md`, `AGENTS.md` (указатель), `inbox/` | человеку — смысл, не кухня |
-| Состояние и память | шаг, ветка, счётчики, решения | `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/memory/` | без состояния маршрут не продолжается |
+| Состояние и память | шаг, ветка, счётчики, решения | `hub/.state/owner/state.md`, `hub/knowledge/decisions/owner-memory/` | без состояния маршрут не продолжается |
 | Процедуры | один навык на одно действие | `kit/skills/`, `kit/START.md` | один навык за раз, по триггеру реестра |
-| Доказательства | уровни, сила, источники, знания | `kit/knowledge/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/` | нет ссылки — нет находки |
+| Доказательства | уровни, сила, источники, знания | `kit/knowledge/`, `hub/knowledge/research/` | нет ссылки — нет находки |
 | Машинный контроль | проверки, коды 0/1/2, песочница | `kit/checks/tests/`, `runs/self-01` | правило без проверки — гипотеза о правиле |
 
 Инварианты, которые нельзя нарушать (иначе это уже не этот фреймворк):
@@ -88,7 +88,7 @@
 ```
 вход человека
    ↓
-состояние (workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md) ── нет ──→ онбординг (00)
+состояние (hub/.state/owner/state.md) ── нет ──→ онбординг (00)
    ↓ есть
 детерминированный гейт хода (план D4: turn.py)
    ├─ режим: обычный / только локально
@@ -126,7 +126,7 @@
 
 **Инбокс (как в 77K, реализовано 14.12.2026):** три зоны (`questions/`, `requests/`, `answers/`),
 входящие файлы в корне, журнал разбора в `inbox/README.md`, TXT-first для тяжёлых, кейс и депозит
-на каждую единицу, оригинал переезжает в `workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-archive/`, «готово = пусто».
+на каждую единицу, оригинал переезжает в `hub/archive/originals/inbox-archive/`, «готово = пусто».
 Машина: `inbox.py`, `pair_rules.py`, `inbox_to_txt.py`, `verify_inbox.py` (18-я проверка).
 
 **Знания:** карточка с паспортом (`id`, `type`, `evidence_level`, `source_url`, `date_verified`,
@@ -226,7 +226,7 @@
 
 | Где | Сейчас | Должно быть по концепту |
 |---|---|---|
-| `kit/AGENTS.md` §4 | ответы сервисов — `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox/` | `inbox/answers/` (77K, реализовано) |
+| `kit/AGENTS.md` §4 | ответы сервисов — `hub/archive/originals/legacy-responses/inbox/` | `inbox/answers/` (77K, реализовано) |
 | `kit/INBOX-PIPELINE.md` | плоский инбокс, «4 подпапки» в роадмапе, 5 файлов | три зоны, журнал, скрипты, 9 единиц уже разобраны |
 | `README.md` | обещание «одна папка inbox» без зон; версия 3.8 | одна папка + три зоны; версия 4.0 |
 | `kit/METHODOLOGY.md` §6.5 | таблица навыков без `m7`, без `04`-ветки инбокса | добавить `m7`, механику инбокса и `turn.py` |
@@ -284,7 +284,7 @@
 - Порядок поиска до внешнего запроса: локальный watcher-индекс и `repo_registry` → `m1-repo-search`
   → и только по белым пятнам запрос человеку (`03-prevalidation`).
 - В `STRUCTURE.md` и карте: `kit/knowledge/02_external/local_parsed_sources.md` (контракт) +
-  путь стора в `workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md`; зона read-only.
+  путь стора в `hub/.state/owner/profile.md`; зона read-only.
 
 **4. Один роутер, а не два (заменяет §5).**
 `m2-work-router/SKILL.md` — **спецификация** таблицы переходов; `turn.py` — её **исполняемый
@@ -366,7 +366,7 @@ wquguru — это наши правила, реестры и doc-gardening.
 
 - **D20 (глобальный поиск скиллов):** `skills_search.py` читает allowlist-каталоги (`skill_catalogs.yaml`): skills.sh API, GitHub search, DSH plugin index, yzfly-каталог; только GET без токенов; найденное — `[внешнее]`, установка — вручную или клоном по реестру. Локально — `find.py` и клоны.
 - **Интеграция поиска скиллов в пайплайн:** m1 Шаг 0 (обязателен), m7 проверка покрытия локально и глобально, m2 ветка «нужного умения нет», кандидат с полем глобального поиска, AGENTS §1/§4, README/START.
-- **Формальный триггер нехватки умения:** поле «Нужен навык» в `state.md` → `turn.py` → `skills_search.py --all` с журналом `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/searches.md` → кандидат → проверка `verify_skill_search.py` в приёмке.
+- **Формальный триггер нехватки умения:** поле «Нужен навык» в `state.md` → `turn.py` → `skills_search.py --all` с журналом `hub/knowledge/organization/skills/searches.md` → кандидат → проверка `verify_skill_search.py` в приёмке.
 - **Как определяется нехватка умения (D21):** не самооценкой, а наблюдаемыми событиями: `capability.py` (слова операции против триггеров навыков/скриптов/шаблонов) даёт «покрыто/не покрыто»; плюс две неудачи подряд и повтор вручную. Причина пишется в поле «Нужен навык», затем поиск и кандидат; проверяет `verify_skill_search.py`.
 - **Граница улучшена (15.12.2026):** `capability.py` v2 — синонимы и три вердикта; внешний запрос `req_08_capability_gap` — как это делают в продакшене.
 - **Ответы req_06–req_08 обработаны (15.12.2026):** 16 новых источников S-023…S-038, 17 фактов F-027…F-043, карточка `capability_gap_practices_2026.md`; `capability.py` v3 (калибровка на общих словах, «НЕ для»), `eval_capability.py` (18 кейсов, P/R/F1 = 1.00); пары закрыты.

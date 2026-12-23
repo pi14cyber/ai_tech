@@ -23,7 +23,7 @@
    операции, требований и контракта ответа, и он идёт после раздела 6.
 
 Слои: проект — `kit/internal/draft/requests` + `kit/internal/draft/responses`; человек —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/requests` + `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses`. Если папок человека нет, слой
+`hub/archive/originals/legacy-requests` + `hub/archive/originals/legacy-responses`. Если папок человека нет, слой
 пропускается; если нет ни одного слоя — «проверять нечего» с кодом 0. Папка
 `inbox/` в корне — входящие файлы человека, к слою запросов она не относится.
 
@@ -52,7 +52,7 @@ ROOT = os.path.dirname(KIT)
 INTERNAL = os.path.join(KIT, "internal")
 LAYERS = (
     ("проект", os.path.join(INTERNAL, "draft", "requests"), os.path.join(INTERNAL, "draft", "responses")),
-    ("человек", os.path.join(ROOT, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "requests"), os.path.join(ROOT, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "responses")),
+    ("человек", os.path.join(ROOT, "hub", "archive", "originals", "legacy-requests"), os.path.join(ROOT, "hub", "archive", "originals", "legacy-responses")),
 )
 FIELDS = ("**Идентификатор:**", "**Дата:**", "**Каналы:**", "**Ответ писать в:**", "**Вопросов:**", "**Состояние:**")
 SECTIONS = (

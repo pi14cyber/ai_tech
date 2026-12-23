@@ -27,7 +27,7 @@ except Exception:
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
 REGISTRY = ROOT / "hub" / "knowledge" / "organization" / "practices" / "registry.json"
-LOG = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "metrics" / "practice-reviews.jsonl"
+LOG = ROOT / "hub" / ".state" / "metrics" / "practice-reviews.jsonl"
 STOP = {"как", "что", "для", "без", "при", "или", "это", "надо", "нужно", "перед", "после", "агент", "агента"}
 
 

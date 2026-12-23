@@ -96,7 +96,7 @@
       "not_for": "Не считать ручную запись доказанной независимостью; субагент с обычными правами не становится read-only от названия.",
       "status": "trial",
       "evidence_facts": ["F-110", "F-112", "F-115"],
-      "sources": ["kit/roles/contracts.json", "workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/roles-contracts-v1-2026-12-22.md"],
+      "sources": ["kit/roles/contracts.json", "hub/knowledge/organization/reports/roles-contracts-v1-2026-12-22.md"],
       "reviewed_at": "2026-12-22"
     },
     {

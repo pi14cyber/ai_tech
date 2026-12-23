@@ -24,7 +24,7 @@
 | Проверка путей депозита и кейс-ссылок | — | ❌ |
 | `факты.yaml` + `verify_facts.py`, реестр источников S-ID | — | ❌ наши депозиты — карточки знаний без ID |
 | `реестр-проектов.md`, `gen_answers_index --check` | — | ❌ |
-| `sources_status.py --strict` | `workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/.../ПЕРВОИСТОЧНИКИ.md` | ⚠️ файл-аналог есть, сверки нет |
+| `sources_status.py --strict` | `hub/archive/originals/sources/.../ПЕРВОИСТОЧНИКИ.md` | ⚠️ файл-аналог есть, сверки нет |
 | `verify_questions`, `check_appl_folders`, `verify_impact` | — | ❌ 77K-специфичны, не переносились |
 
 ## Вывод
@@ -42,10 +42,10 @@
 - `pair_rules.py` — Q-полнота (блоки, ссылки/объём, финальная строка) и ворота как в 77K:
   параллельные запросы разрешены, блокирует только единица «в работе» и закрытая пара в инбоксе.
 - `inbox.py` — проверка путей депозита и кейс-ссылок.
-- `verify_txt_pairs.py` + `workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-txt/REGISTRY.md` — пары «тяжёлый файл → TXT».
+- `verify_txt_pairs.py` + `hub/archive/texts/inbox/REGISTRY.md` — пары «тяжёлый файл → TXT».
 - `sources_status.py` — структура и пути `ПЕРВОИСТОЧНИКИ.md`.
 - `verify_facts.py` — реестр фактов (опционален, пока не заведён).
-- `gen_answers_index.py` + `workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/ANSWERS-INDEX.md` — индекс архивных ответов.
+- `gen_answers_index.py` + `hub/knowledge/research/cases/ANSWERS-INDEX.md` — индекс архивных ответов.
 - Всё вызывается 18-й проверкой `verify_inbox.py`; число проверок приёмки не менялось.
 - Осталось из 77K-специфичного: двухслойные ответы (`_ответ_сырой.md`) — сознательно нет (D16);
   реестр проектов не заведён (нет данных).
@@ -72,8 +72,8 @@
 
 - `verify_structure.py` догнал 77K по типу проверки: обязательные зоны (kit/rules…workspace,
   inbox/questions|requests|answers), whitelist реестров в `kit/knowledge` (INDEX, facts, sources,
-  REGISTRY-*), запрет старых каталогов (`docs/`, `реестры/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox`,
+  REGISTRY-*), запрет старых каталогов (`docs/`, `реестры/`, `hub/archive/originals/legacy-responses/inbox`,
   кириллические зоны), скан устаревших путей в живых доках. Нашлась реальная нестыковка:
-  `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox` в `AGENTS.md`/`METHODOLOGY.md` → исправлено на `inbox/answers`.
+  `hub/archive/originals/legacy-responses/inbox` в `AGENTS.md`/`METHODOLOGY.md` → исправлено на `inbox/answers`.
 - Добавлен пример домена заявок: `kit/internal/examples/applications-grants/` — показывает
   обобщённую проверку `check_application_packs.py` без инвесторской схемы 77K.

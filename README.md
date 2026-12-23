@@ -81,7 +81,7 @@
 
 ## Стратегия: цели, планы и сводки
 
-- Одна зона — `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/`: цели человека в корневом `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/objectives.json` (`workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/OBJECTIVES.md` генерируется), планы — в `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/plans/`, сводки — в `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/week-summaries/`; форма метода — `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md`. Это стратегия человека, а не `/goal` агента в харнессе.
+- Одна зона — `hub/knowledge/organization/strategy/`: цели человека в корневом `hub/knowledge/organization/strategy/objectives.json` (`hub/knowledge/organization/strategy/OBJECTIVES.md` генерируется), планы — в `hub/knowledge/organization/strategy/plans/`, сводки — в `hub/knowledge/organization/strategy/week-summaries/`; форма метода — `hub/knowledge/organization/strategy/method.md`. Это стратегия человека, а не `/goal` агента в харнессе.
 - `python kit/checks/tests/strategy.py сводка` собирает сводку: что выполнено, что нет, риски, уверенность, следующий шаг; «Решение человека» вписываете вы. Машинная проверка — `kit/checks/tests/verify_strategy.py` в приёмке.
 
 ## Чего этот набор не делает

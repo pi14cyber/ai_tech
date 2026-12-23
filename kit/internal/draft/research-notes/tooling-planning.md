@@ -110,7 +110,7 @@
 
 `internal/research/pinkpixel-dev-taskflow-mcp/README.md:20` — сервер разбивает запрос на задачи и **требует подтверждения человеком** до исполнения. Инструменты: `plan_task` (`internal/research/pinkpixel-dev-taskflow-mcp/src/tools/TaskFlowTools.ts:8`), `add_subtasks` (`:237`), `get_next_task` (`:98`), прогресс таблицами, экспорт в Markdown/JSON/HTML.
 
-**Взять приём:** «план показывается человеку до исполнения» и таблица прогресса — у нас это `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` и показ артефакта.
+**Взять приём:** «план показывается человеку до исполнения» и таблица прогресса — у нас это `hub/.state/owner/state.md` и показ артефакта.
 **Почему не подключаем:** дублирует файловое состояние; сервер пишет YAML в свои папки, это второй источник правды.
 
 ---

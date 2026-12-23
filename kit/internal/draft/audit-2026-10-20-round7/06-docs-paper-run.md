@@ -194,7 +194,7 @@
 
 ## 6. Бумажный прогон по трём ветвям
 
-Условия: `workspace/n0001_ai_tech/n0001_workspace/artifacts/` пуст (только `README.md`, `memory/README.md`, `LOCAL-ONLY.template`), `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` нет, человек отвечает, файлы он не показывает.
+Условия: `workspace/n0001_ai_tech/n0001_workspace/artifacts/` пуст (только `README.md`, `memory/README.md`, `LOCAL-ONLY.template`), `hub/.state/owner/state.md` нет, человек отвечает, файлы он не показывает.
 
 ### 6.1. Ветвь А. Внешний контур, запрос исполнен человеком
 

@@ -54,7 +54,7 @@ matcalc; watcher), выборочно перепроверенные мной п
 
 | № | Дефект | Где | Что сделать |
 |---|---|---|---|
-| 1 | Три стандарта инбокса: плоский `inbox/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox/` (§4, `03-prevalidation`:126, `m4`:54, оба шаблона запроса), 4 подпапки в `INBOX-PIPELINE`:70 | `README.md`, `kit/AGENTS.md`:60-76, `kit/INBOX-PIPELINE.md`:70 | **решение владельца 14.12.2026: как в 77K** — три зоны `questions/requests/ответы`, журнал, TXT-first, пара в инбоксе, без архива; D1 пересмотрен на B; тексты привести |
+| 1 | Три стандарта инбокса: плоский `inbox/`, `hub/archive/originals/legacy-responses/inbox/` (§4, `03-prevalidation`:126, `m4`:54, оба шаблона запроса), 4 подпапки в `INBOX-PIPELINE`:70 | `README.md`, `kit/AGENTS.md`:60-76, `kit/INBOX-PIPELINE.md`:70 | **решение владельца 14.12.2026: как в 77K** — три зоны `questions/requests/ответы`, журнал, TXT-first, пара в инбоксе, без архива; D1 пересмотрен на B; тексты привести |
 | 2 | Битая ссылка на `inbox/PIPELINE.md` | `inbox/README.md`:21 | заменить на `kit/INBOX-PIPELINE.md` |
 | 3 | `INBOX-PIPELINE` устарел: «5 файлов», «удалить/вынести» | `kit/INBOX-PIPELINE.md`:18-26 | переписать as-is под текущее (7 единиц, журнал, выезд) |
 | 4 | v3.6–v3.8 не в git: 44 изменённых + 9 новых, последний тег v3.5 | `git status`, `kit/CHANGELOG.md`:5 | зафиксировать коммитом и тегом до правок |

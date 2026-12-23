@@ -3,7 +3,7 @@
 """Строгая проверка архива первоисточников hub и снимка реестров watcher.
 
 Что проверяет:
-1. Архив `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/` (если есть):
+1. Архив `hub/archive/originals/` (если есть):
    - манифест `<docId>.json`: docId = первые 16 hex sha256 PDF-файла,
      sha256 и размер PDF совпадают с файлом, статус из {ok, no-text, failed};
    - статус ok: есть text.sha256, проекция TXT существует и совпадает по sha256;
@@ -82,14 +82,15 @@ def read_index(path: Path):
 
 def check_archive(root: Path) -> tuple[list[str], dict]:
     problems: list[str] = []
-    archive = root / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "hub" / "хранилище" / "первоисточники"
-    projects = root / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "hub" / "проекты"
+    archive = root / "hub" / "archive" / "originals"
+    manifests_dir = root / "hub" / "archive" / "manifests"
+    projects = root / "hub" / "collection" / "records" / "hub-projects"
     stats = {"манифестов": 0, "pdf_ok": 0, "txt_ok": 0, "проекций": 0}
     if not archive.is_dir():
         return problems, stats
 
     manifests = {}
-    for mf in sorted(archive.glob("*.json")):
+    for mf in sorted(manifests_dir.glob("*.json")):
         if mf.name.startswith("ошиб"):
             continue
         stem = mf.stem
@@ -201,7 +202,7 @@ def check_archive(root: Path) -> tuple[list[str], dict]:
                     problems.append("%s — статус %s, но указатель ссылается на TXT" % (mf.name, status))
 
     # индекс архива
-    index_rows, index_bad = read_index(archive / "index.jsonl")
+    index_rows, index_bad = read_index(manifests_dir / "index.jsonl")
     problems.extend(index_bad)
     if manifests:
         for doc in sorted(set(manifests) - set(index_rows)):
@@ -218,13 +219,13 @@ def check_archive(root: Path) -> tuple[list[str], dict]:
             problems.append("index.jsonl — %s: статус не совпадает" % doc)
 
     # сироты в архиве
-    allowed = {"index.jsonl", "ошибки.jsonl"}
+    allowed = {".keep"}
     for p in archive.iterdir():
         if p.name in allowed:
             continue
-        if p.suffix == ".json" and p.stem in manifests:
-            continue
         if p.suffix == ".pdf" and p.stem in manifests:
+            continue
+        if p.is_dir():
             continue
         problems.append("архив — файл-сирота: %s" % p.name)
 

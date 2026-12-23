@@ -4,7 +4,7 @@
 
 Локально (по умолчанию): свои навыки, `SKILL.md` в клонах `kit/internal/research/`,
 каталог `yzfly/awesome-dsh-skills/data/skills.json` (1362 репо). Кэш —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/.cache/skills-search.json` (TTL 24 ч, `--refresh`).
+`hub/.state/cache/legacy-find/skills-search.json` (TTL 24 ч, `--refresh`).
 Глобально (`--online` / `--github` / `--plugins` / `--all`): read-only GET к
 allowlist-каталогам из `hub/knowledge/registries/skill_catalogs.yaml`; без логинов и токенов;
 результат — `[внешнее]`, установка только вручную или клоном по реестру.
@@ -33,7 +33,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
 KIT = ROOT / "kit"
-CACHE = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / ".cache" / "skills-search.json"
+CACHE = ROOT / "hub" / ".state" / "cache" / "legacy-find" / "skills-search.json"
 TTL = 24 * 3600
 UA = {"User-Agent": "Mozilla/5.0 (ai_tech skills_search; read-only)"}
 SKILLS_SH = "https://skills.sh/api/search?q="
@@ -67,7 +67,7 @@ def frontmatter(path: Path) -> dict:
     return out
 
 
-SEARCHES = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "skills" / "searches.md"
+SEARCHES = ROOT / "hub" / "knowledge" / "organization" / "skills" / "searches.md"
 
 
 def log_row(query: str, sources: str, found: int) -> None:

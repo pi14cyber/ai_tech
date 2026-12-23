@@ -94,7 +94,7 @@
 - `kit/templates/inbox/case.md` — кейс единицы (из `77K kit/templates/кейс.md`).
 - `kit/INBOX-PIPELINE.md` — переписать: as-is (7 единиц), to-be по 77K, зоны в корне `inbox/`,
   убрать вариант «4 подпапки» и ledger; `inbox/README.md` — журнал (заведён 14.12.2026).
-- `kit/AGENTS.md` §4 — ответы внешних сервисов в `inbox/answers/` (а не `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/`),
+- `kit/AGENTS.md` §4 — ответы внешних сервисов в `inbox/answers/` (а не `hub/archive/originals/legacy-responses/`),
   §10 — зона `inbox/` и переезд, §12 — непрочитанное не валит, §13 — 18 проверок;
   `03-prevalidation`:126, `m4`:54, оба шаблона запроса и `response-*.md` — те же пути.
 - `kit/templates/management/state.md` — блок «Инбокс»: открытые единицы и ожидающие ответа (по журналу).

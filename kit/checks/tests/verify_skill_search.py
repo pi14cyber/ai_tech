@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 """Формальная проверка триггера «не хватает умения» и журнала поиска скиллов.
 
-Контур: `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` поле «Нужен навык» → `turn.py` → `m1-repo-search`
-→ `skills_search.py --all` пишет строку в `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/searches.md` →
-кандидат в `workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/candidates.md` (если найдено) → поле снимается.
+Контур: `hub/.state/owner/state.md` поле «Нужен навык» → `turn.py` → `m1-repo-search`
+→ `skills_search.py --all` пишет строку в `hub/knowledge/organization/skills/searches.md` →
+кандидат в `hub/knowledge/organization/skills/candidates.md` (если найдено) → поле снимается.
 
 Проверяет:
   1. если поле «Нужен навык» заполнено (не «нет»), в журнале поиска есть строка
@@ -24,9 +24,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
-STATE = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "state.md"
-SEARCHES = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "skills" / "searches.md"
-CANDIDATES = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "skills" / "candidates.md"
+STATE = ROOT / "hub" / ".state" / "owner" / "state.md"
+SEARCHES = ROOT / "hub" / "knowledge" / "organization" / "skills" / "searches.md"
+CANDIDATES = ROOT / "hub" / "knowledge" / "organization" / "skills" / "candidates.md"
 NEED_RE = re.compile(r"\*\*Нужен навык:\*\*\s*([^\n]*)")
 ROW_RE = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|")
 
@@ -93,7 +93,7 @@ def check() -> list[str]:
         return problems
     if not any(r["found"] == "0" or "не найдено" in r["status"].lower() for r in matching):
         if not candidate_has_global():
-            problems.append("поиск по «%s» что-то нашёл, но в workspace/n0001_ai_tech/n0001_workspace/artifacts/skills/candidates.md "
+            problems.append("поиск по «%s» что-то нашёл, но в hub/knowledge/organization/skills/candidates.md "
                             "нет кандидата с полем «Глобальный поиск скиллов» и ссылкой" % need)
     return problems
 

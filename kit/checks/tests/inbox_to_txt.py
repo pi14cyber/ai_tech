@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""TXT-first: копии тяжёлых файлов инбокса и архива в workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-txt/.
+"""TXT-first: копии тяжёлых файлов инбокса и архива в hub/archive/texts/inbox/.
 
 Правило 77K: без TXT-копии тяжёлая единица не закрывается, оригинал не трогается.
 Импорт сторонних библиотек опционален: нет библиотеки — файл получает режим
@@ -31,8 +31,8 @@ HERE = Path(__file__).resolve()
 KIT = HERE.parent.parent.parent
 ROOT = KIT.parent
 INBOX = ROOT / "inbox"
-ARCHIVE = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-archive"
-TXT = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-txt"
+ARCHIVE = ROOT / "hub" / "archive" / "originals" / "inbox-archive"
+TXT = ROOT / "hub" / "archive" / "texts" / "inbox"
 SKIP = {"README.md", "desktop.ini", ".gitkeep"}
 HEAVY = {".pdf", ".docx", ".pptx", ".xlsx", ".odt", ".odp", ".ods", ".rtf"}
 MIN = 50

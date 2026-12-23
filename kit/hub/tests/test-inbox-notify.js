@@ -121,7 +121,7 @@ test('владелец сам правит ответ — повторного �
   await N.уведомитьОГотовности({ root, requestId: id, busUrl: bus.url, now: now + 2000 });
   assert.equal(bus.state.injectCalls.length, 1);
   assert.equal(N.состояние(root).records[id].status, 'delivered');
-  const claimPath = path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-claims', `${id}.json`);
+  const claimPath = path.join(root, 'hub', '.state', 'inbox-claims', `${id}.json`);
   const claim = JSON.parse(fs.readFileSync(claimPath, 'utf8'));
   claim.sessionId = 'session-owner-2';
   fs.writeFileSync(claimPath, JSON.stringify(claim, null, 2));
@@ -277,7 +277,7 @@ test('если исходная сессия пропала, новая созд
   assert.equal(bus.state.injectCalls[0].sessionId, 'session-owner');
   assert.equal(bus.state.injectCalls[1].sessionId, 'session-successor');
   assert.match(bus.state.injectCalls[1].text, /\[inbox-recovery\]/);
-  const claim = JSON.parse(fs.readFileSync(path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-claims', `${id}.json`), 'utf8'));
+  const claim = JSON.parse(fs.readFileSync(path.join(root, 'hub', '.state', 'inbox-claims', `${id}.json`), 'utf8'));
   assert.equal(claim.sessionId, 'session-successor');
 });
 

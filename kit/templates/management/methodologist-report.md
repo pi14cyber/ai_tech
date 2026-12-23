@@ -46,9 +46,9 @@ baseline и guardrail-метрику, чтобы не улучшать одно 
 
 | Метрика | Сейчас | Единица/период | Сравнение с базой | Источник |
 |---|---|---|---|---|
-| сессии/шаги/повторы | | | | `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json` |
-| input/output/cacheRead/total tokens | | | | `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json` |
-| tool errors / retries / approvals / compaction | | | | `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json` |
+| сессии/шаги/повторы | | | | `hub/.state/metrics/summary.json` |
+| input/output/cacheRead/total tokens | | | | `hub/.state/metrics/summary.json` |
+| tool errors / retries / approvals / compaction | | | | `hub/.state/metrics/summary.json` |
 | жалобы/исправления пользователя | | | | |
 | проверки: пройдено/красных | | | | `kit/checks/verify.py` |
 

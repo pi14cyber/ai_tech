@@ -188,7 +188,10 @@ def check(root: Path, contract: dict) -> list[str]:
     for p in sorted(hub.rglob("*")):
         if ".state" in p.parts:
             continue
-        if p.is_file() and p.suffix.lower() in CODE_EXT:
+        # Архив первоисточников хранит исходники как доказательство, а не как
+        # исполняемую библиотеку. Правило «код живёт в kit/» относится к
+        # рабочему коду hub, но не к неприкосновенным архивным оригиналам.
+        if p.is_file() and p.suffix.lower() in CODE_EXT and p.relative_to(hub).parts[:2] != ("archive", "originals"):
             add(f, "R-23", "hub/" + p.relative_to(hub).as_posix(), "исполняемый код в библиотеке", "код живёт в kit/")
     links = hub / "links" / "confidential.jsonl"
     known_nodes = {"root"}

@@ -3,7 +3,7 @@
 """Детерминированный движок хода по таблице m2-work-router.
 
 `m2-work-router/SKILL.md` — спецификация таблицы переходов; `turn.py` — её исполняемый
-движок: читает `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` и файлы шагов, применяет правила сверху вниз и
+движок: читает `hub/.state/owner/state.md` и файлы шагов, применяет правила сверху вниз и
 отдаёт ровно один целевой навык. Если состояние не распознано — возвращает
 `m2-work-router` (ручной разбор по таблице), а не выбирает наугад.
 
@@ -23,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
-STATE = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "state.md"
+STATE = ROOT / "hub" / ".state" / "owner" / "state.md"
 WS = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts"
 
 try:

@@ -3,7 +3,7 @@
 **Идентификатор:** `req_00b_rates`
 **Дата:** 18.10.2026
 **Каналы:** один, на выбор по покрытию темы
-**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_00b_rates.answer.md`
+**Ответ писать в:** `hub/archive/originals/legacy-responses/req_00b_rates.answer.md`
 **Вопросов:** 3 (предел — шесть)
 **Состояние:** отвечено 3 из 3 — в архиве, ответ рядом: `req_00b_rates.answer.md`
 

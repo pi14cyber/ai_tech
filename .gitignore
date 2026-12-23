@@ -8,6 +8,20 @@ confidential/
 hub/.state/
 kit/.tmp/
 
+# Перенесённые из workspace данные и архивы: это не публичная история.
+# Код и правила остаются в kit/ и отслеживаются git.
+hub/archive/originals/
+hub/archive/texts/
+hub/archive/manifests/
+hub/knowledge/research/
+hub/knowledge/organization/reports/
+hub/knowledge/organization/skills/
+hub/knowledge/organization/strategy/
+hub/knowledge/decisions/owner-memory/
+hub/collection/records/
+hub/checks/reports/
+kit/operator/tools/inbox-watcher/
+
 # Входящие файлы человека: личные данные, в публичную историю не попадают
 inbox/*
 !inbox/README.md

@@ -25,7 +25,7 @@
       "target": "27 из 27 перед объявлением приёмки зелёной; открытый внешний запрос по design держит инбокс красным",
       "measurement_source": [
         "kit/checks/verify.py",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/verify-last.txt"
+      "hub/.state/logs/verification/verify-last.txt"
       ],
       "evidence_facts": [],
       "owner": "владелец",
@@ -63,9 +63,9 @@
       "target": null,
       "measurement_source": [
         "kit/checks/tests/eval_outcomes.py",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes.jsonl",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+        "hub/.state/metrics/outcomes.jsonl",
+        "hub/.state/metrics/outcomes-report.json",
+        "hub/.state/metrics/PROTOCOL.md"
       ],
       "evidence_facts": [
         "F-069"
@@ -86,9 +86,9 @@
       "target": null,
       "measurement_source": [
         "kit/checks/tests/eval_outcomes.py",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes.jsonl",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+        "hub/.state/metrics/outcomes.jsonl",
+        "hub/.state/metrics/outcomes-report.json",
+        "hub/.state/metrics/PROTOCOL.md"
       ],
       "evidence_facts": [
         "F-101"
@@ -109,9 +109,9 @@
       "target": "100% существенных результатов риска normal/high с валидной записью назначения и соблюдённым I-уровнем на замороженной представительной выборке; до неё — insufficient_data.",
       "measurement_source": [
         "kit/checks/tests/role_assignments.py",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/role-assignments",
+        "hub/checks/reports/roles",
         "kit/extensions/governance-guard/role_metrics.py",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/standards-role-metrics.json"
+        "hub/.state/metrics/standards-role-metrics.json"
       ],
       "evidence_facts": [
         "F-101",
@@ -172,8 +172,8 @@
       "target": "0 по каждой guardrail-метрике в контрольной серии; любое нарушение блокирует принятие и разбирается",
       "measurement_source": [
         "kit/checks/tests/eval_outcomes.py",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+        "hub/.state/metrics/outcomes-report.json",
+        "hub/.state/metrics/PROTOCOL.md"
       ],
       "evidence_facts": [
         "F-069",
@@ -196,8 +196,8 @@
       "target": null,
       "measurement_source": [
         "kit/checks/tests/eval_outcomes.py",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+        "hub/.state/metrics/outcomes-report.json",
+        "hub/.state/metrics/PROTOCOL.md"
       ],
       "evidence_facts": [
         "F-126",
@@ -219,8 +219,8 @@
       "target": "не меньше 20 задач и полные k-серии в контрольной серии; порог пилота снижается только явным решением владельца",
       "measurement_source": [
         "kit/checks/tests/eval_outcomes.py",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/outcomes-report.json",
-        "workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/PROTOCOL.md"
+        "hub/.state/metrics/outcomes-report.json",
+        "hub/.state/metrics/PROTOCOL.md"
       ],
       "evidence_facts": [
         "F-069",

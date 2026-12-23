@@ -18,7 +18,7 @@
 
 Переопределение через окружение: `HUB_ROOT` (корень проекта), `HUB_DATA`
 (каталог данных), `HUB_ARCHIVE` (архив первоисточников). Профиль Chrome —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/.hub-profile`, сырьё отработки инбокса — `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>`.
+`hub/.state/cache/hub-profile`, сырьё отработки инбокса — `hub/knowledge/research/<id>`.
 
 ## Состав
 
@@ -80,7 +80,7 @@ node kit/hub/tools/аудит.js
 передаёт `--не-сохранять-первоисточники`, поэтому массовой выкачки после ответа
 нет. Заказчик заполняет `разбор-ответа.json` (`review_claims.py init`), ставит
 ссылкам решения `selected` / `reserve` / `rejected` и выкачивает выбранные:
-`node kit/hub/tools/первоисточник.js --из=workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>/разбор-ответа.json
+`node kit/hub/tools/первоисточник.js --из=hub/knowledge/research/<id>/разбор-ответа.json
 --проект=ai_tech --источник=<id> --отчёт=…`. Для JSON-разбора инструмент берёт
 только `links` с `decision: "selected"`; `reserve`, `rejected` и пустое решение
 не скачиваются. Для веб-страниц заголовок берётся из живого DOM:
@@ -129,7 +129,7 @@ node kit/hub/tools/аудит.js
 
 ## Границы переноса
 
-- `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/` и `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/` в git не попадают; секреты (сессия,
+- `workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/` и `hub/knowledge/research/` в git не попадают; секреты (сессия,
   ключи Telegram, `tg-bridge`) остаются на своих местах вне репозитория.
 - Перенесены: `hub/knowledge/organization/docs/` (контракты, кейсы, результаты — см. `hub/knowledge/organization/docs/README.md`),
   `hub/knowledge/registries/watcher-snapshot/` (facts/sources), `.qwen/skills/site-parsing/`

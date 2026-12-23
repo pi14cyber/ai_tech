@@ -3,7 +3,7 @@
 **Идентификатор:** `req_00e_stack`
 **Дата:** 18.10.2026
 **Каналы:** один, на выбор по покрытию темы
-**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_00e_stack.answer.md`
+**Ответ писать в:** `hub/archive/originals/legacy-responses/req_00e_stack.answer.md`
 **Вопросов:** 4 (предел — шесть)
 **Состояние:** отвечено 4 из 4 — в архиве, ответ рядом: `req_00e_stack.answer.md`
 

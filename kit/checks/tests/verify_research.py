@@ -19,7 +19,7 @@
   таблица репозиториев, и в каждой строке — URL или честное белое пятно.
 
 Два слоя: проект — `kit/internal/draft/requests|responses`; человек —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/requests|responses`. Слой человека проверяется теми же правилами, в том
+`hub/archive/originals/legacy-requests|responses`. Слой человека проверяется теми же правилами, в том
 числе когда папки `kit/internal/` нет (основной режим набора). Папка `inbox/` в
 корне — входящие файлы человека, к слою запросов она не относится. Если папок
 запросов нет ни в одном слое — «проверять нечего» с кодом 0.
@@ -47,7 +47,7 @@ ROOT = os.path.dirname(KIT)
 INTERNAL = os.path.join(KIT, "internal")
 LAYERS = (
     ("проект", os.path.join(INTERNAL, "draft", "requests"), os.path.join(INTERNAL, "draft", "responses")),
-    ("человек", os.path.join(ROOT, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "requests"), os.path.join(ROOT, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "responses")),
+    ("человек", os.path.join(ROOT, "hub", "archive", "originals", "legacy-requests"), os.path.join(ROOT, "hub", "archive", "originals", "legacy-responses")),
 )
 
 ID_RE = re.compile(r"^(?:#{1,6}\s*)?(?:\*\*)?(?:Вопрос\s*)?(?:`)?(Q\d+\.\d+)\b", re.MULTILINE)
@@ -232,7 +232,7 @@ def main():
     internal = os.path.isdir(INTERNAL)
     if not internal:
         print("РЕЖИМ ПОЛЬЗОВАТЕЛЯ: папки kit/internal/ нет — запросы проекта не проверяются.")
-        print("Проверяется слой человека: workspace/n0001_ai_tech/n0001_workspace/artifacts/requests и workspace/n0001_ai_tech/n0001_workspace/artifacts/responses.")
+        print("Проверяется слой человека: hub/archive/originals/legacy-requests и hub/archive/originals/legacy-responses.")
     for label, req_dir, resp_dir in LAYERS:
         if label == "проект" and not internal:
             continue

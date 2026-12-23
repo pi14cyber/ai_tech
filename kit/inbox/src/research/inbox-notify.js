@@ -9,7 +9,7 @@
  * или не реагирует, создаёт сессию-преемника и переназначает ей claim.
  *
  * Файлы ответа/запроса НЕ изменяются никакими флагами. Состояние доставки —
- * только workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-notifier/state.json (вне git), журнал — journal.jsonl.
+ * только hub/.state/inbox-notifier/state.json (вне git), журнал — journal.jsonl.
  */
 
 const fs = require('node:fs');
@@ -58,11 +58,11 @@ function пути(root) {
     инбокс: path.join(корень, 'inbox'),
     запросы: path.join(корень, 'inbox', 'requests'),
     ответы: path.join(корень, 'inbox', 'answers'),
-    claims: path.join(корень, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-claims'),
-    research: path.join(корень, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'research'),
-    notifier: path.join(корень, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-notifier'),
-    state: path.join(корень, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-notifier', 'state.json'),
-    journal: path.join(корень, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'inbox-notifier', 'journal.jsonl'),
+    claims: path.join(корень, 'hub', '.state', 'inbox-claims'),
+    research: path.join(корень, 'hub', 'knowledge', 'research'),
+    notifier: path.join(корень, 'hub', '.state', 'inbox-notifier'),
+    state: path.join(корень, 'hub', '.state', 'inbox-notifier', 'state.json'),
+    journal: path.join(корень, 'hub', '.state', 'inbox-notifier', 'journal.jsonl'),
   };
 }
 

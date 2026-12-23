@@ -47,9 +47,9 @@ KIT = HERE.parent.parent.parent
 ROOT = KIT.parent
 INBOX = ROOT / "inbox"
 JOURNAL = INBOX / "README.md"
-CASES = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "cases"
-ARCHIVE = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-archive"
-TXT = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-txt"
+CASES = ROOT / "hub" / "knowledge" / "research" / "cases"
+ARCHIVE = ROOT / "hub" / "archive" / "originals" / "inbox-archive"
+TXT = ROOT / "hub" / "archive" / "texts" / "inbox"
 CASE_TEMPLATE = KIT / "templates" / "inbox" / "case.md"
 
 ZONES = ("questions", "requests", "answers")
@@ -297,7 +297,7 @@ def close_pair(args, request: Path, answer: Path) -> int:
     if status.startswith("отклон"):
         # Отклонение ответа — не тупик: владелец обязан явно решить, будет ли
         # уточнённый повтор новым запросом или тема закрывается с причиной.
-        claim_file = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-claims" / (args.id + ".json")
+        claim_file = ROOT / "hub" / ".state" / "inbox-claims" / (args.id + ".json")
         if claim_file.exists():
             try:
                 claim = json.loads(claim_file.read_text(encoding="utf-8"))
@@ -535,8 +535,8 @@ def check() -> list[str]:
             cpath = ROOT / case
             if not cpath.exists():
                 problems.append("%s: файл кейса не существует: %s" % (name, case))
-            elif "workspace/n0001_ai_tech/n0001_workspace/artifacts/cases" not in case.replace("\\", "/"):
-                problems.append("%s: кейс вне workspace/n0001_ai_tech/n0001_workspace/artifacts/cases: %s" % (name, case))
+            elif "hub/knowledge/research/cases" not in case.replace("\\", "/"):
+                problems.append("%s: кейс вне hub/knowledge/research/cases: %s" % (name, case))
         if not deposit:
             problems.append("%s: статус «разобрано», но «Депозит» пуст" % name)
         else:

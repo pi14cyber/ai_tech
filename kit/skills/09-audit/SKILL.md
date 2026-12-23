@@ -65,7 +65,7 @@ description: "Журнал находок: что наблюдал, где им�
 Журнал — `workspace/n0001_ai_tech/n0001_workspace/artifacts/audit-log.md` по шаблону `kit/templates/management/audit-log.md`. Форма обязательна: без неё «предложил и забыл» не отличить от «внедрено».
 
 - Проект: рабочая папка решений и заметок проекта.
-- Пользователь: `workspace/n0001_ai_tech/n0001_workspace/artifacts/audit-log.md` — что нашли, какого класса, где и внедрено ли. Решения живут в `workspace/n0001_ai_tech/n0001_workspace/artifacts/memory/decisions.md`, находки — в журнале находок; это разные файлы.
+- Пользователь: `workspace/n0001_ai_tech/n0001_workspace/artifacts/audit-log.md` — что нашли, какого класса, где и внедрено ли. Решения живут в `hub/knowledge/decisions/owner-memory/decisions.md`, находки — в журнале находок; это разные файлы.
 - Внешний факт, который пригодится и другим, — в базу знаний по правилам карточки, а не только в журнал.
 
 ## Стоп-условия

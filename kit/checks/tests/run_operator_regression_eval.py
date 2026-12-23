@@ -33,7 +33,7 @@ import eval_outcomes as outcomes  # noqa: E402
 
 OPERATOR = ROOT / "kit" / "operator"
 TESTS = OPERATOR / "tests"
-SUITES = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "metrics" / "task-suites"
+SUITES = ROOT / "hub" / ".state" / "metrics" / "task-suites"
 TAP_LINE = re.compile(r"^(ok|not ok) (\d+) - (.+?)\s*$")
 TAP_DURATION = re.compile(r"^\s+duration_ms:\s*([0-9.]+)\s*$")
 

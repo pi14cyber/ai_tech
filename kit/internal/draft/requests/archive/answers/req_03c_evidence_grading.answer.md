@@ -1,4 +1,4 @@
-Готов ответ по запросу req_03c_evidence_grading для сохранения в файл workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_03c_evidence_grading.answer.md (и internal/draft/responses/inbox/req_03c_evidence_grading.answer.md), оформленный по контракту разделов 3–5 [cite: 9].
+Готов ответ по запросу req_03c_evidence_grading для сохранения в файл hub/archive/originals/legacy-responses/req_03c_evidence_grading.answer.md (и internal/draft/responses/inbox/req_03c_evidence_grading.answer.md), оформленный по контракту разделов 3–5 [cite: 9].
 
 Ответ на запрос req_03c_evidence_grading
 

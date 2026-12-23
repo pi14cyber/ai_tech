@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Проверка стратегии: цели человека, планы и сводки (workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/).
+"""Проверка стратегии: цели человека, планы и сводки (hub/knowledge/organization/strategy/).
 
 Что проверяет:
   1. Реестры: `objectives.json` + сгенерированный `OBJECTIVES.md`, `plans/README.md`,
@@ -12,7 +12,7 @@
      у выполненного шага заполнено «доказательство», а пути и F-ID в нём существуют.
   4. Сводки: поля ID, Дата, План, Статус, Уверенность; план существует; блоки «Прогресс»,
      «Что не сделано», «Риски и блокеры», «Решение человека», «Следующий шаг»; шаг заполнен.
-Нет зоны `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/` — проверять нечего (код 0). Коды: 0/1/2. Только stdlib.
+Нет зоны `hub/knowledge/organization/strategy/` — проверять нечего (код 0). Коды: 0/1/2. Только stdlib.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
-STRATEGY = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "strategy"
+STRATEGY = ROOT / "hub" / "knowledge" / "organization" / "strategy"
 PLANS = STRATEGY / "plans"
 WEEK_SUMMARIES = STRATEGY / "week-summaries"
 OBJ_JSON = STRATEGY / "objectives.json"
@@ -119,7 +119,7 @@ def check_zone(folder: Path, prefix: str, columns: int, problems: list[str]) -> 
 
 def parse_objectives(problems: list[str]) -> list[dict]:
     if not OBJ_JSON.exists():
-        problems.append("нет канона целей: workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/objectives.json")
+        problems.append("нет канона целей: hub/knowledge/organization/strategy/objectives.json")
         return []
     try:
         data = json.loads(read(OBJ_JSON))
@@ -171,7 +171,7 @@ def parse_objectives(problems: list[str]) -> list[dict]:
         except Exception as error:
             problems.append("OBJECTIVES.md: не удалось сверить (%s)" % error)
     else:
-        problems.append("нет сгенерированного представления: workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/OBJECTIVES.md")
+        problems.append("нет сгенерированного представления: hub/knowledge/organization/strategy/OBJECTIVES.md")
     return objectives
 
 
@@ -244,7 +244,7 @@ def check() -> list[str]:
     if not STRATEGY.is_dir():
         return problems
     if not (STRATEGY / "README.md").exists():
-        problems.append("нет README зоны: workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/README.md")
+        problems.append("нет README зоны: hub/knowledge/organization/strategy/README.md")
     objectives = parse_objectives(problems)
     obj_ids = {str(o.get("id")) for o in objectives if o.get("id")}
     plans = check_zone(PLANS, "P", 6, problems)

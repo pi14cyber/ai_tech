@@ -10,7 +10,7 @@
 
 Что делает, в двух слоях:
  1. Проект: `kit/internal/draft/requests/` + `kit/internal/draft/responses/` (или `responses/inbox/`).
- 2. Человек: `workspace/n0001_ai_tech/n0001_workspace/artifacts/requests/` + `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/` (или `responses/inbox/`), если папки есть.
+ 2. Человек: `hub/archive/originals/legacy-requests/` + `hub/archive/originals/legacy-responses/` (или `responses/inbox/`), если папки есть.
  3. Ответ ищется по `<id>*.answer.md` и `<id>*.resp.md`.
  4. Переносит только полную пару: в ответе есть все блоки `### Q1.N`, которые
     объявлены в запросе. Неполный ответ не архивируется — перенос спрятал бы
@@ -44,7 +44,7 @@ ROOT = os.path.dirname(KIT)
 INTERNAL = os.path.join(KIT, "internal")
 LAYERS = (
     ("проект", os.path.join(INTERNAL, "draft", "requests"), os.path.join(INTERNAL, "draft", "responses")),
-    ("человек", os.path.join(ROOT, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "requests"), os.path.join(ROOT, "workspace", "n0001_ai_tech", "n0001_workspace", "artifacts", "responses")),
+    ("человек", os.path.join(ROOT, "hub", "archive", "originals", "legacy-requests"), os.path.join(ROOT, "hub", "archive", "originals", "legacy-responses")),
 )
 # Один предикат «запрос закрыт» на все проверки и на архиватор: звёздочки,
 # двоеточие и регистр не должны решать, уедет запрос в архив или нет.

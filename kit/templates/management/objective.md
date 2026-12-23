@@ -9,7 +9,7 @@
 **Критерий достижения:** измеримый результат, по которому видно «достигнута» (не действие)
 **Связь:** R-NNN, P-NNN
 
-> Образец полей цели человека. Канон — `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/objectives.json`; файл в зону не копируется, поля вносятся через `kit/checks/tests/strategy.py`.
+> Образец полей цели человека. Канон — `hub/knowledge/organization/strategy/objectives.json`; файл в зону не копируется, поля вносятся через `kit/checks/tests/strategy.py`.
 
 ## Зачем
 

@@ -21,8 +21,8 @@ description: "Выбор поля по фильтру непроверяемос
 
 | Что | Зачем |
 |---|---|
-| `workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/activity-map.md` | кандидаты берутся из файлов, а не из вопроса «что вам интересно» |
-| `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` | на каком шаге остановились и **контур**: «внешний» или «внутренний» (вписывает человек; при расхождении с `kit/templates/management/field-choice.md` прав `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`) |
+| `hub/.state/owner/profile.md`, `hub/.state/owner/activity-map.md` | кандидаты берутся из файлов, а не из вопроса «что вам интересно» |
+| `hub/.state/owner/state.md` | на каком шаге остановились и **контур**: «внешний» или «внутренний» (вписывает человек; при расхождении с `kit/templates/management/field-choice.md` прав `hub/.state/owner/state.md`) |
 | `hub/knowledge/organization/canon/thiel_monopoly.md` | канон: монополия, копирование, где искать незанятое, `[база]` |
 | `hub/knowledge/organization/canon/blank_custdev.md` | канон: критерии выхода и границы метода |
 | `kit/skills/m1-repo-search` | локальный поиск по файлам и клонам, без сети: чем проверять «нет данных» |
@@ -73,7 +73,7 @@ description: "Выбор поля по фильтру непроверяемос
 |---|---|---|---|
 | | | | |
 
-**`workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`** — текущий шаг, последнее решение, дата и **контур** (строка «Контур»; вписывает человек, при расхождении с `kit/templates/management/field-choice.md` прав он).
+**`hub/.state/owner/state.md`** — текущий шаг, последнее решение, дата и **контур** (строка «Контур»; вписывает человек, при расхождении с `kit/templates/management/field-choice.md` прав он).
 
 **`workspace/n0001_ai_tech/n0001_workspace/artifacts/assumptions.md`** — самое рискованное допущение поля с условием смерти. Пример: «эксперты этой отрасли соглашаются на разговор, если прийти с расчётом на их данных»; условие смерти: из пяти обращений меньше двух назначенных встреч.
 

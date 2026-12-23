@@ -281,7 +281,7 @@
 | Шаг 2. Артефакт | `04-mvp-artifact` | артефакт-предлог | `kit/templates/management/artifact.md` |
 | Шаг 3. Доступ | `06-access` | сеть, список людей, журнал доступа | `kit/templates/management/network.md`, `kit/templates/management/people.md`, `kit/templates/knowledge/access-log.md` |
 | Шаг 4. Разговор | `07-conversation` | запись разговора | `kit/templates/management/interview.md` |
-| Документы | `08-documents` | расчёт, извлечение, поиск | `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifacts/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/data/` |
+| Документы | `08-documents` | расчёт, извлечение, поиск | `hub/.state/owner/state.md`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/artifacts/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/data/` |
 | Шаг 5. Решение | `05-validation-gate` | вердикт | `kit/templates/management/decisions.md` |
 | Служебный | `09-audit` | журнал находок | — |
 | Мета | `m1-repo-search` | найденные решения | `kit/templates/inbox/research-repos.md` |
@@ -300,7 +300,7 @@
 
 ### 6.6. Планирование: метод выбирается, а не угадывается
 
-Три метода закрывают три разных вопроса: **5 Whys** — почему это происходит; **OKR** — куда идём и как поймём, что дошли; **RICE** — за что взяться при нехватке ресурса. Маршрутизатор `m5-planning-router` классифицирует запрос и грузит ровно один метод; запись идёт в `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md`, форма — `kit/templates/management/planning.md`.
+Три метода закрывают три разных вопроса: **5 Whys** — почему это происходит; **OKR** — куда идём и как поймём, что дошли; **RICE** — за что взяться при нехватке ресурса. Маршрутизатор `m5-planning-router` классифицирует запрос и грузит ровно один метод; запись идёт в `hub/knowledge/organization/strategy/method.md`, форма — `kit/templates/management/planning.md`.
 
 **Чего в наборе нет и почему.** Cynefin не используется: во всех девяти разобранных репозиториях ноль упоминаний, проверенного первоисточника нет. Классификация роутера — собственное правило набора: причина неясна → 5 Whys; цель на период → OKR; выбор при нехватке ресурса → RICE; данных нет → замер. Безопасные эксперименты для неясной среды (safe-to-fail probes) не описаны по той же причине: без источника это была бы догадка.
 
@@ -481,7 +481,7 @@
 ## 13. Знание и источники
 
 - **База знаний** живёт в `hub/knowledge/` с индексом-маршрутизатором: агент читает индекс и открывает только нужные карточки. Одна карточка — одна тема, с паспортом: тип, уровень, источник, дата проверки, срок годности. Ставки и тарифы протухают через 6–12 месяцев, книги не протухают.
-- **Слепые запросы** уходят в папку запросов, ответы возвращаются блоками по идентификаторам вопросов. У пользователя это `workspace/n0001_ai_tech/n0001_workspace/artifacts/requests/` и `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/`; у самого проекта — внутренние папки проекта того же назначения. Полнота ответа проверяется машинно, а не глазами.
+- **Слепые запросы** уходят в папку запросов, ответы возвращаются блоками по идентификаторам вопросов. У пользователя это `hub/archive/originals/legacy-requests/` и `hub/archive/originals/legacy-responses/`; у самого проекта — внутренние папки проекта того же назначения. Полнота ответа проверяется машинно, а не глазами.
 - **Полные тексты книг** лежат отдельно от рабочих карточек: карточка ссылается на источник, а не заменяет его.
 
 ### 13.1. Целостность работы с файлами
@@ -584,13 +584,13 @@
 
 ## 21. Стратегия: цели человека, планы и сводки
 
-Одна зона `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/`. Цель человека (O-NNN) — объект в корневом `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/objectives.json`
-(единственный источник истины; `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/OBJECTIVES.md` генерируется; поле `revision` растёт при
+Одна зона `hub/knowledge/organization/strategy/`. Цель человека (O-NNN) — объект в корневом `hub/knowledge/organization/strategy/objectives.json`
+(единственный источник истины; `hub/knowledge/organization/strategy/OBJECTIVES.md` генерируется; поле `revision` растёт при
 изменении): критерий достижения, контур, горизонт, пересмотр. Форма метода `m5` —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md`. План исполнения (P-NNN) — `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/plans/P-NNN.md`:
+`hub/knowledge/organization/strategy/method.md`. План исполнения (P-NNN) — `hub/knowledge/organization/strategy/plans/`:
 шаги `- [ ]`/`- [x]`, срок, доказательство; ссылка на цель. Сводка (B-NNN) —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/week-summaries/B-NNN.md`: генерируется `kit/checks/tests/strategy.py сводка`, показывает
+`hub/knowledge/organization/strategy/week-summaries/`: генерируется `kit/checks/tests/strategy.py сводка`, показывает
 прогресс, невыполненное, уверенность (не оценена/зелёная/жёлтая/красная), риски и следующий шаг;
 «Решение человека» заполняет только человек. Это слой человека; `/goal` оболочки и
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` — рантайм-цель агента, а task-master/BMAD/GSD/Spec Kit/beads — внешние
+`hub/.state/owner/state.md` — рантайм-цель агента, а task-master/BMAD/GSD/Spec Kit/beads — внешние
 проектные планы; слои не путаются. Проверка — `kit/checks/tests/verify_strategy.py` (в приёмке).

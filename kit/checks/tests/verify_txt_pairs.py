@@ -3,7 +3,7 @@
 """Проверка пар «тяжёлый файл → TXT» по всему репо (парность с 77K).
 
 Правило: тяжёлая единица (PDF, DOCX, XLSX, PPTX, EPUB, DJVU) без TXT-копии
-не считается разобранной. Реестр пар — `workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-txt/REGISTRY.md`.
+не считается разобранной. Реестр пар — `hub/archive/texts/inbox/REGISTRY.md`.
 
     python kit/checks/tests/verify_txt_pairs.py --check
     python kit/checks/tests/verify_txt_pairs.py --write
@@ -20,8 +20,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
 INBOX = ROOT / "inbox"
-ARCHIVE = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-archive"
-TXT = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-txt"
+ARCHIVE = ROOT / "hub" / "archive" / "originals" / "inbox-archive"
+TXT = ROOT / "hub" / "archive" / "texts" / "inbox"
 REGISTRY = TXT / "REGISTRY.md"
 HEAVY = {".pdf", ".docx", ".xlsx", ".pptx", ".epub", ".djvu"}
 MIN_BYTES = 200
@@ -80,7 +80,7 @@ def check() -> list[str]:
     problems: list[str] = []
     files = heavy_files()
     if files and not REGISTRY.exists():
-        problems.append("нет реестра пар: workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-txt/REGISTRY.md")
+        problems.append("нет реестра пар: hub/archive/texts/inbox/REGISTRY.md")
     rows = registry_rows()
     by_heavy: dict[str, str] = {}
     for heavy_rel, txt_rel in rows:

@@ -4,7 +4,7 @@
 **Цель:** O-NNN
 **Статус:** черновик / в работе / выполнен / остановлен
 **Метод:** p1-five-whys / p2-okr / p3-rice / —
-**Планирование:** workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md
+**Планирование:** hub/knowledge/organization/strategy/method.md
 **Дата создания:** ГГГГ-ММ-ДД
 **Следующий пересмотр:** ГГГГ-ММ-ДД
 

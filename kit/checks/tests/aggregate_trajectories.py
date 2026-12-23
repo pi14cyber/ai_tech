@@ -3,10 +3,10 @@
 """Read-only агрегатор траекторий DSH для методолога.
 
 Читает session.v4.jsonl.zstd (не изменяет исходники) и пишет только
-агрегаты в workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json. Тексты сообщений, tool/result,
+агрегаты в hub/.state/metrics/summary.json. Тексты сообщений, tool/result,
 заголовки сессий и промпты в выход не попадают.
 
-Типизация процессов: workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/session-map.json, словарь
+Типизация процессов: hub/.state/metrics/session-map.json, словарь
 {"sessions": {"session-...": "тип"}}. Неизвестные получают unknown.
 """
 
@@ -194,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dsh-home", default=os.environ.get("DSH_HOME", str(Path.home() / ".dsh")))
     parser.add_argument("--cwd", default=str(ROOT), help="рабочий корень сессий (по умолчанию ai_tech)")
     parser.add_argument("--all-cwds", action="store_true", help="не фильтровать по cwd")
-    parser.add_argument("--metrics-dir", default=str(ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "metrics"))
+    parser.add_argument("--metrics-dir", default=str(ROOT / "hub" / ".state" / "metrics"))
     parser.add_argument("--limit", type=int, default=0, help="только N последних файлов (0 — все)")
     args = parser.parse_args(argv)
     try:

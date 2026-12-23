@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Проверка формы плана: шаблон и заполненный `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md`.
+"""Проверка формы плана: шаблон и заполненный `hub/knowledge/organization/strategy/method.md`.
 
 Зачем: слой планирования (`m5-planning-router`, `p1-five-whys`, `p2-okr`,
 `p3-rice`) пишет план в файл, а не в чат. Пока форму сверял только агент
@@ -12,7 +12,7 @@ RICE, посчитанная в голове, оставались незаме�
 1. `kit/templates/management/planning.md` существует и содержит обязательные блоки:
    задача, метод, корневая причина, цель и результаты, приоритеты,
    план проверки, обратимость и пересмотр.
-2. `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md` нет — проверять нечего, код 0.
+2. `hub/knowledge/organization/strategy/method.md` нет — проверять нечего, код 0.
 3. Заполненный план: есть поля «Следствие или цель», «Метод», «Обратимость»,
    «Триггер пересмотра»; метод выбран один.
 4. Метод «пять почему»: минимум два непустых «Почему N», заполнены
@@ -135,10 +135,10 @@ def check_plan(text):
     problems = []
     for field in REQUIRED_FIELDS:
         if field not in text:
-            problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — нет поля «%s»" % field)
+            problems.append("hub/knowledge/organization/strategy/method.md — нет поля «%s»" % field)
     key, name = method_of(text)
     if key is None:
-        problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — метод не выбран в блоке «Метод»")
+        problems.append("hub/knowledge/organization/strategy/method.md — метод не выбран в блоке «Метод»")
         return problems
     if key == "five_whys":
         problems.extend(check_five_whys(text))
@@ -156,11 +156,11 @@ def check_five_whys(text):
     answers = re.findall(r"Почему\s*\d\s*:?\s*(.*)", block)
     filled = [answer for answer in answers if opened(answer)]
     if len(filled) < 2:
-        problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — у пяти почему меньше двух заполненных «Почему N»")
+        problems.append("hub/knowledge/organization/strategy/method.md — у пяти почему меньше двух заполненных «Почему N»")
     for field in ("Корневая причина", "Что проверим"):
         match = re.search(field + r"\s*:?\s*(.*)", block)
         if not match or not opened(match.group(1)):
-            problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — не заполнено «%s»" % field)
+            problems.append("hub/knowledge/organization/strategy/method.md — не заполнено «%s»" % field)
     return problems
 
 
@@ -175,7 +175,7 @@ def check_okr(text):
         if (baseline is not None and target is not None) or "[допущение]" in " ".join(row):
             good.append(row)
     if not good:
-        problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — у OKR нет ни одного результата с текущим значением и целью")
+        problems.append("hub/knowledge/organization/strategy/method.md — у OKR нет ни одного результата с текущим значением и целью")
     return problems
 
 
@@ -184,22 +184,22 @@ def check_rice(text):
     rows = table_rows(section(text, "## Приоритеты"))
     data = [row for row in rows[1:] if len(row) >= 6 and opened(row[0])]
     if not data:
-        problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — у RICE нет ни одной заполненной строки")
+        problems.append("hub/knowledge/organization/strategy/method.md — у RICE нет ни одной заполненной строки")
         return problems
     for row in data:
         numbers = [cell_number(cell) for cell in row[1:5]]
         stated = cell_number(row[5]) if len(row) > 5 else None
         if any(number is None or number <= 0 for number in numbers[:3]) or numbers[3] is None or numbers[3] <= 0:
             if "[допущение]" not in " ".join(row):
-                problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — в строке «%s» RICE не хватает числа оценок"
+                problems.append("hub/knowledge/organization/strategy/method.md — в строке «%s» RICE не хватает числа оценок"
                                 % row[0])
             continue
         reach, impact, confidence, effort = numbers
         expected = reach * impact * (confidence / 100.0) / effort
         if stated is None:
-            problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — в строке «%s» не записан RICE" % row[0])
+            problems.append("hub/knowledge/organization/strategy/method.md — в строке «%s» не записан RICE" % row[0])
         elif abs(expected - stated) > 0.01:
-            problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — строка «%s»: записано %.2f, по формуле %.2f"
+            problems.append("hub/knowledge/organization/strategy/method.md — строка «%s»: записано %.2f, по формуле %.2f"
                             % (row[0], stated, expected))
     return problems
 
@@ -209,11 +209,11 @@ def check_steps(text):
     rows = table_rows(section(text, "## План проверки"))
     data = [row for row in rows[1:] if len(row) >= 3 and opened(row[0])]
     if not data:
-        problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — нет ни одного шага в «План проверки»")
+        problems.append("hub/knowledge/organization/strategy/method.md — нет ни одного шага в «План проверки»")
         return problems
     for row in data:
         if not opened(row[2]):
-            problems.append("workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md — у шага «%s» не сказано, как поймём, что сработало"
+            problems.append("hub/knowledge/organization/strategy/method.md — у шага «%s» не сказано, как поймём, что сработало"
                             % row[0])
     return problems
 
@@ -228,9 +228,9 @@ def main():
         try:
             text = read(PLAN)
         except OSError as error:
-            print("ИТОГ: 2 — не читается workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md: %s" % error)
+            print("ИТОГ: 2 — не читается hub/knowledge/organization/strategy/method.md: %s" % error)
             return 2
-        checked = "шаблон и workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/method.md"
+        checked = "шаблон и hub/knowledge/organization/strategy/method.md"
         problems.extend(check_plan(text))
     print("проверено: %s" % checked)
     for line in problems:

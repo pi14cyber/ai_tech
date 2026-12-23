@@ -42,7 +42,7 @@ def load():
 def ownership_problems(module) -> list[str]:
     """Запросы в ждут-ответа должны быть закреплены за сессией-заказчиком."""
     problems: list[str] = []
-    claims = module.ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-claims"
+    claims = module.ROOT / "hub" / ".state" / "inbox-claims"
     for row in module.journal_rows():
         cells = row.get("cells") or []
         if len(cells) < 2 or str(cells[-1]).strip() != "ждёт-ответа":

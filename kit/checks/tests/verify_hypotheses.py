@@ -3,7 +3,7 @@
 """Проверка гипотез: YAML-реестр против канона целей objectives.json и реестра фактов.
 
 Гипотеза — проверяемое утверждение (H-NNN) со ссылкой на цель O-NNN, статусом,
-метрикой, сроком и ссылками на задачи/факты. Цели живут в `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/objectives.json`
+метрикой, сроком и ссылками на задачи/факты. Цели живут в `hub/knowledge/organization/strategy/objectives.json`
 (модель ai_tech), факты — в `hub/knowledge/facts/facts.yaml`.
 
     python kit/checks/tests/verify_hypotheses.py [--корень <каталог>]
@@ -53,7 +53,7 @@ def check(root: pathlib.Path) -> list[str]:
     know = root / "hub" / "knowledge"
     hyp_file = know / "hypotheses" / "hypotheses.yaml"
     facts_file = know / "facts" / "facts.yaml"
-    goals_file = root / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "strategy" / "objectives.json"
+    goals_file = root / "hub" / "knowledge" / "organization" / "strategy" / "objectives.json"
     if not hyp_file.exists():
         return ["нет hub/knowledge/hypotheses/hypotheses.yaml"]
     goal_ids: set[str] = set()

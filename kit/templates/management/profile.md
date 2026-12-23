@@ -1,10 +1,10 @@
 # Профиль
 
-**Куда:** скопировать в `workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md` и заполнять копию. В `kit/templates/` не писать.
+**Куда:** скопировать в `hub/.state/owner/profile.md` и заполнять копию. В `kit/templates/` не писать.
 
 Заполняется по итогам интервью. Обновляется, а не переписывается заново. У каждого пункта метка: `[validated]` — сказано человеком или прочитано в его данных, `[assumption]` — вывод агента, не подтверждённый человеком.
 
-**Проверка:** `python kit/checks/tests/check_workspace.py` читает `workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md` и требует заполненный уровень готовности делиться; смысл остальных записей проверяет человек.
+**Проверка:** `python kit/checks/tests/check_workspace.py` читает `hub/.state/owner/profile.md` и требует заполненный уровень готовности делиться; смысл остальных записей проверяет человек.
 
 ## Кто
 

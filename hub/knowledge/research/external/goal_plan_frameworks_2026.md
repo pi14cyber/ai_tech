@@ -41,9 +41,9 @@ freshness_ttl: 12m
 
 ## Что учтено у нас
 
-- Три слоя разведены: цели человека — стратегическая зона `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/` (`objectives.json`, `O-NNN`), рантайм-цель агента — `/goal` оболочки и `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`, проектные планы задач — внешний слой.
-- `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/plans/P-NNN.md`: шаги с доказательствами, сроки, риски, критерий исполнения.
-- `workspace/n0001_ai_tech/n0001_workspace/artifacts/strategy/week-summaries/B-NNN.md`: прогресс, невыполненное, риски, решение человека, следующий шаг.
+- Три слоя разведены: цели человека — стратегическая зона `hub/knowledge/organization/strategy/` (`objectives.json`, `O-NNN`), рантайм-цель агента — `/goal` оболочки и `hub/.state/owner/state.md`, проектные планы задач — внешний слой.
+- `hub/knowledge/organization/strategy/plans/`: шаги с доказательствами, сроки, риски, критерий исполнения.
+- `hub/knowledge/organization/strategy/week-summaries/`: прогресс, невыполненное, риски, решение человека, следующий шаг.
 - `objectives.json`-подобный канон + генерируемое MD-представление; проверка — `kit/checks/tests/verify_strategy.py`.
 
 ## Границы

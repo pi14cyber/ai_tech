@@ -1,11 +1,11 @@
 # Заготовка ответа на короткий запрос
 
-**Куда:** скопировать в `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/<id>.answer.md` (у проекта — в его внутренней папке ответов); заготовка создаётся вместе с запросом, а не после него.
+**Куда:** скопировать в `hub/archive/originals/legacy-responses/<id>.answer.md` (у проекта — в его внутренней папке ответов); заготовка создаётся вместе с запросом, а не после него.
 
 **Проверка:** `python kit/checks/tests/verify_research.py` — все `Q` запроса отвечены, обязательные разделы на месте, в каждом блоке есть ссылка или белое пятно.
 
 **Идентификатор запроса:** `req_XX_short`
-**Файл запроса:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/requests/req_XX_short.md`
+**Файл запроса:** `hub/archive/originals/legacy-requests/req_XX_short.md`
 **Дата получения:** ГГГГ-ММ-ДД
 **Канал:** один (Perplexity / Qwen / Google / другой)
 **Кто запускал:** ____

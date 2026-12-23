@@ -89,7 +89,7 @@
 | 24 | вторая сессия, 5 вопросов при пределе 3 | 1 | 1 | **поймано** |
 | 25 | профиль без уровня согласия | 1 | 1 | **поймано** |
 | 26 | профиль с согласием «файлы» | 0 | 0 | законно (но см. 2.4) |
-| 27 | `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` — каталог | 1 | 0 | **падение с трассировкой**, не код 2 |
+| 27 | `hub/.state/owner/state.md` — каталог | 1 | 0 | **падение с трассировкой**, не код 2 |
 | d1 | решение с «кто решил», цитаты нет | 1 | 1 | **поймано** |
 | d2 | «кто решил» пусто | 0 | 0 | **обход** |
 | d3 | выдуманная цитата решения | 0 | 0 | **обход** |
@@ -235,12 +235,12 @@
 
 | Шаг | Носитель | Читает ли машина |
 |---|---|---|
-| `03` ворота | `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/prevalidation-*.md` | да: исход, строки `Q`, файлы ответов |
+| `03` ворота | `hub/knowledge/research/prevalidation-*.md` | да: исход, строки `Q`, файлы ответов |
 | `04` артефакт | `state.md` («Сборка артефакта»), `artifact.md` | частично: только признак «показан человеку» |
 | `m3` судья | `workspace/n0001_ai_tech/n0001_workspace/artifacts/judge-report-*.md` | да: решение и версия |
 | `09` журнал | `workspace/n0001_ai_tech/n0001_workspace/artifacts/audit-log.md` | да: класс, статус, «кто проверил» |
-| решения | `workspace/n0001_ai_tech/n0001_workspace/artifacts/memory/decisions.md` | да: цитата при заполненном «кто решил» |
-| шаг 0, данные | `workspace/n0001_ai_tech/n0001_workspace/artifacts/profile.md` | да: уровень согласия |
+| решения | `hub/knowledge/decisions/owner-memory/decisions.md` | да: цитата при заполненном «кто решил» |
+| шаг 0, данные | `hub/.state/owner/profile.md` | да: уровень согласия |
 | `01` поле | `workspace/n0001_ai_tech/n0001_workspace/artifacts/field-choice.md` | **нет** |
 | `02` гипотеза | `workspace/n0001_ai_tech/n0001_workspace/artifacts/hadi-tracker.md` | **нет** |
 | `05` гейт | вывод гейта, `research-repos.md` | **нет** |

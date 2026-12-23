@@ -45,7 +45,7 @@ def iso_date(value: str) -> str:
 
 
 def answer_files():
-    for base in (ROOT / "inbox" / "answers", ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "cases", ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "responses"):
+    for base in (ROOT / "inbox" / "answers", ROOT / "hub" / "knowledge" / "research" / "cases", ROOT / "hub" / "archive" / "originals" / "legacy-responses"):
         if not base.is_dir():
             continue
         for path in base.rglob("*.answer.md"):

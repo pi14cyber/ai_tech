@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Дешёвый недельный монитор методолога: только локальные детерминированные сигналы.
 
-Не вызывает LLM и не ходит в сеть. Пишет агрегат в workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/weekly-signal.json;
+Не вызывает LLM и не ходит в сеть. Пишет агрегат в hub/.state/metrics/weekly-signal.json;
 тексты сессий/заголовки не печатает. Сигнал — повод для решения владельца о LLM-разборе.
 """
 from __future__ import annotations
@@ -177,7 +177,7 @@ def self_test() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--metrics-dir", default=str(ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "metrics"))
+    parser.add_argument("--metrics-dir", default=str(ROOT / "hub" / ".state" / "metrics"))
     parser.add_argument("--days", type=int, default=7)
     parser.add_argument("--now", default="")
     parser.add_argument("--self-test", action="store_true")

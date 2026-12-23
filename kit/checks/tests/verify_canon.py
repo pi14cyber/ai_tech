@@ -460,6 +460,11 @@ def main():
         for filename in filenames:
             if filename.endswith(".md"):
                 rel = os.path.relpath(os.path.join(dirpath, filename), ROOT).replace("\\", "/")
+                # Архивные ответы внешних сервисов и кейсы — цитаты и история,
+                # а не авторская формулировка канона: боевые запреты на стиль
+                # к ним не применяются.
+                if "/research/cases/" in rel or os.path.basename(rel).startswith("ответ-"):
+                    continue
                 public[rel] = read(rel)
 
     for group, phrases in canon["banned"].items():

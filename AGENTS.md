@@ -7,7 +7,7 @@
 1. **`kit/rules/policies/agent-laws.md`** — обязательный свод законов агента.
 2. **`kit/START.md`** — порядок запуска: режим, чтение состояния, один навык, формат ответа.
 3. **`kit/AGENTS.md`** — подробные правила: доказательства, сеть, зоны, подпись, стоп-условия, оболочка.
-4. **`workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`** — состояние работы. Файла нет — `kit/skills/00-onboarding-interview/SKILL.md`; файл есть — `kit/skills/m2-work-router/SKILL.md`.
+4. **`hub/.state/owner/state.md`** — состояние работы. Файла нет — `kit/skills/00-onboarding-interview/SKILL.md`; файл есть — `kit/skills/m2-work-router/SKILL.md`.
 5. **`kit/skills/INDEX.md`** — реестр триггеров; **`kit/STRUCTURE.md`** — карта файлов.
 6. **`kit/internal/`** — материалы проекта-кейса; в пользовательском режиме не читаются, только в режиме разработки набора.
 

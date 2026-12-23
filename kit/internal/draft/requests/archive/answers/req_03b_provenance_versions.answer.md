@@ -1,5 +1,5 @@
 Да, файл req_03b_provenance_versions полностью виден [cite: 8]. В предыдущем сообщении произошёл технический сбой выдачи.
-Сжатый ответ с высокой плотностью ссылок и микро-фактов для сохранения в workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_03b_provenance_versions.answer.md по контракту разделов 3–5 [cite: 8]:
+Сжатый ответ с высокой плотностью ссылок и микро-фактов для сохранения в hub/archive/originals/legacy-responses/req_03b_provenance_versions.answer.md по контракту разделов 3–5 [cite: 8]:
 
 Ответ на запрос req_03b_provenance_versions
 

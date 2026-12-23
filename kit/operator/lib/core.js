@@ -49,7 +49,7 @@ export const DEFAULT_OPTIONS = Object.freeze({
   mode: 'edit_allowed',
   controlMode: 'deterministic+local',
   detailSpeech: false,
-  resultDir: 'workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator',
+  resultDir: 'hub/.state/voice-operator',
   contextTokens: 32768,
   maxTurns: 25,
   timeoutSec: 900,
@@ -658,7 +658,7 @@ export function buildBrief({
   if (!request) throw new Error('owner_request не должен быть пустым');
   const opts = normalizeOptions(options);
   const taskDirRel = `.dsh/voice-operator/tasks/${taskId}`;
-  const resultDirRel = normalizeRelPath(opts.resultDir, 'workspace/n0001_ai_tech/n0001_workspace/artifacts/voice-operator');
+  const resultDirRel = normalizeRelPath(opts.resultDir, 'hub/.state/voice-operator');
   const resultJsonPath = `${resultDirRel}/${taskId}.result.json`;
   const resultMdPath = `${resultDirRel}/${taskId}.result.md`;
   const evidencePolicy = {

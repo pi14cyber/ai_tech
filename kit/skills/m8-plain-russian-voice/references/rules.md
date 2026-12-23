@@ -80,7 +80,7 @@
 
 Плохо для голоса:
 
-> Проверь JSON в `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` через DSH и пришли статус.
+> Проверь JSON в `hub/.state/owner/state.md` через DSH и пришли статус.
 
 Хорошо, если человек понимает термины:
 

@@ -3,14 +3,14 @@
 """Владелец запроса: закрепить за сессией, дождаться полной отработки, закрыть только своё.
 
 Сессия, которая оставила запрос, закрепляет его за собой (DSH_SESSION_ID или
---session): workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-claims/<id>.json. Она же запускает фоновое ожидание:
+--session): hub/.state/inbox-claims/<id>.json. Она же запускает фоновое ожидание:
 
     python kit/checks/tests/inbox_owner.py взять req_19_voice_hud_design
     python kit/checks/tests/inbox_owner.py ждать req_19_voice_hud_design --таймаут 3600
     python kit/checks/tests/inbox_owner.py закрыть req_19_voice_hud_design
 
 `ждать` завершается с кодом 0 и печатает итог только после полной отработки:
-манифест workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>/манифест.json имеет статус «ответ записан»
+манифест hub/knowledge/research/<id>/манифест.json имеет статус «ответ записан»
 (после обоих проходов и автосохранения первоисточников). После этого
 запрашивающая сессия читает ответ, заполняет импакт и статус «принят» /
 «отклонён», депонирует F/S и запускает `закрыть`.
@@ -34,8 +34,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent.parent
 INBOX = ROOT / "inbox"
 REQUEST_DIR = INBOX / "requests"
 ANSWER_DIR = INBOX / "answers"
-RESEARCH_DIR = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "research"
-CLAIMS_DIR = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-claims"
+RESEARCH_DIR = ROOT / "hub" / "knowledge" / "research"
+CLAIMS_DIR = ROOT / "hub" / ".state" / "inbox-claims"
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import review_claims
@@ -434,7 +434,7 @@ def cmd_close(args) -> int:
             return 1
         claim["status"] = "closed"
         claim["closedAt"] = now_iso()
-        claim["caseDir"] = args.выехал or str(Path("workspace/n0001_ai_tech/n0001_workspace/artifacts") / "cases" / datetime.now().strftime("%Y-%m") / rid).replace("\\", "/")
+        claim["caseDir"] = args.выехал or str(Path("hub/knowledge/research/cases") / datetime.now().strftime("%Y-%m") / rid).replace("\\", "/")
         write_claim(claim)
         for fid in (claim.get("resolution") or {}).get("followUpRequestIds") or []:
             fclaim = load_claim(fid)

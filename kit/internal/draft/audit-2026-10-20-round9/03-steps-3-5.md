@@ -4,7 +4,7 @@
 
 Сокращения: `04`…`09`, `m1`…`m4` — `skills/<имя>/SKILL.md`; `artifact`, `judge-report`, `state`, `decisions`, `audit-log`, `access-log`, `people`, `network`, `research-repos`, `research-queue` — одноимённые шаблоны; `cw` — `scripts/check_workspace.py`; `vreq`/`vres`/`vst`/`arch` — `verify_requests.py`/`verify_research.py`/`verify_state.py`/`archive_requests.py`; `canon` — `rules/canon/canon.json`.
 
-**Стенды живут в `internal/draft/audit-2026-10-20-round9/tmp-03/` и после прогонов удалены** (задание это разрешает и требует). Имена стендов в таблице: `q2`, `q3`, `q4`, `q9`, `q11`–`q17` — прогоны `cw --root` на копиях шаблонного комплекта; `r1`–`r4` — прогоны `vreq`/`arch` на четырёх поддельных корнях (`tmp-03/fakeroot*`: свои `scripts/`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/requests`, `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses`).
+**Стенды живут в `internal/draft/audit-2026-10-20-round9/tmp-03/` и после прогонов удалены** (задание это разрешает и требует). Имена стендов в таблице: `q2`, `q3`, `q4`, `q9`, `q11`–`q17` — прогоны `cw --root` на копиях шаблонного комплекта; `r1`–`r4` — прогоны `vreq`/`arch` на четырёх поддельных корнях (`tmp-03/fakeroot*`: свои `scripts/`, `hub/archive/originals/legacy-requests`, `hub/archive/originals/legacy-responses`).
 
 ## 0. Короткий вывод
 

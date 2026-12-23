@@ -99,7 +99,7 @@ def set_row(box: Path, name: str, case: str, deposit: str) -> None:
 
 
 def main() -> int:
-    base = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / ".selftest"
+    base = ROOT / "hub" / ".state" / "tmp" / "selftest"
     base.mkdir(parents=True, exist_ok=True)
     box = base / ("selftest-inbox-%d" % os.getpid())
     if box.exists():
@@ -122,7 +122,7 @@ def main() -> int:
         code, out = run_out(box, "проверить")
         if not (code == 1 and "нет TXT-копии" in out and "без записи в журнале" not in out):
             problems.append("тяжёлый файл без TXT не покрасил приёмку")
-        heavy_txt = box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-txt" / "тяжёлый.pdf.txt"
+        heavy_txt = box / "hub" / "archive" / "texts" / "inbox" / "тяжёлый.pdf.txt"
         write(heavy_txt, "текст\n" * 20)
         if run(box, "проверить") != 0:
             problems.append("тяжёлый файл с TXT и строкой журнала должен проходить")
@@ -136,8 +136,8 @@ def main() -> int:
             problems.append("файл без строки журнала не покрасил приёмку")
         if run(box, "новая", "входящее.txt", "--тема", "тест") != 0:
             problems.append("новая единица не принята")
-        case = box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "cases" / "2026-12" / "входящее.md"
-        if not (box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "cases").is_dir():
+        case = box / "hub" / "knowledge" / "research" / "cases" / "2026-12" / "входящее.md"
+        if not (box / "hub" / "knowledge" / "research" / "cases").is_dir():
             problems.append("кейс единицы не создан")
         code, out = run_out(box, "проверить")
         if not (code == 1 and "в работе" in out):
@@ -147,9 +147,9 @@ def main() -> int:
             problems.append("вторая единица принята, пока первая в работе: ворот нет")
         (box / "inbox" / "второе.txt").unlink()
         # закрываем первую единицу, чтобы снять «в работе»
-        archive = box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-archive" / "входящее"
+        archive = box / "hub" / "archive" / "originals" / "inbox-archive" / "входящее"
         archive.mkdir(parents=True, exist_ok=True)
-        if run(box, "закрыть", "входящее.txt", "--выехал", "workspace/n0001_ai_tech/n0001_workspace/artifacts/inbox-archive/входящее") != 0:
+        if run(box, "закрыть", "входящее.txt", "--выехал", "hub/archive/originals/inbox-archive/входящее") != 0:
             problems.append("единица не закрылась")
         set_row(box, "входящее.txt", case.relative_to(box).as_posix(),
                 archive.relative_to(box).as_posix())
@@ -169,12 +169,12 @@ def main() -> int:
         code, out = run_out(box, "проверить")
         if not (code == 1 and "ждёт-ответа" in out):
             problems.append("статус ждёт-ответа не покрасил приёмку")
-        pair_case = box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "cases" / "2026-12" / "req_01_test"
+        pair_case = box / "hub" / "knowledge" / "research" / "cases" / "2026-12" / "req_01_test"
         pair_case.mkdir(parents=True, exist_ok=True)
-        code, out = run_out(box, "закрыть", "req_01_test", "--выехал", "workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/2026-12/req_01_test")
+        code, out = run_out(box, "закрыть", "req_01_test", "--выехал", "hub/knowledge/research/cases/2026-12/req_01_test")
         if not (code == 1 and "разбор ответа не принят" in out):
             problems.append("пара без разбора ответа закрылась")
-        review = box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "research" / "req_01_test" / "разбор-ответа.json"
+        review = box / "hub" / "knowledge" / "research" / "req_01_test" / "разбор-ответа.json"
         write(review, json.dumps({
             "schema": 1, "requestId": "req_01_test",
             "answerSha256": hashlib.sha256(answer.read_bytes()).hexdigest(),
@@ -183,7 +183,7 @@ def main() -> int:
                         "decision": "no_change", "reason": "Синтетический ответ без нового знания."}],
             "links": [],
         }, ensure_ascii=False))
-        if run(box, "закрыть", "req_01_test", "--выехал", "workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/2026-12/req_01_test") != 0:
+        if run(box, "закрыть", "req_01_test", "--выехал", "hub/knowledge/research/cases/2026-12/req_01_test") != 0:
             problems.append("принятая пара не закрылась")
         set_row(box, "req_01_test.md", pair_case.relative_to(box).as_posix(),
                 pair_case.relative_to(box).as_posix())
@@ -204,7 +204,7 @@ def main() -> int:
         write(box / "inbox" / "answers" / (new_id + ".answer.md"),
               "# Заготовка ответа\n\n**Статус обработки:** в очереди\n")
         for rid in (rej_id, new_id):
-            write(box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-claims" / (rid + ".json"), json.dumps({
+            write(box / "hub" / ".state" / "inbox-claims" / (rid + ".json"), json.dumps({
                 "requestId": rid, "sessionId": "session-test", "status": "waiting",
                 "claimedAt": "2026-12-22T10:00:00Z", "reviewContract": 1,
             }, ensure_ascii=False))
@@ -212,7 +212,7 @@ def main() -> int:
               (box / "inbox" / "README.md").read_text(encoding="utf-8") +
               "| 22.12.2026 | req_02_test.md | внешний запрос | | | | ждёт-ответа |\n" +
               "| 22.12.2026 | req_03_test.md | внешний запрос | | | | ждёт-ответа |\n")
-        write(box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "research" / rej_id / "разбор-ответа.json", json.dumps({
+        write(box / "hub" / "knowledge" / "research" / rej_id / "разбор-ответа.json", json.dumps({
             "schema": 1, "requestId": rej_id,
             "answerSha256": hashlib.sha256(answer.read_bytes()).hexdigest(),
             "reviewedAt": "2026-12-22T10:01:00Z",
@@ -228,9 +228,9 @@ def main() -> int:
         out = subprocess.run([sys.executable, owner, "закрыть", rej_id, "--session", "session-test",
                               "--повторить-запросом", new_id],
                              cwd=str(box), capture_output=True, text=True, encoding="utf-8", errors="replace")
-        claim_after = json.loads((box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-claims" / (rej_id + ".json")).read_text(encoding="utf-8"))
-        new_claim = json.loads((box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "inbox-claims" / (new_id + ".json")).read_text(encoding="utf-8"))
-        decision = box / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "cases" / "2026-12" / rej_id / "решение.json"
+        claim_after = json.loads((box / "hub" / ".state" / "inbox-claims" / (rej_id + ".json")).read_text(encoding="utf-8"))
+        new_claim = json.loads((box / "hub" / ".state" / "inbox-claims" / (new_id + ".json")).read_text(encoding="utf-8"))
+        decision = box / "hub" / "knowledge" / "research" / "cases" / "2026-12" / rej_id / "решение.json"
         if (out.returncode != 0 or claim_after.get("resolution", {}).get("requestDisposition") != "retry_refined"
                 or rej_id not in (new_claim.get("derivedFrom") or []) or not decision.exists()):
             problems.append("отклонённый ответ с --повторить-запросом не закрылся корректно")

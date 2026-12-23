@@ -67,6 +67,6 @@ test('snapshot is persisted in the repository owner metrics directory, not under
   const repoRoot = path.resolve(here, '..', '..', '..', '..')
   assert.equal(
     path.resolve(METRICS_DIR),
-    path.join(repoRoot, 'workspace', 'n0001_ai_tech', 'n0001_workspace', 'artifacts', 'metrics'),
+    path.join(repoRoot, 'hub', '.state', 'metrics'),
   )
 })

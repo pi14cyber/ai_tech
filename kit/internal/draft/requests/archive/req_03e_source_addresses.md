@@ -7,8 +7,8 @@
 **Задача запроса:** найти релевантные источники и алгоритмы — **без кода**: дать проверяемые адреса (URL/DOI) и подтверждение существования для списка источников, названных в ответах `прошлых ответов–прошлых ответов`
 **Внешний сервис:** (имя сервиса)
 **Сервис проверен:** да / нет (нет — ворота заблокированы, задание в очередь)
-**Исполнитель запроса:** человек (агент в сеть не ходит; ответ положить в `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox/`)
-**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_03e_source_addresses.answer.md`
+**Исполнитель запроса:** человек (агент в сеть не ходит; ответ положить в `hub/archive/originals/legacy-responses/inbox/`)
+**Ответ писать в:** `hub/archive/originals/legacy-responses/req_03e_source_addresses.answer.md`
 **Заготовка ответа:** `internal/draft/responses/inbox/req_03e_source_addresses.answer.md`
 **Вопросов:** 5
 **Пакет:** 1 из 1

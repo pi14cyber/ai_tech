@@ -262,14 +262,14 @@ test('parseSseChunk читает data-кадры и пропускает ping', 
   assert.equal(frames[0].type, 'turn/start');
 });
 
-test('свежие файлы workspace/n0001_ai_tech/n0001_workspace/artifacts/research не дают считать DSH простаивающим', () => {
+test('свежие файлы hub/knowledge/research не дают считать DSH простаивающим', () => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-hub-activity-'));
   try {
-    const rd = join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'research', 'req_99');
+    const rd = join(root, 'hub', 'knowledge', 'research', 'req_99');
     mkdirSync(rd, { recursive: true });
     const f = join(rd, 'журнал.log');
     writeFileSync(f, 'x');
-    let age = newestHubActivityAge(join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'research'));
+    let age = newestHubActivityAge(join(root, 'hub', 'knowledge', 'research'));
     assert.ok(age < 5000, `age=${age}`);
     const s = makeState();
     let out = activitySummary(s, { logAgeMs: 400000, quietMs: 300000, hubActivityAgeMs: 1000 });

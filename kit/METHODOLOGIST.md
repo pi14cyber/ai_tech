@@ -83,7 +83,7 @@
   стоимость на принятое предложение, cache-read ratio, сэкономленные
   токены/время. **Конфиг бюджета, его счётчик и enforcement ещё не
   созданы: до них дорогой недельный запуск не включать.** Вход по квоте —
-  `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/quota-state.json` (плагин `kit/extensions/quota` обновляет его
+  `hub/.state/metrics/quota-state.json` (плагин `kit/extensions/quota` обновляет его
   при загрузке, `/quota` и опросе UI; кэш 15 с). Проценты квоты — не
   токены: абсолютный лимит задаёт владелец, база — `summary.json`.
   Формула и пороги — `kit/extensions/quota/docs/BUDGET.md`.
@@ -257,8 +257,8 @@
 | Навыки | `SKILLS.md`, `INDEX.md`, `verify_skills.py`, `skill-eval` | описание, триггер, eval, ложные срабатывания |
 | Проверки и канон | `CHANGELOG`, `canon.json`, `check_hashes`, `verify.py` | номер/хэш/статус, что устарело |
 | Пайплайны и структура | `STRUCTURE.md`, `INBOX-PIPELINE.md`, `START.md`, дерево папок | карта переносов, совместимость путей |
-| Метрики пользователя | `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md`, `activity-map.md`, отчёты | что измерено, чем, дельта |
-| Активность и недовольство | `workspace/n0001_ai_tech/n0001_workspace/artifacts/activity-map.md`, сообщения и промпты пользователя, исправления/повторы/«не понял» | частота и трение операций; метка недовольства по цитате, только с согласия; личные тексты не публиковать |
+| Метрики пользователя | `hub/.state/owner/state.md`, `activity-map.md`, отчёты | что измерено, чем, дельта |
+| Активность и недовольство | `hub/.state/owner/activity-map.md`, сообщения и промпты пользователя, исправления/повторы/«не понял» | частота и трение операций; метка недовольства по цитате, только с согласия; личные тексты не публиковать |
 | Argus и ресурсы | Argus: `get_overview`, история процессов, временные ряды CPU/память/GPU/диск/сеть | ресурсная цена и задержки; агрегаты и временные ряды, без секретов и личного содержимого |
 
 Проверка актуальности не означает автоматическое обновление. Устаревший
@@ -298,9 +298,9 @@
   вызовов инструментов, фоновых задач и неудачных/повторных действий, время
   от меток событий.
 - **Типизация процессов.** DSH не хранит наш тип процесса отдельным полем.
-  Его задаёт методолог: из шага `workspace/n0001_ai_tech/n0001_workspace/artifacts/state.md` на момент старта
+  Его задаёт методолог: из шага `hub/.state/owner/state.md` на момент старта
   сессии, затем из задания/маршрута; при неоднозначности — `unknown`.
-  Карта `sessionId → тип` хранится в `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/` (вне git) и
+  Карта `sessionId → тип` хранится в `hub/.state/metrics/` (вне git) и
   пересматривается вручную. Базовые типы: onboarding, field/hypothesis,
   external_research, inbox_processing, source_validation,
   skill_development, audit/method, implementation/testing, strategy,
@@ -320,15 +320,15 @@
 Текущее состояние: read-only агрегатор —
 `python kit/checks/tests/aggregate_trajectories.py`. Он читает только
 `session.v4.jsonl.zstd`, не выводит тексты сообщений, tool/result,
-заголовки и промпты; пишет агрегаты в `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json` и
-карту процессов `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/session-map.json`.
+заголовки и промпты; пишет агрегаты в `hub/.state/metrics/summary.json` и
+карту процессов `hub/.state/metrics/session-map.json`.
 По умолчанию берёт сессии с `cwd` = корень ai_tech; `--all-cwds`, `--limit`
 и `--metrics-dir` доступны для отдельных срезов. Типы процессов по умолчанию
 `unknown`; 21.12.2026 карта размечена по последнему заголовку и первому
 сообщению сессии (эвристика, не доказательство маршрута): 158 сессий,
 `audit/method` 70, `source_validation` 34, `external_research` 30,
 `other` 13, `implementation/testing` 8, `unknown` 3. Основание и итог —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/session-types.md`. Без решения владельца методолог не
+`hub/.state/metrics/session-types.md`. Без решения владельца методолог не
 меняет сессии и не удаляет их.
 
 **Дешёвый недельный монитор.** `python kit/checks/tests/weekly_monitor.py`
@@ -339,7 +339,7 @@
 (`temporary_files` вне кэшей оболочки) и контекст (`recent_repo_changes`,
 `enough_real_sessions`). Только кандидаты на анализ поднимают
 `needs_llm_review`; контекстные наблюдения не являются проблемой и не
-запускают расход токенов. Пишет `workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/weekly-signal.json`;
+запускают расход токенов. Пишет `hub/.state/metrics/weekly-signal.json`;
 нет кандидатов на анализ — no-op. Сам по себе сигнал не запускает LLM:
 запуск дорогой проверки остаётся решением владельца. `--self-test`
 проверяет тихий снимок, отсутствие ложного запуска от контекста и кэша
@@ -381,9 +381,9 @@ H-NNN со ссылкой на цель O-NNN, статусом `proposed|testin
 расписание пока не создано — его создаёт владелец/оператор, не методолог.
 
 **Что читает.** `CHANGELOG.md`, JOURNAL/кейсы, решения владельца,
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/summary.json` (с оговоркой про `unknown`), отчёты
+`hub/.state/metrics/summary.json` (с оговоркой про `unknown`), отчёты
 `verify.py`, `git log` (только чтение), `METHODOLOGIST.md` §6,
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/activity-map.md` и Argus/активность в агрегатах, а также
+`hub/.state/owner/activity-map.md` и Argus/активность в агрегатах, а также
 результаты внешних запросов. Не цитирует личные промпты и сырые
 trajectory-тексты.
 
@@ -494,7 +494,7 @@ Chrome, а два других повода — контекст и достат
 Исправление проверено самопроверкой и повторным прогоном: на здоровом
 снимке кандидатов на анализ нет, а синтетическая высокая доля ошибок
 по-прежнему включает кандидата. Подробный разбор —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/methodologist-analysis-run-2026-12-21.md`; первая
+`hub/knowledge/organization/reports/methodologist-analysis-run-2026-12-21.md`; первая
 гипотеза — H-001.
 
 ## 10. Метод M-EXT-01: обзор пространства внешних источников и харнессов
@@ -616,5 +616,5 @@ guardrail, стоимость/риск/обратимость, лицензио�
 владельца: `harness-architecture-comparison-<дата>.md` (короткое сравнение
 архитектур) и `harness-improvement-candidates-<дата>.md` (список возможных
 улучшений). Если документы готовит исполнитель, они кладутся в
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/reports/`; методолог передаёт содержание новыми файлами в
+`hub/knowledge/organization/reports/`; методолог передаёт содержание новыми файлами в
 разрешённую ему зону.

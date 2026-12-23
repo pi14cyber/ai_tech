@@ -3,7 +3,7 @@
 """Машинный разбор ответа: утверждения → решение → источник → реестр.
 
 `**Импакт:**` проверяет только ссылки. Этот модуль добавляет обязательный
-артефакт до закрытия пары: `workspace/n0001_ai_tech/n0001_workspace/artifacts/research/<id>/разбор-ответа.json`.
+артефакт до закрытия пары: `hub/knowledge/research/<id>/разбор-ответа.json`.
 В нём аналитик фиксирует все существенные утверждения ответа, решение по
 каждому (депонировать / знание не меняется / не проверено), причину решения,
 номера F/S и решение по каждой ссылке-кандидату.
@@ -38,8 +38,8 @@ except Exception:
 
 HERE = Path(__file__).resolve()
 ROOT = HERE.parent.parent.parent.parent
-RESEARCH_REL = Path("workspace/n0001_ai_tech/n0001_workspace/artifacts") / "research"
-CLAIMS_REL = Path("workspace/n0001_ai_tech/n0001_workspace/artifacts") / "inbox-claims"
+RESEARCH_REL = Path("hub/knowledge/research")
+CLAIMS_REL = Path("hub/.state/inbox-claims")
 MANIFEST_NAME = "разбор-ответа.json"
 SCHEMA = 1
 DECISIONS = {"deposit", "no_change", "unverified"}
@@ -72,7 +72,7 @@ def answer_path(root: Path, rid: str) -> Path | None:
     opened = root / "inbox" / "answers" / (rid + ".answer.md")
     if opened.is_file():
         return opened
-    cases = root / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "cases"
+    cases = root / "hub" / "knowledge" / "research" / "cases"
     if cases.is_dir():
         for path in sorted(cases.rglob(rid + ".answer.md")):
             return path
@@ -472,7 +472,7 @@ def _selftest() -> int:
                     "answerSha256": _sha256(answer), "reviewedAt": "2026-12-21T18:00:00Z",
                     "claims": [], "links": []}
             data.update(manifest_data)
-            manifest = root / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / "research" / "req_test" / MANIFEST_NAME
+            manifest = root / "hub" / "knowledge" / "research" / "req_test" / MANIFEST_NAME
             manifest.parent.mkdir(parents=True)
             manifest.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
             return validate_review(root, "req_test")[0]

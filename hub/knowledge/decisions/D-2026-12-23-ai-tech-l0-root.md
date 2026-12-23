@@ -26,7 +26,7 @@
 > надо где-то зафиксировать»
 
 Связанная запись в журнале решений:
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/memory/decisions.md`
+`hub/knowledge/decisions/owner-memory/decisions.md`
 (запись от 23.12.2026; путь указан фактический на момент фиксации, до
 исправления структуры).
 

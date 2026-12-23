@@ -1,8 +1,0 @@
-{
-  "id": "n0001",
-  "kind": "direction",
-  "name": "ai_tech",
-  "parent_id": "root",
-  "path": "workspace/n0001_ai_tech",
-  "node_yaml": "workspace/n0001_ai_tech/node.yaml"
-}

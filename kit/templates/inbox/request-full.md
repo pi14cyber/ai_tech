@@ -1,6 +1,6 @@
 # ШАБЛОН: полный запрос
 
-**Куда:** скопировать в `workspace/n0001_ai_tech/n0001_workspace/artifacts/requests/<id>.md` (у проекта — в его внутренней папке запросов того же назначения). Заготовка ответа создаётся вместе с запросом: `kit/templates/inbox/response-full.md` → `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/<id>.answer.md`; на каждый пакет — своя заготовка.
+**Куда:** скопировать в `hub/archive/originals/legacy-requests/<id>.md` (у проекта — в его внутренней папке запросов того же назначения). Заготовка ответа создаётся вместе с запросом: `kit/templates/inbox/response-full.md` → `hub/archive/originals/legacy-responses/<id>.answer.md`; на каждый пакет — своя заготовка.
 
 **Проверка:** `python kit/checks/tests/verify_requests.py` — шесть разделов, нумерация от `Q1.1`, не больше шести вопросов в файле и наличие пары «запрос — ответ»; полноту ответа проверяет `python kit/checks/tests/verify_research.py`.
 
@@ -13,9 +13,9 @@
 **Задача запроса:** найти релевантные источники и алгоритмы — **без кода**: ссылки, названия источников, описания подходов словами, шаги и критерии применимости
 **Внешний сервис:** (один сервис; канал — только внешний сервис, на 100%)
 **Сервис проверен:** да / нет (нет — ворота заблокированы, задание в очередь)
-**Исполнитель запроса:** человек (агент в сеть не ходит: он составил запрос; ответ положить в `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/inbox/`)
-**Ответ писать в:** `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_XX_full.answer.md`
-**Заготовка ответа:** `kit/templates/inbox/response-full.md` — копировать в `workspace/n0001_ai_tech/n0001_workspace/artifacts/responses/req_XX_full.answer.md` и заполнять; она уже содержит требования «источники и алгоритмы, без кода»
+**Исполнитель запроса:** человек (агент в сеть не ходит: он составил запрос; ответ положить в `hub/archive/originals/legacy-responses/inbox/`)
+**Ответ писать в:** `hub/archive/originals/legacy-responses/req_XX_full.answer.md`
+**Заготовка ответа:** `kit/templates/inbox/response-full.md` — копировать в `hub/archive/originals/legacy-responses/req_XX_full.answer.md` и заполнять; она уже содержит требования «источники и алгоритмы, без кода»
 **Вопросов:** ____ (вписать числом: в пакете до шести, полный объём — до пятнадцати пакетами)
 **Пакет:** N из M (нумерация вопросов в каждом пакете своя, от `Q1.1`)
 **Состояние:** заполняется автоматически: `python kit/checks/tests/verify_state.py --write`

@@ -209,7 +209,7 @@ def cmd_gate(_args) -> int:
 
 
 def _sandbox() -> Path:
-    base = ROOT / "workspace" / "n0001_ai_tech" / "n0001_workspace" / "artifacts" / ".selftest"
+    base = ROOT / "hub" / ".state" / "tmp" / "selftest"
     base.mkdir(parents=True, exist_ok=True)
     box = base / ("pair-selftest-%d" % os.getpid())
     if box.exists():
@@ -270,7 +270,7 @@ def cmd_selftest(_args) -> int:
     ans.unlink()
     journal.write_text(journal.read_text(encoding="utf-8").replace(
         "| 14.12.2026 | req_01_test.md | внешний запрос | | | | ждёт-ответа |",
-        "| 14.12.2026 | req_01_test.md | внешний запрос | | | workspace/n0001_ai_tech/n0001_workspace/artifacts/cases/req_01_test | разобрано |"),
+        "| 14.12.2026 | req_01_test.md | внешний запрос | | | hub/knowledge/research/cases/req_01_test | разобрано |"),
         encoding="utf-8")
     if blocked_reasons(box):
         problems.append("после выезда пары ворота должны открыться: %s" % blocked_reasons(box))

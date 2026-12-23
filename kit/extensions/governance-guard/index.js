@@ -127,7 +127,7 @@ export function classifyRoleDenial(execution, bindingsDir = ROLE_BINDINGS) {
 
 function appendAudit(record) {
   try {
-    const dir = path.join(REPO_ROOT, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'metrics');
+    const dir = path.join(REPO_ROOT, 'hub', '.state', 'metrics');
     fs.mkdirSync(dir, { recursive: true });
     fs.appendFileSync(path.join(dir, 'governance-guard.jsonl'), JSON.stringify({
       at: new Date().toISOString(), ...record,
@@ -157,7 +157,7 @@ function explicitTargets(args) {
   return out;
 }
 
-const WORKSPACE_REL = ['workspace', 'n0001_ai_tech', 'n0001_workspace', 'artifacts'];
+const WORKSPACE_REL = ['hub', '.state', 'owner'];
 const SNAPSHOT_SKIP = new Set([
   '.cache', '.hub-profile', '.selftest', 'checkpoints', 'hub', 'inbox-archive',
   'inbox-txt', 'inbox-watcher', 'research', 'sources', 'tools', 'voice-operator',

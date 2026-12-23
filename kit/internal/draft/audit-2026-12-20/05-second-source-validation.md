@@ -2,7 +2,7 @@
 
 Дата: 20.12.2026. Запрос: `req_11_foundations_sources_review` в основном
 инбоксе; два прохода Hydrogen + Carbon; сырьё —
-`workspace/n0001_ai_tech/n0001_workspace/artifacts/research/req_11_foundations_sources_review/`.
+`hub/knowledge/research/req_11_foundations_sources_review/`.
 
 ## Что проверяли
 

@@ -23,7 +23,7 @@ const WINDOWS = [
   ['monthly', 'месяц'],
 ]
 const SNAPSHOT_SCHEMA = 'dsh-quota-snapshot@1'
-export const METRICS_DIR = fileURLToPath(new URL('../../../workspace/n0001_ai_tech/n0001_workspace/artifacts/metrics/', import.meta.url))
+export const METRICS_DIR = fileURLToPath(new URL('../../../hub/.state/metrics/', import.meta.url))
 let cachedSnapshot = null
 let cachedAt = 0
 let inFlight = null
