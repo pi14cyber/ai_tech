@@ -1096,3 +1096,10 @@ facts:
     status: "подтверждён"
     verified: 2026-12-23
     tags: [Magnitude, supported models, GGUF, speculative decoding]
+  - id: F-157
+    claim: "Файл настроек Trafilatura (adbar/trafilatura, ветка master, 23.12.2026): SLEEP_TIME = 5.0, DOWNLOAD_TIMEOUT = 30, MAX_REDIRECTS = 2."
+    source: S-149
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-23
+    tags: [Trafilatura, вежливая выкачка, задержки, настройки]

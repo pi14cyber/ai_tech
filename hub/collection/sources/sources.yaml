@@ -1336,3 +1336,12 @@ sources:
     date: 2026-12-23
     license: "Apache-2.0"
     status: "проверено"
+  - id: S-149
+    kind: documentation
+    title: "adbar/trafilatura — settings.cfg (SLEEP_TIME, DOWNLOAD_TIMEOUT, MAX_REDIRECTS)"
+    url: "https://github.com/adbar/trafilatura/blob/master/trafilatura/settings.cfg"
+    local: "workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/0ff0669f04d2f40a.pdf"
+    author: "adbar/trafilatura"
+    date: 2026-12-23
+    license: "Apache-2.0 (заявлено в ответе, отдельно не проверялось)"
+    status: "проверено"

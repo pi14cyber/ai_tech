@@ -152,5 +152,6 @@
 | S-146 | documentation | Magnitude inference — Compatibility floors and supported backends | workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/magnitudedev-magnitude/inference/docs/compatibility.md | Apache-2.0 | проверено |
 | S-147 | documentation | Magnitude docs — Hardware and memory requirements | workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/magnitudedev-magnitude/docs/hardware.mdx | Apache-2.0 | проверено |
 | S-148 | documentation | Magnitude docs — Supported models, local GGUF discovery, drafters | workspace/n0001_ai_tech/n0001_workspace/artifacts/sources/repos/magnitudedev-magnitude/docs/models.mdx | Apache-2.0 | проверено |
+| S-149 | documentation | adbar/trafilatura — settings.cfg (SLEEP_TIME, DOWNLOAD_TIMEOUT, MAX_REDIRECTS) | workspace/n0001_ai_tech/n0001_workspace/artifacts/hub/хранилище/первоисточники/0ff0669f04d2f40a.pdf | Apache-2.0 (заявлено в ответе, отдельно не проверялось) | проверено |
 
-Источников: 148.
+Источников: 149.
