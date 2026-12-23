@@ -691,7 +691,24 @@ function записатьОшибку(архив, данные) {
   }
 }
 
-/** Последний успешный архивный документ по точному URL; нужен для 304/повторного использования. */
+/** Канонический ключ URL только для поиска в архиве; исходный URL в манифесте не меняется. */
+function нормализоватьUrl(адрес) {
+  const u = new URL(String(адрес));
+  if ((u.protocol === 'https:' && u.port === '443') || (u.protocol === 'http:' && u.port === '80')) u.port = '';
+  u.hostname = u.hostname.toLowerCase();
+  u.hash = '';
+  for (const key of [...u.searchParams.keys()]) {
+    if (/^utm_/i.test(key) || /^(fbclid|gclid|yclid|mc_cid|mc_eid|igshid|_ga)$/i.test(key)) u.searchParams.delete(key);
+  }
+  if (u.pathname.length > 1) {
+    const путь = u.pathname.replace(/\/+$/, '');
+    u.pathname = путь || '/';
+  }
+  return u.toString();
+}
+
+/** Последний успешный архивный документ по нормализованному URL; нужен для 304/повторного использования. */
+
 function найтиСохранённый(папкаХаба, url) {
   try {
     const indexFile = path.join(папкаХаба, 'index.jsonl');
@@ -700,7 +717,10 @@ function найтиСохранённый(папкаХаба, url) {
     for (let i = строки.length - 1; i >= 0; i -= 1) {
       let entry;
       try { entry = JSON.parse(строки[i]); } catch { continue; }
-      if (!entry || entry.url !== url || entry.status !== 'ok') continue;
+      if (!entry || entry.status !== 'ok') continue;
+      let совпадает = entry.url === url;
+      if (!совпадает) { try { совпадает = нормализоватьUrl(entry.url) === нормализоватьUrl(url); } catch { /* битый URL в старой записи */ } }
+      if (!совпадает) continue;
       const manifestFile = path.join(папкаХаба, `${entry.docId}.json`);
       if (!fs.existsSync(manifestFile)) continue;
       let manifest;
@@ -735,6 +755,7 @@ module.exports = {
   извлечьТекстPdf,
   сохранитьPdf,
   найтиСохранённый,
+  нормализоватьUrl,
   пересобратьИндексАрхива,
   пересобратьИндексПроекта,
   ссылкиИзЗаписи,

@@ -22,6 +22,7 @@ const ok = (name, condition) => { assert.ok(condition, name); passed += 1; conso
 
 const docId = '0123456789abcdef';
 const url = 'https://reuse.example/doc';
+const variantUrl = 'https://Reuse.Example:443/doc/?utm_source=test&utm_medium=email#section';
 const manifestFile = path.join(archive, `${docId}.json`);
 const pdfFile = path.join(archive, `${docId}.pdf`);
 const txtFile = path.join(projectDir, `${docId}.txt`);
@@ -41,8 +42,10 @@ fs.writeFileSync(path.join(archive, 'index.jsonl'), `${JSON.stringify({
 (async () => {
   console.log('URL уже в архиве — загрузчик не идёт в сеть');
   const report = path.join(box, 'report.json');
+  const { нормализоватьUrl } = require('../src/archive/первоисточники');
+  ok('нормализация: регистр хоста, порт, слэш, tracking и якорь', нормализоватьUrl(variantUrl) === нормализоватьUrl(url));
   const res = spawnSync(process.execPath, [
-    path.join(__dirname, '..', 'tools', 'первоисточник.js'), url,
+    path.join(__dirname, '..', 'tools', 'первоисточник.js'), variantUrl,
     '--проект=ai_tech', '--источник=reuse_test', '--вид=страница',
     `--корень=${data}`, `--архив=${archive}`, `--отчёт=${report}`,
   ], { encoding: 'utf8', timeout: 10000, env: { ...process.env, HUB_DATA: data, HUB_ARCHIVE: archive } });
