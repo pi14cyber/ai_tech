@@ -107,6 +107,7 @@ test('external wait: хаб использует явный предел и бо
   assert.match(source, /externalProgressTimeoutSec/);
   assert.match(source, /терминальный статус timeout \(stuck\)/);
   assert.match(source, /if \(кодОшибки === 'таймаут'\) throw ошибка/);
+  assert.match(source, /if \(!первыйЗаход \|\| принудительныйНовыйЧат \|\| арг\.перезапуск\) \{/);
   assert.doesNotMatch(source, /\(без таймаута\)/);
 });
 
