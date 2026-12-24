@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
+import { announcePromptTransfer } from './prompt-transfer-notice.mjs';
 
 const require = createRequire(import.meta.url);
 const N = require('../../inbox/src/research/inbox-notify.js');
@@ -13,6 +14,23 @@ const now = () => new Date().toISOString();
 const STATE_REL = ['hub', '.state', 'repair'];
 const readJson = (p, d = null) => { try { return JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch { return d; } };
 const writeJson = (p, v) => { fs.mkdirSync(path.dirname(p), { recursive: true }); const tmp = `${p}.tmp-${process.pid}-${crypto.randomBytes(3).toString('hex')}`; fs.writeFileSync(tmp, JSON.stringify(v, null, 2) + '\n', 'utf8'); fs.renameSync(tmp, p); };
+
+function notifierFor(deps = {}) {
+  if (typeof deps.notifyTransfer === 'function') return deps.notifyTransfer;
+  if (deps.notifyTransfer === false) return null;
+  // Tests/custom transports inject send/ensureSession: do not hit real Telegram.
+  if (typeof deps.send === 'function' || typeof deps.ensureSession === 'function') return null;
+  return announcePromptTransfer;
+}
+
+async function announceTransfer(root, notify, log, data) {
+  if (!notify) return null;
+  let result;
+  try { result = await notify({ root, ...data }); } catch (e) { result = { ok: false, deliveryError: String(e.message || e) }; }
+  if (result && result.ok) log({ event: 'prompt_transfer_notified', kind: data.kind, ticketId: data.ticketId || null, toSessionId: data.toSessionId, messageIds: result.noticeMessageIds || [] });
+  else log({ event: 'prompt_transfer_notice_failed', kind: data.kind, ticketId: data.ticketId || null, toSessionId: data.toSessionId, error: result && result.deliveryError || 'unknown' });
+  return result;
+}
 
 export function repairPaths(root) {
   const base = path.join(root, ...STATE_REL);
@@ -43,8 +61,9 @@ async function getSessions() {
   return r.данные.sessions;
 }
 
-export async function ensureRepairSession(root, log = () => {}) {
+export async function ensureRepairSession(root, log = () => {}, deps = {}) {
   const p = repairPaths(root);
+  const notify = notifierFor(deps);
   fs.mkdirSync(p.base, { recursive: true });
   fs.mkdirSync(p.tickets, { recursive: true });
   let cfg = readJson(p.config, {});
@@ -57,6 +76,7 @@ export async function ensureRepairSession(root, log = () => {}) {
       const sent = await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, cfg.repairSessionId, prompt, { token: N.токенШины(), timeoutMs: 10000 });
       cfg.rolePromptVersion = want; cfg.rolePromptSentAt = now(); cfg.skill = 'kit/skills/m9-repairman/SKILL.md'; cfg.promptFile = 'kit/operator/prompts/repairman.md'; cfg.updatedAt = now(); writeJson(p.config, cfg); fs.writeFileSync(p.configTemplate, prompt + '\n', 'utf8');
       log({ event: 'repair_role_refreshed', sessionId: cfg.repairSessionId, promptSent: sent.ok, messageId: sent.messageId || null, error: sent.error || null });
+      if (sent.ok) await announceTransfer(root, notify, log, { kind: 'repair_role', prompt, fromLabel: 'inbox-watcher · repair-dispatch (система)', toSessionId: cfg.repairSessionId, toLabel: cfg.title || 'Служба ремонта' });
     }
     return cfg.repairSessionId;
   }
@@ -68,6 +88,7 @@ export async function ensureRepairSession(root, log = () => {}) {
   fs.writeFileSync(p.configTemplate, prompt + '\n', 'utf8');
   const sent = await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, made.sessionId, prompt, { token: N.токенШины(), timeoutMs: 10000 });
   log({ event: 'repair_session_created', sessionId: made.sessionId, promptSent: sent.ok, messageId: sent.messageId || null, error: sent.error || null });
+  if (sent.ok) await announceTransfer(root, notify, log, { kind: 'repair_role', prompt, fromLabel: 'inbox-watcher · repair-dispatch (система)', toSessionId: made.sessionId, toLabel: cfg.title || 'Служба ремонта' });
   return made.sessionId;
 }
 
@@ -104,11 +125,18 @@ export async function dispatchOnce(root, log = () => {}, deps = {}) {
     if (t && t.status === 'queued' && !t.dispatchedAt) queued.push(t);
   }
   if (!queued.length) return { dispatched: 0 };
+  const notify = notifierFor(deps);
   let sid;
-  try { sid = deps.ensureSession ? await deps.ensureSession(root, log) : await ensureRepairSession(root, log); } catch (e) { log({ event: 'repair_session_error', error: String(e.message || e) }); return { dispatched: 0, error: String(e.message || e) }; }
+  try { sid = deps.ensureSession ? await deps.ensureSession(root, log) : await ensureRepairSession(root, log, deps); } catch (e) { log({ event: 'repair_session_error', error: String(e.message || e) }); return { dispatched: 0, error: String(e.message || e) }; }
+  const labels = new Map();
+  if (notify && typeof deps.send !== 'function' && typeof deps.ensureSession !== 'function') {
+    try { for (const s of await getSessions()) labels.set(String(s.id), s.title || s.label || ''); } catch { /* подпись не критична */ }
+  }
+  const targetLabel = readJson(p.config, {}).title || labels.get(String(sid)) || 'ремонтник';
   let dispatched = 0;
   for (const t of queued) {
-    const sent = deps.send ? await deps.send(sid, ticketPrompt(t, root)) : await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, sid, ticketPrompt(t, root), { token: N.токенШины(), timeoutMs: 10000 });
+    const prompt = ticketPrompt(t, root);
+    const sent = deps.send ? await deps.send(sid, prompt) : await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, sid, prompt, { token: N.токенШины(), timeoutMs: 10000 });
     if (!sent.ok) { log({ event: 'repair_dispatch_failed', id: t.id, sessionId: sid, error: sent.error || null }); continue; }
     t.dispatchedAt = now(); t.dispatchedTo = sid; t.dispatchMessageId = sent.messageId || null;
     t.updatedAt = now();
@@ -117,6 +145,22 @@ export async function dispatchOnce(root, log = () => {}, deps = {}) {
     writeJson(path.join(p.tickets, t.id + '.json'), t);
     fs.appendFileSync(p.journal, JSON.stringify({ at: now(), event: 'dispatched', id: t.id, sessionId: sid, messageId: sent.messageId || null }) + '\n', 'utf8');
     log({ event: 'repair_dispatched', id: t.id, sessionId: sid, messageId: sent.messageId || null });
+    if (notify) {
+      const fromService = t.service ? String(t.service).split(':')[0] : '';
+      const notice = await announceTransfer(root, notify, log, {
+        kind: 'repair_ticket',
+        ticketId: t.id,
+        prompt,
+        fromSessionId: t.requestedBy || null,
+        fromLabel: labels.get(String(t.requestedBy)) || fromService || 'система',
+        toSessionId: sid,
+        toLabel: targetLabel,
+      });
+      if (notice) {
+        t.promptTransferNotice = { ok: Boolean(notice.ok), messageIds: notice.noticeMessageIds || [], error: notice.deliveryError || null };
+        writeJson(path.join(p.tickets, t.id + '.json'), t);
+      }
+    }
     dispatched += 1;
   }
   return { dispatched, sessionId: sid };
