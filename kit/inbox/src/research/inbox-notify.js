@@ -356,8 +356,8 @@ async function обработатьГотовые(root, options = {}) {
       else if (!record || record.status !== 'unrouted') {
         st.records[id] = { ...(record || {}), sessionId: '', fingerprint: сведения.fingerprint, status: 'unrouted', firstSeenAt: сейчасIso(now), error: 'нет claim/sessionId' };
         обновитьСостояние(root, st); записатьЖурнал(root, { event: 'unrouted', requestId: id });
+        summary.push({ id, action: 'unrouted' });
       }
-      if (!dryRun) summary.push({ id, action: 'unrouted' });
       continue;
     }
     if (сведения.claimClosed) {
