@@ -4,10 +4,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { announcePromptTransfer } from './prompt-transfer-notice.mjs';
 
 const require = createRequire(import.meta.url);
 const N = require('../../inbox/src/research/inbox-notify.js');
 const now = () => new Date().toISOString();
+
+function transferNotifierFor(deps = {}) {
+  if (typeof deps.notifyTransfer === 'function') return deps.notifyTransfer;
+  if (deps.notifyTransfer === false) return null;
+  // В тестах/кастомном транспорте не шлём реальные сообщения в Telegram.
+  if (typeof deps.sendJudge === 'function' || typeof deps.createJudgeSession === 'function' || typeof deps.permitJudge === 'function') return null;
+  return announcePromptTransfer;
+}
 
 export function verdictPath(root, sessionId, gate = null) {
   const dir = path.join(root, 'hub', '.state', 'result-gate', 'acceptance');
@@ -91,6 +100,7 @@ export function buildJudgePrompt(root, gate, ownerSessionId, judgeSessionId = ow
     '   accept — все существенные требования исходного запроса выполнены; return — есть missing и результат возвращается автору на доработку; needs_owner — требуется решение или доступ владельца.',
     `4. Проверь JSON: node ${judgeToolCmd} validate --file ${outFileCmd}. Затем закрой свои ворота: python -X utf8 ${gatePyCmd} проверить --сессия ${judgeSessionId} и python -X utf8 ${gatePyCmd} завершить --сессия ${judgeSessionId} --итог "Вердикт приёмки записан: <verdict>"`,
     'Не меняй и не удаляй файлы результата. Не подписывай итог за владельца.',
+    'Файл вердикта — только служебный артефакт на диске. Не прикрепляй его к ответу, не вызывай для него present/deliverables и не вставляй в финальный ответ ссылку или путь к файлу. В ответе пользователю напиши только вердикт и краткий мотивированный итог.',
   ].join('\n');
 }
 
@@ -122,7 +132,20 @@ export async function dispatchAcceptanceJudge(root, gate, sessionId, deps = {}) 
     ? await deps.sendJudge(judgeSessionId, prompt)
     : await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, judgeSessionId, prompt, { token: N.токенШины(), timeoutMs: 10000 });
   if (!sent?.ok) return { ok: false, judgeSessionId, error: sent?.error || 'inject судье не подтверждён' };
-  return { ok: true, judgeSessionId, prompt, messageId: sent.messageId || null, verdictFile: verdictPath(root, sessionId, gate), permissionOk };
+  let promptTransferNotice = null;
+  const notify = transferNotifierFor(deps);
+  if (notify) {
+    try {
+      promptTransferNotice = await notify({
+        root, kind: 'acceptance_judge', prompt,
+        fromSessionId: sessionId, fromLabel: 'ворота результата · автор',
+        toSessionId: judgeSessionId, toLabel: 'Независимый судья',
+      });
+    } catch (error) {
+      promptTransferNotice = { ok: false, deliveryError: String(error?.message || error) };
+    }
+  }
+  return { ok: true, judgeSessionId, prompt, messageId: sent.messageId || null, verdictFile: verdictPath(root, sessionId, gate), permissionOk, promptTransferNotice };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {

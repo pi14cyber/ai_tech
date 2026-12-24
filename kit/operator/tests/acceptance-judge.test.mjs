@@ -50,6 +50,7 @@ test('finished result goes to independent judge: accept closes, return reopens a
     assert.equal(gate.pendingResult.summary, 'X сделан');
 
     const sent = [];
+    const notified = [];
     let created = 0;
     const deps = {
       sessions: [{ id: sid, running: false }],
@@ -57,6 +58,7 @@ test('finished result goes to independent judge: accept closes, return reopens a
       createJudgeSession: async () => { created += 1; return { ok: true, sessionId: 'session-judge-' + created }; },
       permitJudge: async () => ({ ok: true }),
       sendJudge: async (id, text) => { sent.push({ id, text, kind: 'judge' }); return { ok: true, messageId: 'j-' + sent.length }; },
+      notifyTransfer: async (input) => { notified.push(input); return { ok: true, noticeMessageIds: [notified.length] }; },
     };
     await tick(root, deps);
     gate = read(gateFile);
@@ -71,6 +73,13 @@ test('finished result goes to independent judge: accept closes, return reopens a
     assert.match(judgeMsg.text, /открыть --сессия session-judge-1 /, 'судья открывает собственные ворота по своему id');
     assert.doesNotMatch(judgeMsg.text, /открыть --сессия session-acceptance-test /, 'нельзя отправлять судью закрывать чужие ворота автора');
     assert.match(judgeMsg.text, /result-gate[\\/]+acceptance[\\/]+session-acceptance-test\.[^\\/]+\.r1\.verdict\.json/);
+    assert.match(judgeMsg.text, /только служебный артефакт на диске/);
+    assert.match(judgeMsg.text, /не вставляй в финальный ответ ссылку или путь к файлу/);
+    assert.equal(notified.length, 1, 'в TG ушло уведомление о передаче промпта судье');
+    assert.equal(notified[0].kind, 'acceptance_judge');
+    assert.equal(notified[0].fromSessionId, sid);
+    assert.equal(notified[0].toSessionId, 'session-judge-1');
+    assert.equal(notified[0].prompt, judgeMsg.text, 'уведомление содержит фактически переданный промпт');
     await tick(root, deps);
     assert.equal(sent.filter((x) => x.kind === 'judge').length, 1, 'ожидание судьи не спамит повторной отправкой');
 
