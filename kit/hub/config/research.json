@@ -16,6 +16,7 @@
     "answerTimeoutSec": 180,
     "answerTimeoutSecFirst": 75,
     "answerTimeoutSecSecond": 210,
+    "externalProgressTimeoutSec": 1800,
     "attachTimeoutSec": 30,
     "cooldownSec": 1800,
     "stablePolls": 3,
