@@ -103,11 +103,24 @@ test('сетевой сбой повторяет запрос по таймер�
     assert.equal(entry.status, 'exhausted');
     assert.equal(entry.attempts, 4);
 
-    // Успешный ход в той же сессии снимает ещё ожидающий повтор.
-    const fresh = await handleBlockingTurnError(root, frame('request timed out'), { ...deps, now: now + 1_000_000 });
-    assert.equal(fresh.retryScheduled, true);
+    // После исчерпания четырёх попыток новый сетевой сбой не перезапускает цикл.
+    const afterExhausted = await handleBlockingTurnError(root, frame('request timed out'), { ...deps, now: now + 1_000_000 });
+    assert.equal(afterExhausted.skipped, 'retries-exhausted');
+    assert.equal(sent.length, 4, 'пятый повтор не отправляется');
+
+    // Успешный ход сбрасывает exhausted в resolved, после чего новая серия возможна.
     await handleBlockingTurnError(root, { type: 'turn/end', sessionId: sid, data: { reason: { kind: 'completed' } } }, deps);
     const after = JSON.parse(fs.readFileSync(path.join(root, 'hub', '.state', 'session-errors', 'retry-queue.json'), 'utf8'));
     assert.ok(Object.values(after.entries).some((e) => e.status === 'resolved'));
+    const renewed = await handleBlockingTurnError(root, frame('request timed out'), { ...deps, now: now + 2_000_000 });
+    assert.equal(renewed.retryScheduled, true);
+    const firstNextAt = renewed.nextAt;
+    // Другая сетевая ошибка той же сессии не создаёт второй таймер.
+    const changed = await handleBlockingTurnError(root, frame('LLM request failed with status code 503'), { ...deps, now: now + 2_001_000 });
+    assert.equal(changed.duplicate, true);
+    const queue = JSON.parse(fs.readFileSync(path.join(root, 'hub', '.state', 'session-errors', 'retry-queue.json'), 'utf8'));
+    assert.equal(Object.keys(queue.entries).length, 1);
+    assert.equal(Object.values(queue.entries)[0].nextAt, firstNextAt);
+    await handleBlockingTurnError(root, { type: 'turn/end', sessionId: sid, data: { reason: { kind: 'completed' } } }, deps);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

@@ -105,7 +105,9 @@ async function scheduleNetworkRetry(root, info, signature, deps = {}) {
   const now = Number.isFinite(Number(deps.now)) ? Number(deps.now) : Date.now();
   const state = readRetryState(root);
   state.entries = state.entries || {};
-  const key = `${info.sessionId}:${signature}`;
+  // Одна сессия — одна активная серия повторов. Разные тексты сетевых ошибок
+  // (timeout, 503, ECONNRESET) не должны запускать параллельные таймеры.
+  const key = String(info.sessionId);
   const existing = state.entries[key];
   if (existing && existing.status === 'pending') {
     existing.lastErrorAt = now;
@@ -113,6 +115,12 @@ async function scheduleNetworkRetry(root, info, signature, deps = {}) {
     writeRetryState(root, state);
     deps.log?.({ event: 'network_retry_already_scheduled', sessionId: info.sessionId, signature, nextAt: existing.nextAt });
     return { retryScheduled: true, duplicate: true, nextAt: existing.nextAt, key, info };
+  }
+  if (existing && existing.status === 'exhausted') {
+    // Четыре попытки уже исчерпаны. Следующий сетевой сбой не должен
+    // запускать новый цикл; только успешный ход сбрасывает exhausted → resolved.
+    deps.log?.({ event: 'network_retry_exhausted_skip', sessionId: info.sessionId, signature });
+    return { skipped: 'retries-exhausted', key, info };
   }
   let message = '';
   try {
@@ -186,7 +194,7 @@ function resolveRetriesForSession(root, sessionId) {
   const state = readRetryState(root);
   let resolved = 0;
   for (const e of Object.values(state.entries || {})) {
-    if (e.sessionId === sessionId && e.status === 'pending') { e.status = 'resolved'; e.resolvedAt = Date.now(); resolved += 1; }
+    if (e.sessionId === sessionId && (e.status === 'pending' || e.status === 'exhausted')) { e.status = 'resolved'; e.resolvedAt = Date.now(); resolved += 1; }
   }
   if (resolved) writeRetryState(root, state);
   return resolved;
