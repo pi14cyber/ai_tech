@@ -17,8 +17,10 @@
  * --снимок     один отчёт: сколько сессий, кто работает, у кого очередь.
  * --следить    постоянно читать поток событий шины и вести состояние активности.
  *              Когда работающих сессий нет и журналы молчат >= порога, с --тг
- *              отправляется одно сообщение в Телеграм (тот же чат, что у
- *              dsh-telegram: notifyChatId из module-config.json).
+ *              отправляется уведомление в Телеграм (тот же чат, что у
+ *              dsh-telegram: notifyChatId из module-config.json) не чаще раза
+ *              в 6 часов (DSH_IDLE_NOTIFY_COOLDOWN_MS); момент отправки хранится
+ *              в state и переживает рестарт watcher.
  * --json       печатать машинный JSON вместо таблицы.
  * --тг         разрешить отправку уведомления «в DSH нет активной работы».
  *
@@ -46,6 +48,23 @@ const BUSY_STATES = new Set(['running', 'waiting']);
 
 export function makeState() {
   return { seq: 0, sessions: {}, idleSince: null, lastBusyAt: null, notifiedIdleAt: null, busInstance: null };
+}
+
+export const DEFAULT_IDLE_NOTIFY_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Whether the current idle episode deserves a Telegram notification.
+ * A short burst of agent activity resets idleSince and used to cause the
+ * same "active work none" message again after five minutes. Keep a durable
+ * cooldown across those bursts and across watcher/bus restarts.
+ */
+export function shouldNotifyIdle(state, { now = Date.now(), cooldownMs = DEFAULT_IDLE_NOTIFY_COOLDOWN_MS } = {}) {
+  const idleSince = Number(state?.idleSince);
+  const last = Number(state?.notifiedIdleAt) || 0;
+  if (!Number.isFinite(idleSince) || idleSince <= 0) return false;
+  if (last && idleSince <= last) return false;
+  if (last && now - last < Math.max(0, Number(cooldownMs) || 0)) return false;
+  return true;
 }
 
 /** Применить одно событие шины (turn/start, turn/end, approval/pending, …). */
@@ -401,9 +420,15 @@ export async function notifyTelegram(text) {
   } catch (e) { return { ok: false, reason: String(e.message || e) }; }
 }
 
-/** Цикл слежения: SSE + тишина журналов → одно уведомление в Телеграм. */
+/** Цикл слежения: SSE + тишина журналов → уведомление в Телеграм не чаще раза в 6 часов. */
 export async function watch({ quietMs = 300000, tg = false, log = console.log, signal } = {}) {
+  const previous = readState();
   const state = makeState();
+  // Сохраняем момент прошлого уведомления между рестартами сервиса, чтобы
+  // после перезапуска watcher не повторил сообщение через пять минут.
+  if (Number(previous?.notifiedIdleAt) > 0) state.notifiedIdleAt = Number(previous.notifiedIdleAt);
+  const cooldownEnv = Number(process.env.DSH_IDLE_NOTIFY_COOLDOWN_MS);
+  const notifyCooldownMs = Number.isFinite(cooldownEnv) && cooldownEnv >= 0 ? cooldownEnv : DEFAULT_IDLE_NOTIFY_COOLDOWN_MS;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   let stop = false;
   if (signal) signal.addEventListener('abort', () => { stop = true; }, { once: true });
@@ -457,8 +482,8 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
           if (!summary.idle) state.idleSince = null;
           if (summary.idle && state.idleSince !== null && now - state.idleSince >= quietMs) {
             if (!tg) {
-              if (!state.notifiedIdleAt || state.idleSince > state.notifiedIdleAt) { log('в DSH нет активной работы'); state.notifiedIdleAt = now; }
-            } else if (!state.notifiedIdleAt || state.idleSince > state.notifiedIdleAt) {
+              if (shouldNotifyIdle(state, { now, cooldownMs: notifyCooldownMs })) { log('в DSH нет активной работы'); state.notifiedIdleAt = now; }
+            } else if (shouldNotifyIdle(state, { now, cooldownMs: notifyCooldownMs })) {
               const res = await notifyTelegram('DSH: активной работы нет — сессии завершили ход, отработка инбокса не идёт.');
               log(`уведомление в Телеграм: ${res.ok ? 'отправлено' : 'не отправлено (' + res.reason + ')'}`);
               if (res.ok) state.notifiedIdleAt = now;
@@ -478,7 +503,6 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
           state.seq = Number(h.seq) || 0;
           state.sessions = {};
           state.idleSince = null;
-          state.notifiedIdleAt = null;
         }
       } catch { /* шина ещё недоступна */ }
     }

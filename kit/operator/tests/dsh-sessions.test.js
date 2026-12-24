@@ -16,6 +16,8 @@ import {
   nativeBusyFromSnapshot,
   nativeCompactingFromSnapshot,
   inboxWatcherPending,
+  shouldNotifyIdle,
+  DEFAULT_IDLE_NOTIFY_COOLDOWN_MS,
   typingHoldUntilFromSnapshot,
 } from '../tools/dsh-sessions.js';
 
@@ -77,6 +79,22 @@ test('activitySummary: idle только когда нет busy и журнал�
   assert.equal(out.busyNow, false);
   assert.equal(out.quietRemainingMs, 0);
   assert.match(formatSnapshot(out), /нет активной работы/);
+});
+
+test('idle notification cooldown: short activity bursts and restarts do not repeat the Telegram message', () => {
+  const now = 1_800_000_000_000;
+  const cooldownMs = DEFAULT_IDLE_NOTIFY_COOLDOWN_MS;
+  const state = { idleSince: now - 300001, notifiedIdleAt: null };
+  assert.equal(shouldNotifyIdle(state, { now, cooldownMs }), true, 'первое затишье уведомляет');
+  state.notifiedIdleAt = now;
+  assert.equal(shouldNotifyIdle(state, { now: now + 1000, cooldownMs }), false, 'то же затишье не повторяется');
+  // Агент поработал позже и снова затих — idleSince сбросился, но cooldown держит.
+  state.idleSince = now + 3_600_000 - 300_000;
+  assert.equal(shouldNotifyIdle(state, { now: now + 3_600_000, cooldownMs }), false, 'новая активность не спамит повторно');
+  assert.equal(shouldNotifyIdle(state, { now: now + cooldownMs - 1, cooldownMs }), false, 'cooldown ещё идёт');
+  assert.equal(shouldNotifyIdle(state, { now: now + cooldownMs + 1, cooldownMs }), true, 'после 6 часов новое затишье может уведомить');
+  // Состояние notifiedIdleAt сохраняется в dsh-sessions.json и читается при старте watch.
+  assert.equal(shouldNotifyIdle({ idleSince: null, notifiedIdleAt: now }, { now, cooldownMs }), false);
 });
 
 test('activitySummary отдаёт остаток тишины для обратного отсчёта в HUD', () => {
