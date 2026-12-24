@@ -23,7 +23,7 @@ test('result gate decision: missing, active/verified and stale closed gates bloc
   assert.equal(decideGate(gate('done', '2026-12-24T12:00:02Z'), turn).allow, true);
   assert.equal(decideGate(gate('cancelled', '2026-12-24T12:00:02Z'), turn).allow, true);
   assert.equal(decideGate(gate('cancelled', '2026-12-24T11:59:00Z'), turn).allow, false);
-  for (const status of ['waiting_external', 'waiting_repair', 'waiting_user']) {
+  for (const status of ['waiting_external', 'waiting_repair', 'waiting_user', 'waiting_acceptance']) {
     assert.equal(decideGate(gate(status, '2026-12-24T11:00:00Z'), turn).allow, true);
   }
 });

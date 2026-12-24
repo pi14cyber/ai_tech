@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const N = require('../../inbox/src/research/inbox-notify.js');
 const W = require('../../inbox/src/research/external-wait.js');
+import * as AJ from './acceptance-judge.mjs';
 const ROOT = path.resolve(process.env.AI_TECH_ROOT || path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..', '..'));
 const PYTHON = process.env.AI_TECH_PYTHON || 'python';
 const GATE_PY = path.join(ROOT, 'kit', 'checks', 'tests', 'result_gate.py');
@@ -22,6 +23,10 @@ const JOURNAL = path.join(STATE, 'journal.jsonl');
 const now = () => new Date().toISOString();
 const readJson = (p, d = null) => { try { return JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); } catch { return d; } };
 const writeJson = (p, v) => { fs.mkdirSync(path.dirname(p), { recursive: true }); const tmp = `${p}.tmp-${process.pid}-${crypto.randomBytes(3).toString('hex')}`; fs.writeFileSync(tmp, JSON.stringify(v, null, 2) + '\n', 'utf8'); fs.renameSync(tmp, p); };
+function saveGate(root, gate) {
+  gate.updatedAt = now();
+  writeJson(path.join(root, 'hub', '.state', 'result-gate', 'gates', `${gate.sessionId}.json`), gate);
+}
 function logAt(root, event, data = {}) { try { const st = path.join(root, 'hub', '.state', 'result-gate'); fs.mkdirSync(st, { recursive: true }); fs.appendFileSync(path.join(st, 'journal.jsonl'), JSON.stringify({ at: now(), event, ...data }) + '\n', 'utf8'); } catch { /* ignore */ } }
 const log = (event, data = {}) => logAt(ROOT, event, data);
 
@@ -272,6 +277,66 @@ export async function tick(root = ROOT, deps = {}) {
           messageId: notification.messageId || null, error: notification.error || null,
         });
         summary.push({ sessionId: sid, action: notification.ok ? 'timeout_escalated' : 'timeout_escalated_notify_failed', requestId: rid, ticketId: esc.ticketId });
+      }
+      continue;
+    }
+    if (st === 'waiting_acceptance') {
+      const verdict = AJ.readVerdict(root, sid);
+      if (verdict.ok) {
+        const v = verdict.value;
+        const round = g.acceptance?.round || 1;
+        g.acceptance = {
+          ...(g.acceptance || {}),
+          status: v.verdict === 'accept' ? 'accepted' : v.verdict === 'return' ? 'returned' : 'needs_owner',
+          verdict: v.verdict, summary: v.summary, requirements: v.requirements,
+          decidedAt: now(), verdictFile: verdict.file,
+        };
+        try { fs.renameSync(verdict.file, verdict.file.replace(/\.verdict\.json$/, `.round-${round}.verdict.json`)); } catch { /* history not critical */ }
+        if (v.verdict === 'accept') {
+          g.status = 'done'; g.waiting = null;
+          g.result = { at: now(), summary: g.pendingResult?.summary || '', checkExitCode: g.lastCheck?.exitCode, acceptance: { verdict: 'accept', summary: v.summary } };
+          saveGate(root, g);
+          logAt(root, 'gate_acceptance_accepted', { sessionId: sid, round, judgeSessionId: g.acceptance.judgeSessionId || null });
+          await injectMsg(`Независимый судья принял результат: ${v.summary}. Ворота закрыты done. Сообщи пользователю итог и что именно проверено.`);
+          summary.push({ sessionId: sid, action: 'acceptance_accepted', round });
+        } else if (v.verdict === 'return') {
+          g.status = 'active'; g.waiting = null; g.autoCheckDueAt = null;
+          saveGate(root, g);
+          logAt(root, 'gate_acceptance_returned', { sessionId: sid, round, judgeSessionId: g.acceptance.judgeSessionId || null });
+          await injectMsg(`Независимый судья вернул результат на доработку: ${v.summary}. Что не выполнено: ${(v.requirements || []).filter((r) => r.status === 'missing').map((r) => r.requirement).join('; ') || 'см. вердикт'}. Исправь по исходному запросу пользователя, снова выполни проверку и завершить.`);
+          summary.push({ sessionId: sid, action: 'acceptance_returned', round });
+        } else {
+          g.status = 'waiting_user';
+          g.waiting = { kind: 'user', question: `Судья не может принять результат без решения владельца: ${v.summary}`, since: now() };
+          saveGate(root, g);
+          logAt(root, 'gate_acceptance_needs_owner', { sessionId: sid, round, judgeSessionId: g.acceptance.judgeSessionId || null });
+          await injectMsg(`Судья вернул needs_owner: ${v.summary}. Сообщи владельцу, что именно требуется, и жди решения.`);
+          summary.push({ sessionId: sid, action: 'acceptance_needs_owner', round });
+        }
+        continue;
+      }
+      if (g.acceptance?.status !== 'judging') {
+        try {
+          const dispatched = await AJ.dispatchAcceptanceJudge(root, g, sid, deps);
+          g.acceptance = {
+            ...(g.acceptance || {}),
+            judgeSessionId: dispatched.judgeSessionId || g.acceptance?.judgeSessionId || null,
+            status: dispatched.ok ? 'judging' : 'dispatch_retry',
+            dispatchedAt: dispatched.ok ? now() : g.acceptance?.dispatchedAt || null,
+            lastAttemptAt: now(), lastError: dispatched.ok ? null : (dispatched.error || 'dispatch failed'),
+          };
+          saveGate(root, g);
+          logAt(root, dispatched.ok ? 'gate_acceptance_judge_dispatched' : 'gate_acceptance_dispatch_failed', {
+            sessionId: sid, judgeSessionId: g.acceptance.judgeSessionId || null,
+            round: g.acceptance.round || null, ok: dispatched.ok, error: dispatched.error || null,
+            permissionOk: dispatched.permissionOk ?? null,
+          });
+          summary.push({ sessionId: sid, action: dispatched.ok ? 'acceptance_judge_dispatched' : 'acceptance_dispatch_failed' });
+        } catch (e) {
+          g.acceptance = { ...(g.acceptance || {}), status: 'dispatch_retry', lastAttemptAt: now(), lastError: String(e?.message || e) };
+          saveGate(root, g);
+          logAt(root, 'gate_acceptance_dispatch_failed', { sessionId: sid, error: String(e?.message || e) });
+        }
       }
       continue;
     }

@@ -43,7 +43,7 @@ STATE_REL = Path("hub") / ".state" / "result-gate"
 JOURNAL_REL = STATE_REL / "journal.jsonl"
 GATES_REL = STATE_REL / "gates"
 SESSION_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
-STATUSES = {"active", "verified", "waiting_external", "waiting_repair", "waiting_user", "done", "cancelled"}
+STATUSES = {"active", "verified", "waiting_external", "waiting_repair", "waiting_user", "waiting_acceptance", "done", "cancelled"}
 
 
 def now() -> str:
@@ -101,9 +101,46 @@ def list_gates(root: Path) -> list[dict]:
     return out
 
 
+def recent_user_messages(session_id: str, limit: int = 4) -> list[dict]:
+    """Дословные сообщения пользователя из журнала DSH — вход независимой приёмки."""
+    if not SESSION_RE.fullmatch(str(session_id or "")):
+        return []
+    found = list((Path.home() / ".dsh" / "sessions").glob(f"*/{session_id}/session.v4.jsonl.zstd"))
+    if not found:
+        return []
+    try:
+        from compression import zstd
+        messages = []
+        now_ms = datetime.now(timezone.utc).timestamp() * 1000
+        with zstd.open(max(found, key=lambda p: p.stat().st_mtime), "rt", encoding="utf-8") as stream:
+            for line in stream:
+                try:
+                    event = json.loads(line)
+                except Exception:
+                    continue
+                if event.get("type") != "user/message":
+                    continue
+                data = event.get("data") or {}
+                if (data.get("source") or {}).get("kind") != "user":
+                    continue
+                if event.get("time") and event["time"] > now_ms + 2000:
+                    continue
+                content = data.get("content")
+                if isinstance(content, list):
+                    text = "\n".join(str(x.get("text") or "") for x in content if isinstance(x, dict) and x.get("type") == "text")
+                else:
+                    text = str(content or "")
+                text = text.strip()
+                if text:
+                    messages.append({"at": event.get("time"), "text": text[:20000]})
+        return messages[-max(1, int(limit)):]
+    except Exception:
+        return []
+
+
 def new_gate(root: Path, *, session_id: str, goal: str, expected: str, check: str,
              timeout_sec: int = 300, external: str = "", repair: str = "",
-             auto_repair: bool = True) -> dict:
+             auto_repair: bool = True, acceptance_required: bool | None = None) -> dict:
     goal, expected, check = [str(x or "").strip() for x in (goal, expected, check)]
     if min(len(goal), len(expected), len(check)) < 3:
         raise ValueError("нужны непустые --цель, --результат и --проверка")
@@ -112,12 +149,18 @@ def new_gate(root: Path, *, session_id: str, goal: str, expected: str, check: st
     existing = load_gate(root, session_id)
     if existing and existing.get("status") not in {"done", "cancelled", None}:
         raise ValueError(f"у сессии уже есть открытые ворота {existing.get('status')}; сначала завершите их")
+    original_messages = recent_user_messages(session_id) if acceptance_required is not False else []
+    if acceptance_required is None:
+        acceptance_required = bool(original_messages)
     g = {
         "schema": 1, "sessionId": session_id, "goal": goal, "expectedResult": expected,
         "checkCommand": check, "checkTimeoutSec": max(10, int(timeout_sec or 300)),
         "status": "active", "waiting": None, "createdAt": now(), "updatedAt": now(),
         "lastCheck": None, "result": None, "notifyCount": 0, "lastNotifyAt": None,
         "lastCheckAt": None, "repairIds": [], "autoRepair": bool(auto_repair),
+        "acceptanceRequired": bool(acceptance_required),
+        "originalUserMessages": original_messages,
+        "acceptance": None,
     }
     if external:
         g["status"] = "waiting_external"
@@ -154,7 +197,7 @@ def check_gate(root: Path, session_id: str) -> tuple[int, dict | None, str]:
     gate = load_gate(root, session_id)
     if not gate:
         return 1, None, "ворота не открыты"
-    if gate.get("status") in {"done", "cancelled", "waiting_external"}:
+    if gate.get("status") in {"done", "cancelled", "waiting_external", "waiting_acceptance"}:
         return 1, gate, f"ворота в состоянии {gate.get('status')} — проверка сейчас не выполняется"
     res = run_check(root, gate)
     gate["lastCheck"] = res
@@ -208,6 +251,8 @@ def finish_gate(root: Path, session_id: str, summary: str) -> tuple[int, str, di
     if not gate:
         return 1, "ворота не открыты — нечего завершать", None
     st = gate.get("status")
+    if st == "waiting_acceptance":
+        return 1, "ворота ждут вердикт независимого судьи; завершить до приёмки нельзя", gate
     if st == "active" or st == "waiting_external":
         if st == "waiting_external":
             return 1, "ворота ждут внешний ответ; завершить до его получения нельзя", gate
@@ -219,6 +264,15 @@ def finish_gate(root: Path, session_id: str, summary: str) -> tuple[int, str, di
         return 1, f"нельзя завершить: ворота {st}; нужна пройденная проверка (verified)", gate
     if not (gate.get("lastCheck") or {}).get("ok"):
         return 1, "нельзя завершить: нет успешной проверки", gate
+    if gate.get("acceptanceRequired") and (gate.get("acceptance") or {}).get("status") != "accepted":
+        previous = gate.get("acceptance") or {}
+        gate["pendingResult"] = {"summary": summary, "at": now()}
+        gate["acceptance"] = {"status": "pending", "round": int(previous.get("round") or 0) + 1, "requestedAt": now()}
+        gate["status"] = "waiting_acceptance"
+        gate["waiting"] = {"kind": "acceptance", "since": now()}
+        save_gate(root, gate)
+        journal(root, "gate_waiting_acceptance", sessionId=session_id, round=gate["acceptance"]["round"])
+        return 2, "результат прошёл самопроверку и передан независимому судье; ворота waiting_acceptance", gate
     gate["status"] = "done"
     gate["result"] = {"at": now(), "summary": summary, "checkExitCode": gate.get("lastCheck", {}).get("exitCode")}
     gate["waiting"] = None
@@ -236,6 +290,10 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("--внешний", default="", help="ждать ответ инбокса req_ID"); o.add_argument("--ремонт", default="", help="ждать заявку rep_ID")
     o.add_argument("--без-автозаявки", dest="auto_repair", action="store_false", default=True,
                    help="не создавать заявку ремонта при провале проверки (для служебных/конспективных проверок)")
+    o.add_argument("--без-приёмки", dest="acceptance_required", action="store_false", default=None,
+                   help="не звать независимого судью для этого результата (только для служебных/конспективных ворот)")
+    o.add_argument("--приёмка", dest="acceptance_required", action="store_true",
+                   help="обязательно позвать независимого судью после самопроверки")
     o.add_argument("--сессия", default=os.environ.get("DSH_SESSION_ID", ""))
     c = sub.add_parser("проверить", help="запустить проверку; при провале завести заявку ремонта"); c.add_argument("--сессия", default=os.environ.get("DSH_SESSION_ID", ""))
     f = sub.add_parser("завершить", help="закрыть ворота только после успешной проверки")
@@ -253,7 +311,7 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "открыть":
             g = new_gate(ROOT, session_id=a.сессия, goal=a.цель, expected=a.результат, check=a.проверка,
                          timeout_sec=a.таймаут_с, external=a.внешний, repair=a.ремонт,
-                         auto_repair=a.auto_repair)
+                         auto_repair=a.auto_repair, acceptance_required=a.acceptance_required)
             print(f"ворота открыты: {g['status']}; сессия {g['sessionId']}")
             if g["status"] == "active":
                 print("результат не готов: после работы выполни `проверить` и `завершить --итог ...`")

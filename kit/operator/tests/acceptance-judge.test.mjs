@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { tick } from '../tools/result-gate-service.mjs';
+import { verdictPath, validateVerdict } from '../tools/acceptance-judge.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..', '..', '..');
+const PY = process.env.AI_TECH_PYTHON || 'python';
+
+function run(root, args) {
+  const r = spawnSync(PY, ['-X', 'utf8', path.join(ROOT, 'kit', 'checks', 'tests', 'result_gate.py'), ...args], {
+    cwd: root, encoding: 'utf8', timeout: 30000, env: { ...process.env, AI_TECH_ROOT: root },
+  });
+  return r;
+}
+const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
+const write = (p, v) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(v, null, 2) + '\n', 'utf8'); };
+
+test('acceptance verdict validation rejects empty or unsubstantiated verdicts', () => {
+  assert.ok(validateVerdict(null).length > 0);
+  assert.ok(validateVerdict({ verdict: 'accept', summary: 'ok', requirements: [] }).length > 0);
+  assert.ok(validateVerdict({ verdict: 'return', summary: 'x', requirements: [{ requirement: 'Q', status: 'missing', evidence: '' }] }).length > 0);
+  assert.deepEqual(validateVerdict({ verdict: 'accept', summary: 'всё проверено', requirements: [{ requirement: 'Q', status: 'met', evidence: 'file:12' }] }), []);
+});
+
+test('finished result goes to independent judge: accept closes, return reopens and requires a fresh round', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-tech-acceptance-'));
+  try {
+    const sid = 'session-acceptance-test';
+    const gateFile = path.join(root, 'hub', '.state', 'result-gate', 'gates', sid + '.json');
+    let r = run(root, ['открыть', '--сессия', sid, '--приёмка', '--цель', 'сделать X', '--результат', 'X готов', '--проверка', 'python -c "import sys; sys.exit(0)"']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    let gate = read(gateFile);
+    assert.equal(gate.acceptanceRequired, true);
+    gate.originalUserMessages = [{ at: Date.now(), text: 'Сделай X полностью, с доказательством' }];
+    write(gateFile, gate);
+
+    r = run(root, ['проверить', '--сессия', sid]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    r = run(root, ['завершить', '--сессия', sid, '--итог', 'X сделан']);
+    assert.equal(r.status, 2, 'завершить не закрывает ворота без приёмки');
+    gate = read(gateFile);
+    assert.equal(gate.status, 'waiting_acceptance');
+    assert.equal(gate.acceptance.status, 'pending');
+    assert.equal(gate.pendingResult.summary, 'X сделан');
+
+    const sent = [];
+    let created = 0;
+    const deps = {
+      sessions: [{ id: sid, running: false }],
+      inject: async (id, text) => { sent.push({ id, text, kind: 'owner' }); return { ok: true, messageId: 'm-' + sent.length }; },
+      createJudgeSession: async () => { created += 1; return { ok: true, sessionId: 'session-judge-' + created }; },
+      permitJudge: async () => ({ ok: true }),
+      sendJudge: async (id, text) => { sent.push({ id, text, kind: 'judge' }); return { ok: true, messageId: 'j-' + sent.length }; },
+    };
+    await tick(root, deps);
+    gate = read(gateFile);
+    assert.equal(created, 1, 'создана отдельная сессия-судья');
+    assert.equal(gate.acceptance.status, 'judging');
+    assert.equal(gate.acceptance.judgeSessionId, 'session-judge-1');
+    const judgeMsg = sent.find((x) => x.kind === 'judge');
+    assert.ok(judgeMsg);
+    assert.match(judgeMsg.text, /Сделай X полностью, с доказательством/);
+    assert.match(judgeMsg.text, /Независимая приёмка/);
+    assert.match(judgeMsg.text, /accept\|return\|needs_owner/);
+    assert.match(judgeMsg.text, /открыть --сессия session-judge-1 /, 'судья открывает собственные ворота по своему id');
+    assert.doesNotMatch(judgeMsg.text, /открыть --сессия session-acceptance-test /, 'нельзя отправлять судью закрывать чужие ворота автора');
+    assert.match(judgeMsg.text, /result-gate[\\/]+acceptance[\\/]+session-acceptance-test\.verdict\.json/);
+    await tick(root, deps);
+    assert.equal(sent.filter((x) => x.kind === 'judge').length, 1, 'ожидание судьи не спамит повторной отправкой');
+
+    const bad = { verdict: 'return', summary: 'Не выполнен пункт X', requirements: [{ requirement: 'Сделать X', status: 'missing', evidence: 'нет файла X' }] };
+    write(verdictPath(root, sid), bad);
+    await tick(root, deps);
+    gate = read(gateFile);
+    assert.equal(gate.status, 'active', 'return возвращает ворота в работу');
+    assert.equal(gate.acceptance.status, 'returned');
+    assert.ok(sent.some((x) => x.kind === 'owner' && /вернул результат/.test(x.text)));
+    assert.ok(!fs.existsSync(verdictPath(root, sid)), 'старый вердикт убран, чтобы не сработать на новом раунде');
+
+    r = run(root, ['проверить', '--сессия', sid]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    r = run(root, ['завершить', '--сессия', sid, '--итог', 'X исправлен']);
+    assert.equal(r.status, 2);
+    gate = read(gateFile);
+    assert.equal(gate.status, 'waiting_acceptance');
+    assert.equal(gate.acceptance.round, 2);
+    await tick(root, deps);
+    gate = read(gateFile);
+    assert.equal(created, 2, 'для нового раунда создан новый независимый судья');
+    assert.equal(gate.acceptance.judgeSessionId, 'session-judge-2');
+
+    const good = { verdict: 'accept', summary: 'Пункт X выполнен', requirements: [{ requirement: 'Сделать X', status: 'met', evidence: 'файл X, строка 1' }] };
+    write(verdictPath(root, sid), good);
+    await tick(root, deps);
+    gate = read(gateFile);
+    assert.equal(gate.status, 'done');
+    assert.equal(gate.result.summary, 'X исправлен');
+    assert.equal(gate.result.acceptance.verdict, 'accept');
+    assert.ok(sent.some((x) => x.kind === 'owner' && /Независимый судья принял результат/.test(x.text)));
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});

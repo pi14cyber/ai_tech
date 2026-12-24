@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-const WAITING = new Set(['waiting_external', 'waiting_repair', 'waiting_user']);
+const WAITING = new Set(['waiting_external', 'waiting_repair', 'waiting_user', 'waiting_acceptance']);
 const MAX_BLOCKS = 6;
 const CLOCK_SKEW_MS = 1500;
 
