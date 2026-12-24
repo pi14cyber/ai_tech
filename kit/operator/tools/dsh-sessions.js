@@ -34,7 +34,7 @@ import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleBlockingTurnError } from './session-error-watch.mjs';
+import { handleBlockingTurnError, processRetryQueue } from './session-error-watch.mjs';
 
 export const BUS_URL = (process.env.TG_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
 export const MODULE_URL = (process.env.TG_MODULE_URL || 'http://127.0.0.1:8083').replace(/\/+$/, '');
@@ -552,10 +552,17 @@ async function main() {
 
   if (args.includes('--следить')) {
     console.log(`слежение за сессиями DSH: шина ${BUS_URL}; тишина ${quietMs / 1000} с; телеграм: ${tg ? 'да' : 'нет'}`);
+    const retryTimer = setInterval(() => {
+      processRetryQueue(REPO_ROOT, { log: (ev) => console.log(JSON.stringify(ev)) })
+        .then((r) => { if (r.sent) console.log(`сетевые повторы: отправлено ${r.sent}`); })
+        .catch((e) => console.log(`сетевые повторы: сбой: ${e?.message || e}`));
+    }, 15000);
+    retryTimer.unref?.();
     await watch({ quietMs, tg, onBlockingError: async (frame) => {
       const r = await handleBlockingTurnError(REPO_ROOT, frame, { log: (ev) => console.log(JSON.stringify(ev)) });
       if (r.created) console.log(`сторож ошибок: создана заявка ${r.ticketId || '—'} — ${r.info?.message || ''}`);
       else if (r.duplicate) console.log(`сторож ошибок: повтор сигнатуры ${r.signature}, заявка ${r.ticketId || '—'}`);
+      else if (r.retryScheduled) console.log(`сетевой сбой: повтор запроса запланирован на ${new Date(r.nextAt).toISOString()} для ${r.info?.sessionId || ''}`);
       else if (r.error) console.log(`сторож ошибок: заявка не создана: ${r.error}`);
       return r;
     } });
