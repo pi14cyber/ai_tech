@@ -31,10 +31,16 @@ export function parseBlockingTurnError(frame) {
  */
 export function isBlockingProgramError(info) {
   if (!info || info.kind !== 'error') return false;
+  const code = String(info.code || '').trim().toUpperCase();
   const text = `${info.code || ''} ${info.message || ''}`.trim();
   if (!text) return false;
-  if (/(?:429|rate[ _-]?limit|quota|context length|token limit|timeout|timed out|ECONNRESET|ECONNREFUSED|ENOTFOUND|fetch failed|network|provider|unauthor|401|403|overloaded|aborted|cancel|model[^.\n]*(?:not found|unavailable))/i.test(text)) return false;
-  return Boolean(info.stack) || /(TypeError|ReferenceError|RangeError|SyntaxError|EvalError|URIError|AggregateError|format v4|requires|Cannot read propert|Cannot set propert|is not defined|is not a function|invariant|assertion|ENOENT|EPERM|EACCES|unhandled|panic)/i.test(text);
+  // Это не дефект кода: лимиты/биллинг/сеть/авторизация/контекст провайдера.
+  if (['TIMEOUT', 'RATE_LIMIT', 'QUOTA', 'AUTH', 'PI_AI_ERROR', 'NO_ADAPTER', 'INVALID_REQUEST'].includes(code)) return false;
+  if (/(?:429|rate[ _-]?limit|quota|insufficient balance|context length|token limit|timeout|timed out|connect timeout|ECONNRESET|ECONNREFUSED|ENOTFOUND|fetch failed|network|unauthor|authentication|workspace access denied|subscription|401|403|402|overloaded|aborted|cancel)/i.test(text)) return false;
+  // Остальной turn/end reason=error действительно оборвал ход. Реальные DSH-ошибки
+  // (prompt variable, compaction failed, format v4, ...) часто приходят без stack,
+  // поэтому нельзя требовать стек или узкий список слов.
+  return true;
 }
 
 export function errorSignature(info) {
@@ -55,6 +61,10 @@ function writeState(root, state) {
 }
 const firstLine = (s, n = 140) => String(s || '').split(/\r?\n/)[0].replace(/\s+/g, ' ').trim().slice(0, n);
 const shortId = (sid) => String(sid || '').replace(/^session-/, '').slice(0, 8);
+const ACTIVE_TICKET = new Set(['queued', 'triaged', 'working', 'verifying']);
+function ticketStatus(root, id) {
+  try { return String(JSON.parse(fs.readFileSync(path.join(root, 'hub', '.state', 'repair', 'tickets', `${id}.json`), 'utf8')).status || ''); } catch { return ''; }
+}
 
 function defaultSubmitTicket(root, info, frame, signature) {
   const title = `Блокирующая ошибка хода ${shortId(info.sessionId)}: ${firstLine(info.message, 105)}`;
@@ -99,8 +109,12 @@ export async function handleBlockingTurnError(root, frame, deps = {}) {
     known.lastAt = info.at || Date.now();
     if (info.sessionId && !(known.sessions || []).includes(info.sessionId)) known.sessions = [...(known.sessions || []), info.sessionId];
     writeState(root, state);
-    deps.log?.({ event: 'blocking_error_duplicate', signature, ticketId: known.ticketId || null, sessionId: info.sessionId });
-    return { duplicate: true, signature, ticketId: known.ticketId || null, info };
+    if (known.ticketId && ACTIVE_TICKET.has(ticketStatus(root, known.ticketId))) {
+      deps.log?.({ event: 'blocking_error_duplicate', signature, ticketId: known.ticketId, sessionId: info.sessionId });
+      return { duplicate: true, signature, ticketId: known.ticketId, info };
+    }
+    // Заявка уже закрыта/не активна, а ошибка повторилась — это регрессия или
+    // неполный ремонт. Не подавляем навсегда: заводим новую заявку.
   }
   let ticket = null;
   try {
