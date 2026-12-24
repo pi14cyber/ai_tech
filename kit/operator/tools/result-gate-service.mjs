@@ -281,7 +281,7 @@ export async function tick(root = ROOT, deps = {}) {
       continue;
     }
     if (st === 'waiting_acceptance') {
-      const verdict = AJ.readVerdict(root, sid);
+      const verdict = AJ.readVerdict(root, sid, g);
       if (verdict.ok) {
         const v = verdict.value;
         const round = g.acceptance?.round || 1;
@@ -291,7 +291,6 @@ export async function tick(root = ROOT, deps = {}) {
           verdict: v.verdict, summary: v.summary, requirements: v.requirements,
           decidedAt: now(), verdictFile: verdict.file,
         };
-        try { fs.renameSync(verdict.file, verdict.file.replace(/\.verdict\.json$/, `.round-${round}.verdict.json`)); } catch { /* history not critical */ }
         if (v.verdict === 'accept') {
           g.status = 'done'; g.waiting = null;
           g.result = { at: now(), summary: g.pendingResult?.summary || '', checkExitCode: g.lastCheck?.exitCode, acceptance: { verdict: 'accept', summary: v.summary } };

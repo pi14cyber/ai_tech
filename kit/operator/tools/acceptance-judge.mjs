@@ -9,8 +9,14 @@ const require = createRequire(import.meta.url);
 const N = require('../../inbox/src/research/inbox-notify.js');
 const now = () => new Date().toISOString();
 
-export function verdictPath(root, sessionId) {
-  return path.join(root, 'hub', '.state', 'result-gate', 'acceptance', `${String(sessionId)}.verdict.json`);
+export function verdictPath(root, sessionId, gate = null) {
+  const dir = path.join(root, 'hub', '.state', 'result-gate', 'acceptance');
+  if (!gate) return path.join(dir, `${String(sessionId)}.verdict.json`);
+  // Путь уникален для конкретных ворот и раунда: старый вердикт прошлой
+  // задачи или прошлого раунда не может закрыть новые ворота.
+  const stamp = String(gate.gateId || gate.createdAt || 'unknown').replace(/[^0-9A-Za-z]/g, '');
+  const round = Number(gate.acceptance?.round) || 1;
+  return path.join(dir, `${String(sessionId)}.${stamp}.r${round}.verdict.json`);
 }
 
 export function validateVerdict(value) {
@@ -31,8 +37,8 @@ export function validateVerdict(value) {
   return errors;
 }
 
-export function readVerdict(root, sessionId) {
-  const file = verdictPath(root, sessionId);
+export function readVerdict(root, sessionId, gate = null) {
+  const file = verdictPath(root, sessionId, gate);
   try {
     const value = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
     const errors = validateVerdict(value);
@@ -52,7 +58,7 @@ export function buildJudgePrompt(root, gate, ownerSessionId, judgeSessionId = ow
   const gatePy = path.join(root, 'kit', 'checks', 'tests', 'result_gate.py');
   const judgeTool = path.join(root, 'kit', 'operator', 'tools', 'acceptance-judge.mjs');
   const gateFile = path.join(root, 'hub', '.state', 'result-gate', 'gates', `${ownerSessionId}.json`);
-  const outFile = verdictPath(root, ownerSessionId);
+  const outFile = verdictPath(root, ownerSessionId, gate);
   const slash = (p) => path.resolve(p).replace(/\\/g, '/');
   const gatePyCmd = slash(gatePy);
   const judgeToolCmd = slash(judgeTool);
@@ -116,7 +122,7 @@ export async function dispatchAcceptanceJudge(root, gate, sessionId, deps = {}) 
     ? await deps.sendJudge(judgeSessionId, prompt)
     : await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, judgeSessionId, prompt, { token: N.токенШины(), timeoutMs: 10000 });
   if (!sent?.ok) return { ok: false, judgeSessionId, error: sent?.error || 'inject судье не подтверждён' };
-  return { ok: true, judgeSessionId, prompt, messageId: sent.messageId || null, verdictFile: verdictPath(root, sessionId), permissionOk };
+  return { ok: true, judgeSessionId, prompt, messageId: sent.messageId || null, verdictFile: verdictPath(root, sessionId, gate), permissionOk };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {

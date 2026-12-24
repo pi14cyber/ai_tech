@@ -34,6 +34,7 @@ import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { handleBlockingTurnError } from './session-error-watch.mjs';
 
 export const BUS_URL = (process.env.TG_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
 export const MODULE_URL = (process.env.TG_MODULE_URL || 'http://127.0.0.1:8083').replace(/\/+$/, '');
@@ -424,7 +425,7 @@ export async function notifyTelegram(text) {
 }
 
 /** Цикл слежения: SSE + тишина журналов → уведомление в Телеграм не чаще раза в 6 часов. */
-export async function watch({ quietMs = 300000, tg = false, log = console.log, signal } = {}) {
+export async function watch({ quietMs = 300000, tg = false, log = console.log, signal, onBlockingError = null } = {}) {
   const previous = readState();
   const state = makeState();
   // Сохраняем момент прошлого уведомления между рестартами сервиса, чтобы
@@ -462,7 +463,12 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
         while ((idx = rest.indexOf('\n\n')) >= 0) {
           const frames = parseSseChunk(rest.slice(0, idx + 2));
           rest = rest.slice(idx + 2);
-          for (const f of frames) applyEvent(state, f);
+          for (const f of frames) {
+            applyEvent(state, f);
+            if (f?.type === 'turn/end' && typeof onBlockingError === 'function') {
+              try { await onBlockingError(f); } catch (e) { log(`сторож ошибок: сбой обработки turn/end: ${e?.message || e}`); }
+            }
+          }
         }
         const now = Date.now();
         if (now - lastCheck > 2000) {
@@ -546,7 +552,13 @@ async function main() {
 
   if (args.includes('--следить')) {
     console.log(`слежение за сессиями DSH: шина ${BUS_URL}; тишина ${quietMs / 1000} с; телеграм: ${tg ? 'да' : 'нет'}`);
-    await watch({ quietMs, tg });
+    await watch({ quietMs, tg, onBlockingError: async (frame) => {
+      const r = await handleBlockingTurnError(REPO_ROOT, frame, { log: (ev) => console.log(JSON.stringify(ev)) });
+      if (r.created) console.log(`сторож ошибок: создана заявка ${r.ticketId || '—'} — ${r.info?.message || ''}`);
+      else if (r.duplicate) console.log(`сторож ошибок: повтор сигнатуры ${r.signature}, заявка ${r.ticketId || '—'}`);
+      else if (r.error) console.log(`сторож ошибок: заявка не создана: ${r.error}`);
+      return r;
+    } });
     return 0;
   }
 

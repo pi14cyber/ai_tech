@@ -90,7 +90,10 @@ export function steerInput(text) {
     id: randomUUID(),
     role: 'user',
     content: [{ type: 'text', text }],
-    source: { kind: 'plugin', plugin: 'dsh-harness-wave1', form: 'result-gate-stop' },
+    // DSH format v4 требует producer-owned source kind и отклоняет
+    // устаревшую обёртку {kind:'plugin', plugin:...}. Авторский kind плагина —
+    // 'plugin:<имя>'; именно так v3-обёртка мигрирует в v4.
+    source: { kind: 'plugin:dsh-harness-wave1', form: 'result-gate-stop' },
   };
 }
 

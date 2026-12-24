@@ -70,18 +70,19 @@ test('finished result goes to independent judge: accept closes, return reopens a
     assert.match(judgeMsg.text, /accept\|return\|needs_owner/);
     assert.match(judgeMsg.text, /открыть --сессия session-judge-1 /, 'судья открывает собственные ворота по своему id');
     assert.doesNotMatch(judgeMsg.text, /открыть --сессия session-acceptance-test /, 'нельзя отправлять судью закрывать чужие ворота автора');
-    assert.match(judgeMsg.text, /result-gate[\\/]+acceptance[\\/]+session-acceptance-test\.verdict\.json/);
+    assert.match(judgeMsg.text, /result-gate[\\/]+acceptance[\\/]+session-acceptance-test\.[^\\/]+\.r1\.verdict\.json/);
     await tick(root, deps);
     assert.equal(sent.filter((x) => x.kind === 'judge').length, 1, 'ожидание судьи не спамит повторной отправкой');
 
     const bad = { verdict: 'return', summary: 'Не выполнен пункт X', requirements: [{ requirement: 'Сделать X', status: 'missing', evidence: 'нет файла X' }] };
-    write(verdictPath(root, sid), bad);
+    const firstVerdict = verdictPath(root, sid, gate);
+    write(firstVerdict, bad);
     await tick(root, deps);
     gate = read(gateFile);
     assert.equal(gate.status, 'active', 'return возвращает ворота в работу');
     assert.equal(gate.acceptance.status, 'returned');
     assert.ok(sent.some((x) => x.kind === 'owner' && /вернул результат/.test(x.text)));
-    assert.ok(!fs.existsSync(verdictPath(root, sid)), 'старый вердикт убран, чтобы не сработать на новом раунде');
+    assert.ok(fs.existsSync(firstVerdict), 'вердикт раунда сохранён как артефакт');
 
     r = run(root, ['проверить', '--сессия', sid]);
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -90,18 +91,35 @@ test('finished result goes to independent judge: accept closes, return reopens a
     gate = read(gateFile);
     assert.equal(gate.status, 'waiting_acceptance');
     assert.equal(gate.acceptance.round, 2);
+    const secondVerdict = verdictPath(root, sid, gate);
+    assert.notEqual(secondVerdict, firstVerdict, 'новый раунд имеет собственный путь вердикта');
     await tick(root, deps);
     gate = read(gateFile);
     assert.equal(created, 2, 'для нового раунда создан новый независимый судья');
     assert.equal(gate.acceptance.judgeSessionId, 'session-judge-2');
 
     const good = { verdict: 'accept', summary: 'Пункт X выполнен', requirements: [{ requirement: 'Сделать X', status: 'met', evidence: 'файл X, строка 1' }] };
-    write(verdictPath(root, sid), good);
+    write(secondVerdict, good);
     await tick(root, deps);
     gate = read(gateFile);
     assert.equal(gate.status, 'done');
     assert.equal(gate.result.summary, 'X исправлен');
     assert.equal(gate.result.acceptance.verdict, 'accept');
     assert.ok(sent.some((x) => x.kind === 'owner' && /Независимый судья принял результат/.test(x.text)));
+
+    const acceptedVerdict = verdictPath(root, sid, gate);
+    r = run(root, ['открыть', '--сессия', sid, '--приёмка', '--цель', 'новая задача', '--результат', 'новый результат', '--проверка', 'python -c "import sys; sys.exit(0)"']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    gate = read(gateFile);
+    const newVerdict = verdictPath(root, sid, gate);
+    assert.notEqual(newVerdict, acceptedVerdict, 'старый accept не может закрыть новые ворота');
+    assert.ok(fs.existsSync(acceptedVerdict));
+    r = run(root, ['проверить', '--сессия', sid]); assert.equal(r.status, 0, r.stdout + r.stderr);
+    r = run(root, ['завершить', '--сессия', sid, '--итог', 'новый результат готов']); assert.equal(r.status, 2);
+    await tick(root, deps);
+    gate = read(gateFile);
+    assert.equal(gate.status, 'waiting_acceptance', 'старый accept не закрывает новую задачу');
+    assert.equal(gate.acceptance.status, 'judging');
+    assert.equal(created, 3, 'на новую задачу создан ещё один независимый судья');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

@@ -44,7 +44,8 @@ test('result gate Stop hook: active gate forces check and finish via agent.steer
     assert.equal(steered[0].content[0].type, 'text');
     assert.match(steered[0].content[0].text, /проверить --сессия session-result-gate-test/);
     assert.match(steered[0].content[0].text, /завершить --сессия session-result-gate-test/);
-    assert.equal(steered[0].source.plugin, 'dsh-harness-wave1');
+    assert.equal(steered[0].source.kind, 'plugin:dsh-harness-wave1');
+    assert.equal('plugin' in steered[0].source, false, 'v3 plugin wrapper is forbidden in format v4');
     const audit = fs.readFileSync(path.join(root, 'hub', '.state', 'result-gate', 'enforcer.jsonl'), 'utf8');
     assert.match(audit, /"event":"blocked"/);
     assert.match(audit, /"gateStatus":"active"/);

@@ -153,7 +153,7 @@ def new_gate(root: Path, *, session_id: str, goal: str, expected: str, check: st
     if acceptance_required is None:
         acceptance_required = bool(original_messages)
     g = {
-        "schema": 1, "sessionId": session_id, "goal": goal, "expectedResult": expected,
+        "schema": 1, "gateId": uuid.uuid4().hex, "sessionId": session_id, "goal": goal, "expectedResult": expected,
         "checkCommand": check, "checkTimeoutSec": max(10, int(timeout_sec or 300)),
         "status": "active", "waiting": None, "createdAt": now(), "updatedAt": now(),
         "lastCheck": None, "result": None, "notifyCount": 0, "lastNotifyAt": None,
