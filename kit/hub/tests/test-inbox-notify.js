@@ -52,15 +52,16 @@ function mockBus(initial = {}) {
 function makeRoot({ id = 'req_test', sessionId = 'session-owner', claimStatus = 'waiting', answer = 'Секретный ответ-черновик: 42', manifestStatus = 'ответ записан', stageAtMs = Date.now() - 60000 } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-inbox-notify-'));
   const inbox = path.join(root, 'inbox');
-  const work = path.join(root, 'workspace','n0001_ai_tech','n0001_workspace','artifacts');
+  const claims = path.join(root, 'hub', '.state', 'inbox-claims');
+  const research = path.join(root, 'hub', 'knowledge', 'research');
   fs.mkdirSync(path.join(inbox, 'requests'), { recursive: true });
   fs.mkdirSync(path.join(inbox, 'answers'), { recursive: true });
-  fs.mkdirSync(path.join(work, 'inbox-claims'), { recursive: true });
-  fs.mkdirSync(path.join(work, 'research', id), { recursive: true });
+  fs.mkdirSync(claims, { recursive: true });
+  fs.mkdirSync(path.join(research, id), { recursive: true });
   fs.writeFileSync(path.join(inbox, 'requests', `${id}.md`), `# Запрос ${id}\n\nЗачем это нужно: проверить тестовый сценарий.\n`, 'utf8');
   const answerText = `# Ответ\n\n**Статус обработки:** получен — на проверке\n**Импакт:** нет — тест\n\n${answer}\n`;
   const answerPath = path.join(inbox, 'answers', `${id}.answer.md`);
-  const manifestPath = path.join(work, 'research', id, 'манифест.json');
+  const manifestPath = path.join(research, id, 'манифест.json');
   fs.writeFileSync(answerPath, answerText, 'utf8');
   fs.utimesSync(answerPath, new Date(stageAtMs), new Date(stageAtMs));
   fs.writeFileSync(manifestPath, JSON.stringify({
@@ -78,9 +79,9 @@ function makeRoot({ id = 'req_test', sessionId = 'session-owner', claimStatus = 
   }, null, 2), 'utf8');
   fs.utimesSync(manifestPath, new Date(stageAtMs), new Date(stageAtMs));
   if (claimStatus !== null) {
-    fs.writeFileSync(path.join(work, 'inbox-claims', `${id}.json`), JSON.stringify({ requestId: id, sessionId, title: 'Запрос: тестовый сценарий', status: claimStatus, claimedAt: new Date().toISOString() }, null, 2), 'utf8');
+    fs.writeFileSync(path.join(claims, `${id}.json`), JSON.stringify({ requestId: id, sessionId, title: 'Запрос: тестовый сценарий', status: claimStatus, claimedAt: new Date().toISOString() }, null, 2), 'utf8');
   }
-  return { root, id, inbox, work, stageAtMs };
+  return { root, id, inbox, stageAtMs };
 }
 
 function patchAnswer(root, id, text, atMs = Date.now()) {
