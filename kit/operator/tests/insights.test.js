@@ -57,7 +57,9 @@ test('sharedWritePaths finds real shared writes on Windows paths case-insensitiv
 
 test('current operation text names the action and file/command instead of raw tool name', () => {
   assert.equal(describeToolActivity('apply_patch', { patch: '*** Begin Patch\n*** Update File: D:/repo/kit/operator/lib/client.js\n@@\n*** End Patch' }), 'Правка: repo/kit/operator/lib/client.js');
-  assert.equal(describeToolActivity('write', { file_path: 'D:/repo/workspace/n0001_ai_tech/n0001_workspace/artifacts/report.md', content: 'private body' }), 'Запись: repo/workspace/n0001_ai_tech/n0001_workspace/artifacts/report.md');
+  // Long paths are deliberately compacted to the last three segments; file
+  // contents must never leak into the HUD description.
+  assert.equal(describeToolActivity('write', { file_path: 'D:/repo/workspace/n0001_ai_tech/n0001_workspace/artifacts/report.md', content: 'private body' }), 'Запись: …/n0001_workspace/artifacts/report.md');
   assert.equal(describeToolActivity('read', { path: 'D:/repo/kit/operator/lib/insights.js' }), 'Чтение: repo/kit/operator/lib/insights.js');
   assert.equal(describeToolActivity('pwsh', { command: 'node kit/operator/tests/static.test.js' }), 'Команда: node kit/operator/tests/static.test.js');
   assert.equal(describeToolActivity('grep', { pattern: 'findSessionOverlaps', path: 'kit/operator' }), 'Поиск: findSessionOverlaps');

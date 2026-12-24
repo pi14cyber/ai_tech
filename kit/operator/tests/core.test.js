@@ -159,7 +159,9 @@ test('dispatch envelope carries inline brief sections and result contract', () =
 });
 
 test('normalizeRelPath rejects absolute, drive and traversal paths', () => {
-  assert.equal(normalizeRelPath('workspace\\reports/'), 'hub/knowledge/organization/reports');
+  // A generic relative-path normalizer only converts separators/trailing
+  // slash; it must never silently relocate a caller's directory.
+  assert.equal(normalizeRelPath('workspace\\reports/'), 'workspace/reports');
   assert.throws(() => normalizeRelPath('/etc/passwd'));
   assert.throws(() => normalizeRelPath('C:/Windows/system32'));
   assert.throws(() => normalizeRelPath('../outside'));

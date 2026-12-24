@@ -250,7 +250,10 @@ test('session-scoped remote methods carry scopeId and client forwards panel sess
   assert.ok(client.indexOf("className: 'dvo-islandDock'") < client.indexOf("className: 'dvo-islandBadge restart'"));
   assert.ok(client.indexOf("className: 'dvo-islandBadge restart'") < client.indexOf("className: 'dvo-islandMic' +"));
   assert.match(read('tools/dsh-sessions.js'), /inboxWatcherPending/);
-  assert.match(read('tools/dsh-sessions.js'), /busyCount > 0 \|\| hubBusy \|\| inboxBusy \|\| compactionBusy/);
+  assert.match(read('tools/dsh-sessions.js'), /busyCount > 0 \|\| hubBusy \|\| jobBusy \|\| inboxBusy \|\| compactionBusy/);
+  // Persistent PTC runtime belongs to every live session and must not be
+  // mistaken for a background job that blocks an idle-aware restart.
+  assert.match(read('tools/dsh-sessions.js'), /notlike '\*dsh-ptc-runtime-node\*'/);
   assert.match(client, /function SessionTypingLeading/);
   assert.match(client, /name: 'sidebar\.session\.row\.leading'/);
   assert.match(index, /const wrapped = !!\(raw && raw\.statuses/);

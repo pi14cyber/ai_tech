@@ -264,7 +264,10 @@ export function inboxWatcherBusy() {
 export function activeBackgroundJobPids() {
   if (process.platform !== 'win32') return [];
   try {
-    const cmd = "Get-CimInstance Win32_Process -Filter \"Name='DeepSeek Harness.exe'\" | Where-Object { $_.CommandLine -like '*dsh-subprocess-local*runner.js*' -and $_.CommandLine -notlike '*dsh-cua-windows*' } | ForEach-Object { $_.ProcessId }";
+    // dsh-ptc-runtime-node is the persistent programmatic tool runtime of an
+    // open session, not a background job. Counting it made every live DSH look
+    // busy forever and prevented normal idle-aware restarts.
+    const cmd = "Get-CimInstance Win32_Process -Filter \"Name='DeepSeek Harness.exe'\" | Where-Object { $_.CommandLine -like '*dsh-subprocess-local*runner.js*' -and $_.CommandLine -notlike '*dsh-cua-windows*' -and $_.CommandLine -notlike '*dsh-ptc-runtime-node*' } | ForEach-Object { $_.ProcessId }";
     const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { encoding: 'utf8', timeout: 6000, windowsHide: true });
     return [...new Set(out.split(/\s+/).map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0))];
   } catch { return []; }
