@@ -26,21 +26,24 @@ export function parseBlockingTurnError(frame) {
 }
 
 /**
- * Только программные ошибки, реально обрывающие ход. Обычные сетевые сбои,
- * лимиты провайдера и отмены — не дефект кода и не повод для ремонтника.
+ * Только исправимые программные ошибки, реально обрывающие ход. Сеть и квоты
+ * ремонтник не починит, а неверная команда — ошибка пользователя, не дефект.
+ * Поэтому здесь явный whitelist, а не «всё, кроме известных исключений».
  */
 export function isBlockingProgramError(info) {
   if (!info || info.kind !== 'error') return false;
   const code = String(info.code || '').trim().toUpperCase();
   const text = `${info.code || ''} ${info.message || ''}`.trim();
   if (!text) return false;
-  // Это не дефект кода: лимиты/биллинг/сеть/авторизация/контекст провайдера.
+  // Не дефект кода: лимиты/биллинг/сеть/авторизация/контекст провайдера.
   if (['TIMEOUT', 'RATE_LIMIT', 'QUOTA', 'AUTH', 'PI_AI_ERROR', 'NO_ADAPTER', 'INVALID_REQUEST'].includes(code)) return false;
-  if (/(?:429|rate[ _-]?limit|quota|insufficient balance|context length|token limit|timeout|timed out|connect timeout|ECONNRESET|ECONNREFUSED|ENOTFOUND|fetch failed|network|unauthor|authentication|workspace access denied|subscription|401|403|402|overloaded|aborted|cancel)/i.test(text)) return false;
-  // Остальной turn/end reason=error действительно оборвал ход. Реальные DSH-ошибки
-  // (prompt variable, compaction failed, format v4, ...) часто приходят без stack,
-  // поэтому нельзя требовать стек или узкий список слов.
-  return true;
+  if (/(?:429|rate[ _-]?limit|quota|insufficient balance|context length|token limit|timeout|timed out|connect timeout|ECONNRESET|ECONNREFUSED|ENOTFOUND|fetch failed|network|connection|disconnect|socket|stream ended|unauthor|authentication|workspace access denied|subscription|401|403|402|overloaded|unavailable|aborted|cancel)/i.test(text)) return false;
+  // Неверная команда/аргументы — повод поправить пользователя, а не звать ремонтника.
+  if (/(?:invalid command|unknown command|unknown slash|command not found|command not recognized|incorrect usage|invalid option|unrecognized option|usage:|неизвестная команда|неверная команда|недопустимая команда|команда не найдена|неизвестный параметр)/i.test(text)) return false;
+  // Явные программные классы, включая реальные DSH-ошибки без stack.
+  if (code === 'MODEL_SWITCH_COMPACTION_FAILED') return true;
+  if (/(?:prompt variable|compaction failed|format v4|producer-owned|has no value for this assembly|no pressure budget|TypeError|ReferenceError|RangeError|SyntaxError|EvalError|URIError|AggregateError|Cannot read propert|Cannot set propert|is not defined|is not a function|invariant|assertion failed|unhandled|panic|ENOENT|EPERM|EACCES)/i.test(text)) return true;
+  return Boolean(info.stack && /^\s+at\s/m.test(info.stack));
 }
 
 export function errorSignature(info) {

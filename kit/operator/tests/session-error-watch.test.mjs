@@ -19,6 +19,10 @@ test('turn/end reason=error классифицируется как блокир
   assert.equal(isBlockingProgramError(info), true);
   assert.equal(isBlockingProgramError(parseBlockingTurnError(frame('LLM request failed: 429 rate limit exceeded'))), false, 'сетевой/провайдерский сбой не шлём ремонтнику');
   assert.equal(isBlockingProgramError(parseBlockingTurnError(frame('request timed out'))), false);
+  assert.equal(isBlockingProgramError(parseBlockingTurnError(frame('unknown command: /frobnicate'))), false, 'неверная команда — не повод для ремонтника');
+  assert.equal(isBlockingProgramError(parseBlockingTurnError(frame('Usage: foo --bar'))), false, 'ошибка аргументов — не дефект кода');
+  assert.equal(isBlockingProgramError(parseBlockingTurnError(frame('Connection lost: model stream ended unexpectedly'))), false, 'потеря связи с моделью — сеть, не ремонт');
+  assert.equal(isBlockingProgramError(parseBlockingTurnError(frame('Insufficient Balance', { code: 'QUOTA' }))), false, 'квоту ремонтник не исправит');
   assert.equal(isBlockingProgramError(parseBlockingTurnError(frame('prompt variable "{{model}}" has no value for this assembly (section "deployment:persona-prefix")', { code: 'UNKNOWN' }))), true, 'ошибка сборки промпта без стека тоже блокирует поток');
   assert.equal(isBlockingProgramError(parseBlockingTurnError(frame('Cannot switch to model: context compaction failed: no pressure budget', { code: 'MODEL_SWITCH_COMPACTION_FAILED' }))), true, 'ошибка компактирования без стека тоже блокирует поток');
   assert.equal(isBlockingProgramError(parseBlockingTurnError(frame('429 rate limit exceeded', { code: 'RATE_LIMIT' }))), false);

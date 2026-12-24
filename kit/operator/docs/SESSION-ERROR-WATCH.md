@@ -5,13 +5,21 @@
 
 ## Что считается поводом для ремонтника
 
-Повод — `turn/end` с `data.reason.kind = "error"`, который оборвал ход агента.
+Повод — только `turn/end` с `data.reason.kind = "error"` из явного whitelist
+исправимых программных сбоев: `prompt variable ... has no value`, `compaction
+failed`, `format v4`, `TypeError`/`ReferenceError`/`SyntaxError` и т. п.
 Стек не требуется: реальные DSH-ошибки сборки промпта и компактирования
-приходят только с `message` и `code`. Не считаются дефектом кода и
-исключаются коды `TIMEOUT`, `RATE_LIMIT`, `QUOTA`, `AUTH`, `PI_AI_ERROR`,
-`NO_ADAPTER`, `INVALID_REQUEST`, а также тексты про 429/rate limit/quota,
-timeout, сеть, авторизацию, баланс и отмену. Всё остальное, что оборвало
-`turn/end` с `reason.kind=error`, считается блокирующим сигналом.
+приходят только с `message` и `code`.
+
+Не создают заявку: неверная команда/аргументы (`unknown command`, `usage:`),
+сеть и доступность моделей (`timeout`, `connection lost`, `ECONN...`,
+`fetch failed`, `stream ended`), квоты/баланс/лимиты (`429`, `QUOTA`,
+`Insufficient Balance`), авторизация, отмены и неизвестные ошибки без
+признаков программного дефекта.
+
+Для сетевых сбоев нужен отдельный повтор запроса по таймеру (10, 30, 100,
+300 минут), а не заявка ремонтнику; квота не лечится ремонтом. Этот таймер
+пока не входит в `session-error-watch`.
 
 Не считаются программными ошибками и не создают заявку:
 
