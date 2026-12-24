@@ -90,14 +90,29 @@ function определитьВид(адрес, вид = 'авто') {
   return /\.pdf$/i.test(url.pathname) ? 'документ' : 'страница';
 }
 
+function режимСовместимости(архив = null) {
+  // Явный HUB_DATA/HUB_ARCHIVE или --архив — изолированный стенд/старая
+  // однослойная раскладка. Продуктовая L0-раскладка разделяет оригиналы и
+  // манифесты: hub/archive/{originals,manifests}/ и проекции в hub/collection.
+  return Boolean(архив || process.env.HUB_ARCHIVE || process.env.HUB_DATA);
+}
+
 function папкаАрхива(корень, архив = null) {
   if (архив) return path.resolve(архив);
   if (process.env.HUB_ARCHIVE) return path.resolve(process.env.HUB_ARCHIVE);
-  return path.join(path.resolve(корень), 'хранилище', 'первоисточники');
+  if (process.env.HUB_DATA) return path.join(path.resolve(корень), 'хранилище', 'первоисточники');
+  const base = path.resolve(корень);
+  // Продуктовый корень — hub; иногда инструмент вызывают с корнем репозитория.
+  return path.basename(base) === 'hub' ? path.join(base, 'archive', 'manifests') : path.join(base, 'hub', 'archive', 'manifests');
 }
 
 function папкаПроекции(корень, проект, источник) {
   проверитьИмена(проект, источник);
+  if (!режимСовместимости()) {
+    const base = path.resolve(корень);
+    if (path.basename(base) === 'hub') return path.join(пути.ПРОЕКТЫ, проект, 'стор', источник, 'первоисточники');
+    return path.join(base, 'hub', 'collection', 'records', 'hub-projects', проект, 'стор', источник, 'первоисточники');
+  }
   return path.join(path.resolve(корень), 'проекты', проект, 'стор', источник, 'первоисточники');
 }
 
@@ -415,11 +430,14 @@ function сохранитьPdf(параметры) {
   const sha256 = хэшБуфера(буфер);
   const docId = docIdИзSha(sha256);
   const папкаХаба = папкаАрхива(корень, архив);
+  const раздельно = !режимСовместимости(архив) && path.basename(папкаХаба) === 'manifests';
+  const папкаОригиналов = раздельно ? path.join(path.dirname(папкаХаба), 'originals') : папкаХаба;
   const папкаПроекта = папкаПроекции(корень, проект, источник);
   fs.mkdirSync(папкаХаба, { recursive: true });
+  fs.mkdirSync(папкаОригиналов, { recursive: true });
   fs.mkdirSync(папкаПроекта, { recursive: true });
 
-  const pdfFile = path.join(папкаХаба, `${docId}.pdf`);
+  const pdfFile = path.join(папкаОригиналов, `${docId}.pdf`);
   const manifestFile = path.join(папкаХаба, `${docId}.json`);
   const txtFile = path.join(папкаПроекта, `${docId}.txt`);
   const pointerFile = path.join(папкаПроекта, `${docId}.json`);
@@ -726,7 +744,11 @@ function найтиСохранённый(папкаХаба, url) {
       let manifest;
       try { manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8')); } catch { continue; }
       if (!manifest || manifest.status !== 'ok' || !manifest.pdf?.file || !manifest.text) continue;
-      const pdfFile = path.join(папкаХаба, manifest.pdf.file);
+      let pdfFile = path.join(папкаХаба, manifest.pdf.file);
+      if (!fs.existsSync(pdfFile)) {
+        const сосед = path.join(path.dirname(папкаХаба), 'originals', manifest.pdf.file);
+        if (fs.existsSync(сосед)) pdfFile = сосед;
+      }
       if (!fs.existsSync(pdfFile)) continue;
       return { entry, manifest, manifestFile, pdfFile };
     }

@@ -36,6 +36,6 @@ const АРХИВ = process.env.HUB_ARCHIVE
   ? path.resolve(process.env.HUB_ARCHIVE)
   : (СТЕНД
     ? path.join(ДАННЫЕ, 'хранилище', 'первоисточники')
-    : path.join(КОРЕНЬ, 'hub', 'archive'));
+    : path.join(КОРЕНЬ, 'hub', 'archive', 'originals'));
 
 module.exports = { КОРЕНЬ, ДАННЫЕ, СОСТОЯНИЕ, ПРОЕКТЫ, АРХИВ };
