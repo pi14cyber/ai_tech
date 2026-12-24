@@ -153,13 +153,16 @@ export async function watch() {
   }
 }
 
-function acquireSingleton() {
+async function acquireSingleton() {
   fs.mkdirSync(STATE, { recursive: true });
   const lock = path.join(STATE, 'service.lock');
-  try {
-    const old = JSON.parse(fs.readFileSync(lock, 'utf8'));
-    if (old && Number.isInteger(old.pid)) { try { process.kill(old.pid, 0); console.log(JSON.stringify({ event: 'already_running', pid: old.pid })); process.exit(0); } catch { /* stale */ } }
-  } catch { /* no lock */ }
+  const alive = () => { try { const old = JSON.parse(fs.readFileSync(lock, 'utf8')); if (old && Number.isInteger(old.pid) && old.pid !== process.pid) { try { process.kill(old.pid, 0); return old.pid; } catch { /* stale */ } } } catch { /* no lock */ } return null; };
+  let oldPid = alive();
+  while (oldPid) {
+    console.log(JSON.stringify({ event: 'standby_existing_instance', pid: oldPid }));
+    await new Promise((r) => setTimeout(r, 5000));
+    oldPid = alive();
+  }
   fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, startedAt: now() }) + '\n', 'utf8');
   const cleanup = () => { try { const cur = JSON.parse(fs.readFileSync(lock, 'utf8')); if (cur.pid === process.pid) fs.unlinkSync(lock); } catch { /* ignore */ } };
   process.on('exit', cleanup); process.on('SIGTERM', () => { cleanup(); process.exit(0); }); process.on('SIGINT', () => { cleanup(); process.exit(0); });
@@ -167,5 +170,5 @@ function acquireSingleton() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
   if (process.argv.includes('--once')) tick(ROOT).then((r) => console.log(JSON.stringify(r))).catch((e) => { console.error(e); process.exitCode = 1; });
-  else { acquireSingleton(); watch().catch((e) => { console.error(e); process.exitCode = 1; }); }
+  else { acquireSingleton().then(() => watch()).catch((e) => { console.error(e); process.exitCode = 1; }); }
 }
