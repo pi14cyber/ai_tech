@@ -106,6 +106,7 @@ test('external wait: хаб использует явный предел и бо
   const source = fs.readFileSync(path.join(root, 'kit', 'hub', 'tools', 'отработать-инбокс.js'), 'utf8');
   assert.match(source, /externalProgressTimeoutSec/);
   assert.match(source, /терминальный статус timeout \(stuck\)/);
+  assert.match(source, /if \(кодОшибки === 'таймаут'\) throw ошибка/);
   assert.doesNotMatch(source, /\(без таймаута\)/);
 });
 
