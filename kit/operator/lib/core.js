@@ -74,6 +74,19 @@ export const DEFAULT_CONFIG = Object.freeze({
     toolResultMaxChars: 16000,
     initMaxChars: 4000,
   },
+  // Deterministic streaming preflight. L0 reads/prepares context only; L1 may
+  // prepare a detached worktree only when explicitly enabled. L2 never runs
+  // here: normal host policy and confirmation remain mandatory.
+  speculative: {
+    enabled: true,
+    minStableChars: 4,
+    minReadWords: 2,
+    minMutateWords: 3,
+    worktree: true,
+    worktreeRequireClean: true,
+    worktreeTtlMs: 30 * 60 * 1000,
+    worktreeTimeoutMs: 8000,
+  },
   executor: {
     sessionId: '',
   },
@@ -160,6 +173,7 @@ export function mergeConfig(base, override) {
 export function resolveConfig(raw = {}) {
   const merged = mergeConfig(DEFAULT_CONFIG, raw || {});
   merged.operator = { ...DEFAULT_CONFIG.operator, ...(merged.operator || {}) };
+  merged.speculative = { ...DEFAULT_CONFIG.speculative, ...(merged.speculative || {}) };
   merged.executor = { ...DEFAULT_CONFIG.executor, ...(merged.executor || {}) };
   merged.policy = mergeConfig(DEFAULT_CONFIG.policy, merged.policy || {});
   merged.voice = mergeConfig(DEFAULT_CONFIG.voice, merged.voice || {});

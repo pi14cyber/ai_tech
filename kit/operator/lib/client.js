@@ -471,6 +471,9 @@ window.__ModuleLoader__.load({
         descriptor('snapshot', [param('scopeId')]),
         descriptor('overview', [param('activeSessionId')]),
         descriptor('ownerMessage', [param('text'), param('scopeId')]),
+        descriptor('voiceSpeculativeEvent', [param('event')]),
+        descriptor('voiceSpeculativeStatus', []),
+        descriptor('voiceSpeculativeCancel', [param('reason')]),
         descriptor('transcribe', [param('audioData'), param('mime'), param('language')]),
         descriptor('synthesize', [param('text')]),
         descriptor('ackSpeech', [param('id')]),
@@ -1956,6 +1959,12 @@ window.__ModuleLoader__.load({
         }
         this._emit();
       },
+      notifySpeculative(api, event) {
+        try {
+          if (!api || typeof api.voiceSpeculativeEvent !== 'function') return Promise.resolve(null);
+          return Promise.resolve(api.voiceSpeculativeEvent(event)).catch(() => null);
+        } catch { return Promise.resolve(null); }
+      },
       async handleBridgeEvent(message, generation) {
         if (!message || !message.type) return;
         const api = this.api;
@@ -1964,6 +1973,8 @@ window.__ModuleLoader__.load({
           this._speechActive = true;
           this.voiceSpeaking = true;
           this.partialText = '';
+          this._speculativeUtteranceSeq = (Number(this._speculativeUtteranceSeq) || 0) + 1;
+          this._speculativeUtterance = `${Date.now().toString(36)}-${this._speculativeUtteranceSeq}`;
           this._transcribingSince = 0;
           if (this.phase !== 'error') this.phase = 'speech';
           clientTrace(api, scopeId, 'vad-speech-start', {
@@ -1972,6 +1983,7 @@ window.__ModuleLoader__.load({
             prob: Number(message.prob || 0),
             delayMs: Number(message.delay_ms || 0),
           });
+          await this.notifySpeculative(api, { type: 'speech-start', utteranceId: this._speculativeUtterance, at: Date.now() });
           const session = activeSpeechSession;
           if (session) {
             session.bargePending = true;
@@ -2000,6 +2012,7 @@ window.__ModuleLoader__.load({
           this.voiceSpeaking = false;
           this._transcribingSince = performance.now();
           if (this.phase !== 'error') this.phase = 'transcribing';
+          void this.notifySpeculative(api, { type: 'speech-end', utteranceId: this._speculativeUtterance || '', at: Date.now() });
           this._emit(true);
           return;
         }
@@ -2007,6 +2020,7 @@ window.__ModuleLoader__.load({
           const partial = String(message.text || '').trim();
           if (partial) {
             this.partialText = partial;
+            void this.notifySpeculative(api, { type: 'transcript-partial', utteranceId: this._speculativeUtterance || '', text: partial, at: Date.now() });
             this._emit(true);
           }
           return;
@@ -2022,6 +2036,7 @@ window.__ModuleLoader__.load({
             durationMs: Number(message.duration_ms) || 0,
             source: 'python-aec3',
           });
+          await this.notifySpeculative(api, { type: 'transcript', utteranceId: this._speculativeUtterance || '', text, at: Date.now() });
           this._speechActive = false;
           this._transcribingSince = 0;
           const transcriptSession = activeSpeechSession;
@@ -2110,6 +2125,7 @@ window.__ModuleLoader__.load({
         }
         if (message.type === 'transcript-error') {
           const error = String(message.error || 'ошибка распознавания');
+          void this.notifySpeculative(api, { type: 'transcript-error', utteranceId: this._speculativeUtterance || '', at: Date.now() });
           clientTrace(api, scopeId, 'whisper-result', {
             ms: Number(message.ms) || 0,
             ok: false,
@@ -2129,6 +2145,7 @@ window.__ModuleLoader__.load({
         }
         if (message.type === 'error' || message.type === 'engine-error') {
           const error = String(message.error || 'ошибка AEC-сервиса');
+          void this.notifySpeculative(api, { type: 'speech-cancelled', utteranceId: this._speculativeUtterance || '', at: Date.now() });
           this.partialText = '';
           this._transcribingSince = 0;
           const dismissed = dismissBargeCandidate('engine-error');

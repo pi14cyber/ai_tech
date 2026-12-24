@@ -117,5 +117,39 @@ test('repair hub dispatch: new ticket goes to repair session once and carries is
   let r=await dispatchOnce(root,()=>{},deps);
   assert.equal(r.dispatched,1); assert.equal(sent.length,1); assert.equal(sent[0].sid,'session-repair-test'); assert.match(sent[0].text,/rep_0001/); assert.match(sent[0].text,/worktree/); assert.match(sent[0].text,/repair\/rep_0001/);
   const saved=JSON.parse(fs.readFileSync(path.join(tdir,'rep_0001.json'),'utf8')); assert.ok(saved.dispatchedAt); assert.equal(saved.dispatchedTo,'session-repair-test');
-  r=await dispatchOnce(root,()=>{},deps); assert.equal(r.dispatched,0); assert.equal(sent.length,1,'повторно та же заявка не передаётся');
+r=await dispatchOnce(root,()=>{},deps); assert.equal(r.dispatched,0); assert.equal(sent.length,1,'повторно та же заявка не передаётся');
+});
+
+test('result gate: --без-автозаявки не создаёт ремонтную заявку и оставляет ворота active', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-tech-gate-no-repair-'));
+  try {
+    const sid = 'session-test-no-repair';
+    const gateFile = path.join(root, 'hub', '.state', 'result-gate', 'gates', sid + '.json');
+    let r = run(root, 'result_gate.py', [
+      'открыть', '--сессия', sid, '--без-автозаявки',
+      '--цель', 'проверить конспект', '--результат', 'заметка проверена',
+      '--проверка', 'python -c "import sys; sys.exit(1)"',
+    ]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    let gate = read(gateFile);
+    assert.equal(gate.autoRepair, false);
+    assert.equal(gate.status, 'active');
+
+    r = run(root, 'result_gate.py', ['проверить', '--сессия', sid]);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /автотикет отключён/);
+    gate = read(gateFile);
+    assert.equal(gate.status, 'active', 'провал служебной проверки не уходит в ожидание ремонта');
+    assert.equal(gate.waiting, null);
+    const ticketsDir = path.join(root, 'hub', '.state', 'repair', 'tickets');
+    assert.equal(fs.existsSync(ticketsDir) ? fs.readdirSync(ticketsDir).filter((x) => x.endsWith('.json')).length : 0, 0, 'ложная заявка ремонтнику не создана');
+
+    gate.checkCommand = 'python -c "import sys; sys.exit(0)"';
+    write(gateFile, gate);
+    r = run(root, 'result_gate.py', ['проверить', '--сессия', sid]);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    r = run(root, 'result_gate.py', ['завершить', '--сессия', sid, '--итог', 'конспект готов']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(read(gateFile).status, 'done');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

@@ -16,3 +16,14 @@
           maxInputChars: 8000
           maxTokens: 2048
           reasoningEffort: ''
+          enableThinking: false
+        # Deterministic streaming preflight. Reads only hint the final turn;
+        # isolated worktrees never touch the user's checkout.
+        speculative:
+          enabled: true
+          minStableChars: 4
+          minReadWords: 2
+          minMutateWords: 3
+          worktree: true
+          worktreeRequireClean: true
+          worktreeTtlMs: 1800000

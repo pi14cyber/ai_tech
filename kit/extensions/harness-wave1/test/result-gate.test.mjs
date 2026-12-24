@@ -63,6 +63,7 @@ test('result gate Stop hook: verified asks for finish; no gate asks for open; do
     await e.onTurnStopping({ agent, turn: 1 });
     assert.equal(steered.length, 1);
     assert.match(steered[0].content[0].text, /открыть --сессия session-result-gate-test/);
+    assert.match(steered[0].content[0].text, /--без-автозаявки/);
 
     fs.writeFileSync(gatePath(root, SID), JSON.stringify(gate('verified', '2026-12-24T11:59:00Z')));
     steered = [];

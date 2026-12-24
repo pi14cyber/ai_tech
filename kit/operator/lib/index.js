@@ -64,6 +64,7 @@ import { contextUsage as buildContextUsage, describeToolActivity, findSessionOve
 import { applyCompactionEvent, compactionPresence, serializeCompactions } from './compaction.js';
 import { restartPresence } from './restart-progress.js';
 import { normalizeStatusHistory, recordDisplayStatuses, statusLogsForOverview } from './status-log.js';
+import { SpeculativeController, disposeShadowWorktree, normalizeSpeculativeText, prepareShadowWorktree } from './speculative.js';
 
 export const name = 'voice-operator';
 export const inject = ['tools', 'agents', 'sessionController', 'approval', 'userQuestions'];
@@ -447,6 +448,9 @@ class VoiceConductor {
     this.operatorQueueCheckTimers = new Map();
     this.operatorQueueCheckTimer = null;
     this.executorTurnAssistantText = '';
+    // One-turn advisory produced by the deterministic streaming preflight.
+    // It is never permission for a mutating tool.
+    this.speculativeHint = '';
     this.pendingQueueRemoval = null;
     this.completing = false;
     this.resultRetryTimer = null;
@@ -2117,6 +2121,12 @@ class VoiceConductor {
       let response = null;
       const rawMaxTokens = Number(this.config.operator?.maxTokens);
       const maxTokens = Number.isFinite(rawMaxTokens) && rawMaxTokens > 0 ? Math.floor(rawMaxTokens) : 0;
+      // Voice baseline: hidden thinking kept the final content empty after tool calls.
+      // Opt in explicitly if a model/profile is validated with reasoning enabled.
+      const enableThinking = this.config.operator?.enableThinking === true;
+      const thinkingOptions = enableThinking
+        ? { chat_template_kwargs: { enable_thinking: true } }
+        : { reasoning_effort: 'off', chat_template_kwargs: { enable_thinking: false, reasoning_effort: 'off' } };
       for (let attempt = 0; attempt < 2; attempt += 1) {
         response = await fetch(`${baseUrl}/chat/completions`, {
           method: 'POST',
@@ -2131,7 +2141,7 @@ class VoiceConductor {
             frequency_penalty: 0.6,
             presence_penalty: 0.4,
             ...(maxTokens > 0 ? { max_tokens: maxTokens } : {}),
-            chat_template_kwargs: { enable_thinking: true },
+            ...thinkingOptions,
             stream: true,
           }),
         });
@@ -3495,9 +3505,13 @@ class VoiceConductor {
       if (!lastTool || lastTool.name !== 'research' || !lastTool.result?.ok) return '';
       return deterministicSummary(lastTool.result.answer || '');
     };
+    const speculativeHint = !internal ? String(this.speculativeHint || '').trim() : '';
+    if (!internal) this.speculativeHint = '';
     for (let step = 0; step < 16; step += 1) {
       if (isStale()) return;
-      const systemPrompt = this.buildOperatorSystemPrompt(interruptionNote) + (internalNote ? `\n\n${internalNote}` : '');
+      const systemPrompt = this.buildOperatorSystemPrompt(interruptionNote)
+        + (internalNote ? `\n\n${internalNote}` : '')
+        + (speculativeHint ? `\n\n${speculativeHint}` : '');
       interruptionNote = '';
       const messages = [{ role: 'system', content: systemPrompt }, ...host.recentDialogue(this.dialogueBudget())];
       const streamed = { itemId: null, originalItemId: null, sentences: [], stopped: false, partialActive: false, displayText: '', dialogueEntry: null, transcriptItem: null, sourceKind: '' };
@@ -4976,6 +4990,13 @@ export class VoiceOperatorService extends TypertRemoteService {
     } catch { this.dialogueSummary = ''; }
     this.preferences = this.loadPreferences();
     this.recoverSessions();
+    this.speculative = new SpeculativeController({
+      ...(this.config.speculative || {}),
+      enabled: this.config.speculative?.enabled !== false,
+      stateDir: this.stateDir(),
+      journalFile: join(this.stateDir(), 'speculation', 'journal.jsonl'),
+      adapter: this.createSpeculativeAdapter(),
+    });
   }
 
   stateDir() {
@@ -5502,10 +5523,142 @@ export class VoiceOperatorService extends TypertRemoteService {
     return { ok: true, speechQueue, uiActions, activeSessionId: activeKey || this.activeSessionId || null };
   }
 
+  createSpeculativeAdapter() {
+    return {
+      prefetchL0: async ({ prefix, intent, speechId }) => {
+        const runtime = this.runtime('');
+        const rows = await runtime.sessionCatalog();
+        const queryTokens = normalizeSpeculativeText(intent?.query || '').split(' ').filter(Boolean);
+        const currentId = runtime.targetSessionId() || runtime.currentSessionId() || '';
+        const currentWorkspace = String(runtime.state?.executorWorkspace || this.config.workspace || '');
+        const scoreRow = (row) => {
+          if (!queryTokens.length) return -1;
+          const hay = normalizeSpeculativeText([row.title, row.workspace, row.cwd, row.sessionId].filter(Boolean).join(' ')).split(' ');
+          let score = 0;
+          for (const token of queryTokens) {
+            const matched = hay.some((word) => word === token || (token.length >= 3 && word.startsWith(token)));
+            if (!matched) return -1;
+            score += token.length >= 2 ? 1 : 0.25;
+          }
+          if (row.sessionId === currentId) score += 0.1;
+          return score;
+        };
+        let matchedRow = null;
+        let score = -1;
+        for (const row of rows) {
+          const value = scoreRow(row);
+          if (value > score) {
+            score = value;
+            matchedRow = row;
+          }
+        }
+        // A mutation without an explicit target applies to the current
+        // session; a read without a query is catalog prefetch only.
+        if (score < 0 && !intent?.explicitTarget && (intent?.type === 'mutate' || intent?.namesCurrent)) {
+          matchedRow = rows.find((row) => row.sessionId === currentId) || null;
+        }
+        const workspacePath = matchedRow
+          ? String(matchedRow.cwd || (isAbsolute(String(matchedRow.workspace || '')) ? matchedRow.workspace : '') || '')
+          : '';
+        const matched = matchedRow ? {
+          sessionId: String(matchedRow.sessionId || ''),
+          title: String(matchedRow.title || ''),
+          workspace: String(matchedRow.workspace || ''),
+          cwd: String(matchedRow.cwd || ''),
+          workspacePath,
+          status: String(runtime.sessionStatusText?.(matchedRow) || ''),
+        } : null;
+        let history = [];
+        let trajectory = [];
+        if (matched?.sessionId) {
+          try { history = await runtime.readSessionHistory(matched.sessionId, 6) || []; } catch { history = []; }
+          try { trajectory = await runtime.readSessionTrajectory(matched.sessionId, 8) || []; } catch { trajectory = []; }
+        }
+        const preview = history.slice(-2).map((item) => {
+          const value = typeof item === 'string' ? item : (item?.text ?? item?.content ?? '');
+          const text = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+          return text ? `[${String(item?.role || 'history')}] ${text}` : '';
+        }).filter(Boolean).join(' | ');
+        return {
+          ok: true,
+          candidates: rows.length,
+          matched,
+          workspacePath,
+          currentWorkspace,
+          historyMessages: Array.isArray(history) ? history.length : 0,
+          trajectoryEvents: Array.isArray(trajectory) ? trajectory.length : 0,
+          historyPreview: preview,
+          draft: {
+            draftOnly: true,
+            title: matched?.title || (intent?.query ? `Подготовка: ${intent.query}` : 'Черновик по устной речи'),
+            goal: String(prefix || '').slice(0, 240),
+            targetSessionId: matched?.sessionId || '',
+          },
+          speechId,
+        };
+      },
+      prepareL1: async ({ speechId, workspace }) => {
+        if (this.config.speculative?.worktree === false) return { ok: false, skipped: 'worktree_disabled' };
+        return prepareShadowWorktree({
+          workspace,
+          stateDir: this.stateDir(),
+          speechId,
+          requireClean: this.config.speculative?.worktreeRequireClean !== false,
+          timeoutMs: Number(this.config.speculative?.worktreeTimeoutMs) || 8000,
+        });
+      },
+      disposeL1: ({ result }) => disposeShadowWorktree({
+        stateDir: this.stateDir(),
+        result,
+        timeoutMs: Number(this.config.speculative?.worktreeTimeoutMs) || 8000,
+      }),
+    };
+  }
+
+  async voiceSpeculativeEvent(event = {}) {
+    try {
+      const safe = {
+        type: String(event?.type || '').slice(0, 40),
+        text: String(event?.text ?? '').slice(0, 4000),
+        at: Number(event?.at) || Date.now(),
+        utteranceId: String(event?.utteranceId || '').slice(0, 80),
+      };
+      const result = await this.speculative.handleEvent(safe);
+      if (safe.type === 'transcript' || safe.type === 'transcript-error' || safe.type === 'speech-cancelled') {
+        trace('host', 'speculative-event', {
+          type: safe.type, active: result?.active?.id || null, last: result?.last?.id || null,
+          outcome: result?.last?.outcome || '', branches: result?.last?.branches?.map((branch) => `${branch.tier}:${branch.status}`) || [],
+        });
+      }
+      return result;
+    } catch (error) {
+      trace('host', 'speculative-error', { error: error instanceof Error ? error.message : String(error) });
+      return { ok: false, error: error instanceof Error ? error.message : String(error), active: null, last: null };
+    }
+  }
+
+  voiceSpeculativeStatus() {
+    return this.speculative.snapshot();
+  }
+
+  async voiceSpeculativeCancel(reason = 'owner-cancelled') {
+    return this.speculative.cancelActive(String(reason || 'owner-cancelled').slice(0, 80));
+  }
+
   async ownerMessage(text, scopeId) {
     const id = String(scopeId || '').trim();
     if (id) this.focusRuntimeSession(id, 'owner-message');
-    return this.withLoadState(await this.runtime('').ownerMessage(text));
+    const runtime = this.runtime('');
+    try {
+      // The client normally posts the final transcript before ownerMessage.
+      // Calling finalize again is idempotent and covers older clients.
+      await this.speculative.handleEvent({ type: 'transcript', text: String(text ?? ''), at: Date.now() });
+      runtime.speculativeHint = this.speculative.consumeFinalHint();
+    } catch (error) {
+      runtime.speculativeHint = '';
+      trace('host', 'speculative-finalize-error', { error: error instanceof Error ? error.message : String(error) });
+    }
+    return this.withLoadState(await runtime.ownerMessage(text));
   }
 
   async transcribe(audioData, mime, language) {

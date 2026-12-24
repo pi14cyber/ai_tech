@@ -7,6 +7,10 @@
   python kit/checks/tests/result_gate.py открыть --цель "что сделать" \
     --результат "какой конкретный результат" --проверка "команда-проверки"
 
+Для служебных/информационных проверок, ошибка в которых не означает дефект
+продукта, добавь --без-автозаявки: провал оставит ворота active и не создаст
+заявку ремонтнику. По умолчанию провал проверки по-прежнему создаёт заявку.
+
 Если нужна внешняя проверка, добавляется --внешний req_ID; агент ждёт ответ
 и не считает работу завершённой. Если проверка падает, создаётся заявка в
 отдельную службу ремонта, а ворота переходят в waiting_repair. Внешний
@@ -98,7 +102,8 @@ def list_gates(root: Path) -> list[dict]:
 
 
 def new_gate(root: Path, *, session_id: str, goal: str, expected: str, check: str,
-             timeout_sec: int = 300, external: str = "", repair: str = "") -> dict:
+             timeout_sec: int = 300, external: str = "", repair: str = "",
+             auto_repair: bool = True) -> dict:
     goal, expected, check = [str(x or "").strip() for x in (goal, expected, check)]
     if min(len(goal), len(expected), len(check)) < 3:
         raise ValueError("нужны непустые --цель, --результат и --проверка")
@@ -112,7 +117,7 @@ def new_gate(root: Path, *, session_id: str, goal: str, expected: str, check: st
         "checkCommand": check, "checkTimeoutSec": max(10, int(timeout_sec or 300)),
         "status": "active", "waiting": None, "createdAt": now(), "updatedAt": now(),
         "lastCheck": None, "result": None, "notifyCount": 0, "lastNotifyAt": None,
-        "lastCheckAt": None, "repairIds": [],
+        "lastCheckAt": None, "repairIds": [], "autoRepair": bool(auto_repair),
     }
     if external:
         g["status"] = "waiting_external"
@@ -160,6 +165,16 @@ def check_gate(root: Path, session_id: str) -> tuple[int, dict | None, str]:
             journal(root, "gate_verified", sessionId=session_id)
         save_gate(root, gate)
         return 0, gate, "проверка прошла: ворота verified; заверши работу итогом"
+    if gate.get("autoRepair") is False:
+        # Информационные/конспективные проверки могут падать из-за опечатки
+        # или устаревшего условия. Это не дефект продукта и не повод для
+        # заявки ремонтнику: возвращаем ворота в работу, чтобы автор починил
+        # саму проверку и повторил её.
+        gate["status"] = "active"
+        gate["waiting"] = None
+        save_gate(root, gate)
+        journal(root, "gate_check_failed", sessionId=session_id, exitCode=res.get("exitCode"), autoRepair=False)
+        return 1, gate, "проверка не прошла; автотикет отключён (--без-автозаявки): исправь проверку или результат и повтори `проверить`"
     # Проверка провалилась — гарантированно заводим или находим активную заявку ремонта.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import repair as repair_mod  # noqa: E402
@@ -219,6 +234,8 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("--цель", required=True); o.add_argument("--результат", required=True)
     o.add_argument("--проверка", required=True); o.add_argument("--таймаут-с", type=int, default=300)
     o.add_argument("--внешний", default="", help="ждать ответ инбокса req_ID"); o.add_argument("--ремонт", default="", help="ждать заявку rep_ID")
+    o.add_argument("--без-автозаявки", dest="auto_repair", action="store_false", default=True,
+                   help="не создавать заявку ремонта при провале проверки (для служебных/конспективных проверок)")
     o.add_argument("--сессия", default=os.environ.get("DSH_SESSION_ID", ""))
     c = sub.add_parser("проверить", help="запустить проверку; при провале завести заявку ремонта"); c.add_argument("--сессия", default=os.environ.get("DSH_SESSION_ID", ""))
     f = sub.add_parser("завершить", help="закрыть ворота только после успешной проверки")
@@ -235,7 +252,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.cmd == "открыть":
             g = new_gate(ROOT, session_id=a.сессия, goal=a.цель, expected=a.результат, check=a.проверка,
-                         timeout_sec=a.таймаут_с, external=a.внешний, repair=a.ремонт)
+                         timeout_sec=a.таймаут_с, external=a.внешний, repair=a.ремонт,
+                         auto_repair=a.auto_repair)
             print(f"ворота открыты: {g['status']}; сессия {g['sessionId']}")
             if g["status"] == "active":
                 print("результат не готов: после работы выполни `проверить` и `завершить --итог ...`")
