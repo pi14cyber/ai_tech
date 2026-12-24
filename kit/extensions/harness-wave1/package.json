@@ -1,0 +1,22 @@
+{
+  "name": "@local/dsh-harness-wave1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Wave 1: execpolicy, user hooks, bounded memory, lessons section, /rewind, tool-call budget (out-of-tree Cordis bundle).",
+  "exports": {
+    ".": "./index.js",
+    "./lib/*": "./lib/*"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

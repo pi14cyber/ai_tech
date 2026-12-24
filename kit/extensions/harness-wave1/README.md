@@ -1,0 +1,77 @@
+# harness-wave1 — HarnWork Wave 1 (DSH Cordis bundle, out-of-tree)
+
+Один пакет `@local/dsh-harness-wave1` (v1.0.0) закрывает шесть рантайм-пунктов первой волны:
+
+| # | Возможность | Как работает |
+|---|---|---|
+| 18 | execpolicy (policy-as-code) | JSON-правила из `~/.dsh/policies/*.json` на `tools/pre-execute`: `match.tool`, `match.argsPattern`, `decision: allow|deny|ask`, `priority` (больше = раньше). **v1: ask = fail-closed deny.** |
+| 19 | user hooks | `~/.dsh/hooks.json` (массив): `{id, event:"tools/pre-execute", match:{tool,argsPattern}, command, timeoutMs, blockOnNonZero}`; shell-команда получает env `WAVE1_TOOL_NAME`, `WAVE1_TOOL_ARGS`; ненулевой exit → deny (если `blockOnNonZero` не false). |
+| 12 | авто-память | `~/.dsh/memory/MEMORY.md` (и `USER.md`), cap 2200 символов; секция `harness-wave1:memory` в systemPrompt (снимок на старте плагина); команда `/remember <текст>` дописывает и обрезает по cap. |
+| 2 | lessons | `hub/knowledge/organization/harness-lessons/lessons.jsonl`: только `status:accepted` уроки → секция `harness-wave1:lessons` (≤ 4000 символов, ≤ 5). |
+| 24 | /rewind | читает снапшоты governance-guard (`hub/.state/governance-guard/<stamp>/`): `/rewind list`, `/rewind <stamp>` (предпросмотр), `/rewind <stamp> --apply`, `--cwd <корень ai_tech>` (по умолчанию process.cwd()). |
+| 10 | бюджет | `maxToolCalls` (конфиг, дефолт 500) на agent.id за время жизни плагина; при превышении `tools/pre-execute` → deny «бюджет исчерпан»; команда `/budget` показывает usage. **v1: только maxToolCalls, без токенов/стоимости и без сброса по ходу.** |
+| 25 | ворота результата | нативный `agent/turn-stopping` (`lib/result-gate.js`): каждый агентский ход обязан иметь свежие `done`/`cancelled` ворота, `verified`/`active` закрываются через `result_gate.py`, явные `waiting_*` пропускаются. Нет ворот — хук стеерит точную команду `открыть`; после 6 игнорирований ход падает ошибкой. Журнал — `hub/.state/result-gate/enforcer.jsonl`; отключается `resultGate: false`. |
+
+## Установка (после бэкапа профиля)
+
+Пакет — обычный DSH bundle: `package.json` c `dsh.bundle.patch` → `cordis.patch.yml`, который вставляет строку `dsh-harness-wave1`.
+Установить можно через менеджер плагинов / CLI DSH, например:
+`dsh plugin --profile desktop add D:\github\ai_tech\kit\extensions\harness-wave1` (точную команду уточнить в вашей версии DSH).
+Пока пакет НЕ установлен в живой профиль — он проверен unit-тестами.
+
+## Конфиг (cordis row `config`)
+
+```yaml
+memory: true
+policy: true
+hooks: true
+budget: true
+maxToolCalls: 500
+rewind: true
+lessons: true
+resultGate: true
+# policyDir: ~/.dsh/policies
+# hooksFile: ~/.dsh/hooks.json
+# memoryDir: ~/.dsh/memory
+# lessonsFile: <ai_tech>/hub/knowledge/organization/harness-lessons/lessons.jsonl
+```
+
+## Пример политики (`~/.dsh/policies/work.json`)
+
+```json
+{
+  "rules": [
+    {"id":"no-rm-rf","priority":100,"decision":"deny","match":{"tool":"pwsh","argsPattern":"rm\\s+-rf"},"reason":"rm -rf запрещён в рабочей папке"},
+    {"id":"no-secret-read","priority":50,"decision":"deny","match":{"tool":"read","argsPattern":".ssh|id_rsa"},"reason":"секретные пути"}
+  ]
+}
+```
+
+## Пример хука (`~/.dsh/hooks.json`)
+
+```json
+[
+  {"id":"block-rm","event":"tools/pre-execute","match":{"tool":"pwsh","argsPattern":"rm "},"command":"node -e \"process.exit(1)\"","timeoutMs":3000}
+]
+```
+
+## Тесты
+
+```bash
+cd kit/extensions/harness-wave1
+node --test test/harness-wave1.test.mjs
+node --test test/result-gate.test.mjs
+```
+
+Покрыто: policy glob/evaluate/priority/reason, hooks match/run/block, memory append+cap, lessons accepted-only+bounded, rewind preview+restore (на временном репо с snapshot), budget, apply с mock ctx (регистрирует команды `/remember`, `/rewind`, `/budget`, секцию памяти).
+
+## Ограничения v1 (честно)
+
+- policy `ask` трактуется как deny (fail-closed) — нормальный ask-диалог требует отдельного approval-интеграции;
+- hooks: только событие `tools/pre-execute` (не весь набор событий DSH/Claude Code);
+- память: секция снимается на старте плагина; после `/remember` применится в новой сессии/после перезапуска плагина (prompt-cache discipline);
+- lessons-секция пуста, пока в библиотеке нет `accepted` записей (сейчас 3 `proposed` из исследования);
+- /rewind полагается на снапшоты governance-guard; без них возвращает «Снапшотов нет»; `--cwd` нужно передать явно, если process.cwd() не корень ai_tech;
+- бюджет считает вызовы инструментов по `agent.id` за время жизни плагина (без разбивки по turn и без токенов);
+- result gate: лимит 6 стееров защищает от бесконечного цикла; после него ход завершается ошибкой, а не нормальным ответом.
+- живой профиль `desktop`: `@local/dsh-harness-wave1` установлен и active, `resultGate` включён; после правки кода плагин перезагружается через `plugin_manager` (disable → enable).

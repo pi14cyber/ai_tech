@@ -1,0 +1,12 @@
+[
+  {
+    "id": "block-rm",
+    "event": "tools/pre-execute",
+    "match": {
+      "tool": "pwsh",
+      "argsPattern": "rm "
+    },
+    "command": "node -e \"process.exit(1)\"",
+    "timeoutMs": 3000
+  }
+]

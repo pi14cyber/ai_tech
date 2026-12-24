@@ -1,0 +1,11 @@
+- insert:
+    - id: dsh-harness-wave1
+      name: '@local/dsh-harness-wave1'
+      config:
+        memory: true
+        policy: true
+        hooks: true
+        budget: true
+        maxToolCalls: 500
+        rewind: true
+        lessons: true

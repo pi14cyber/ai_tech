@@ -1,0 +1,14 @@
+{
+  "rules": [
+    {
+      "id": "no-rm-rf",
+      "priority": 100,
+      "decision": "deny",
+      "match": {
+        "tool": "pwsh",
+        "argsPattern": "rm\\s+-rf"
+      },
+      "reason": "rm -rf запрещён в рабочей папке"
+    }
+  ]
+}

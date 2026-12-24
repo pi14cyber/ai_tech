@@ -51,7 +51,7 @@ export async function ensureRepairSession(root, log = () => {}) {
   let sessions = [];
   try { sessions = await getSessions(); } catch (e) { log({ event: 'sessions_error', error: String(e.message || e) }); }
   if (cfg.repairSessionId && vsessionOk(sessions, cfg.repairSessionId)) {
-    const want = 2;
+    const want = 3;
     if (Number(cfg.rolePromptVersion || 0) < want) {
       const prompt = repairRolePrompt(root);
       const sent = await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, cfg.repairSessionId, prompt, { token: N.токенШины(), timeoutMs: 10000 });
@@ -62,7 +62,7 @@ export async function ensureRepairSession(root, log = () => {}) {
   }
   const made = await N.создатьСессию(N.ПО_УМОЛЧАНИЮ.busUrl, root, { token: N.токенШины() });
   if (!made.ok || !made.sessionId) throw new Error(`не удалось создать сессию-ремонтника: ${made.error || 'нет id'}`);
-  cfg = { repairSessionId: made.sessionId, createdAt: now(), rolePromptVersion: 2, skill: 'kit/skills/m9-repairman/SKILL.md', promptFile: 'kit/operator/prompts/repairman.md', title: 'Служба ремонта' };
+  cfg = { repairSessionId: made.sessionId, createdAt: now(), rolePromptVersion: 3, skill: 'kit/skills/m9-repairman/SKILL.md', promptFile: 'kit/operator/prompts/repairman.md', title: 'Служба ремонта' };
   const prompt = repairRolePrompt(root);
   writeJson(p.config, cfg);
   fs.writeFileSync(p.configTemplate, prompt + '\n', 'utf8');
