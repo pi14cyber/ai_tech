@@ -166,5 +166,23 @@
 | S-160 | documentation | Releases · internetarchive/heritrix3 | hub/archive/originals/43ab8fcabfafdc76.pdf | не проверялось в сохранённом фрагменте | проверено |
 | S-161 | repo | google-research/harness2 — official repository README | hub/archive/originals/sources/repos/google-research-harness2/README.md | Apache-2.0 | проверено |
 | S-162 | repo | google-research/harness2 — pyproject metadata | hub/archive/originals/sources/repos/google-research-harness2/pyproject.toml | Apache-2.0 | проверено |
+| S-163 | repo | linxule/openinterviewer — self-hosted AI-assisted qualitative interviews | hub/archive/originals/7665731529a24de4.pdf | MIT | проверено |
+| S-164 | documentation | borghei/Claude-Skills — interview-synthesis SKILL.md | hub/archive/originals/9099bf75800e0e85.pdf | MIT + Commons Clause | проверено |
+| S-165 | documentation | wondelai/skills — mom-test/SKILL.md | hub/archive/originals/4e149a6fac053a17.pdf | unknown | проверено |
+| S-166 | documentation | wondelai/skills — question-patterns.md | hub/archive/originals/5d3e5ae9f0982348.pdf | unknown | проверено |
+| S-167 | repo | AIDevGTM/gtm-cofounder — README | hub/archive/originals/b5cae7d079b72445.pdf | MIT | проверено |
+| S-168 | documentation | AIDevGTM/gtm-cofounder — 03-talk-to-users SKILL.md | hub/archive/originals/70555e3562965521.pdf | MIT | проверено |
+| S-169 | repo | ngoanpv/DeepInterview — README | hub/archive/originals/cf414ef22e23fc00.pdf | Apache-2.0 | проверено |
+| S-170 | documentation | ngoanpv/DeepInterview — docs/LOCAL_MODELS.md | hub/archive/originals/f6d954fb210f04f5.pdf | Apache-2.0 | проверено |
+| S-171 | documentation | wondelai/skills — processing-learning.md | hub/archive/originals/ec3d212a3ee58096.pdf | unknown | проверено |
+| S-172 | repo | Odiph/product-discovery-agent — README | hub/archive/originals/cff31fb4c6400364.pdf | MIT | проверено |
+| S-173 | repo | cookiy-ai/user-research-skill — README | hub/archive/originals/3c55e07cba00b51f.pdf | MIT | проверено |
+| S-174 | documentation | cookiy-ai/user-research-skill — cookiy-study-interview.md | hub/archive/originals/d6b40df9ec8ba17c.pdf | unknown | проверено |
+| S-175 | documentation | deepseek-harness — packages/interaction/README.md | hub/archive/originals/71677804b1670567.pdf | unknown | проверено |
+| S-176 | documentation | deepseek-harness — packages/experimental/im/src/sources.ts | hub/archive/originals/0e519efbb469b530.pdf | unknown | проверено |
+| S-177 | documentation | deepseek-harness — packages/experimental/im-session-commands/src/commands.ts | hub/archive/originals/aa74b00fd46312fa.pdf | unknown | проверено |
+| S-178 | documentation | dsh.so — dsh-triage-gate artifact page | hub/archive/originals/82a48bf3d907ef1c.pdf | NOASSERTION | проверено |
+| S-179 | repo | statelyai/agent — README | hub/archive/originals/64cb37d1d7f5546f.pdf | MIT | проверено |
+| S-180 | documentation | statelyai/agent — docs/generate-machines.md | hub/archive/originals/91937f73b6b7a49e.pdf | MIT | проверено |
 
-Источников: 162.
+Источников: 180.

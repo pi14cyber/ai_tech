@@ -1462,3 +1462,165 @@ sources:
     date: 2026-12-23
     license: "Apache-2.0"
     status: "проверено"
+  - id: S-163
+    kind: "repo"
+    title: "linxule/openinterviewer — self-hosted AI-assisted qualitative interviews"
+    url: "https://github.com/linxule/openinterviewer"
+    local: "hub/archive/originals/7665731529a24de4.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "MIT"
+    status: "проверено"
+  - id: S-164
+    kind: "documentation"
+    title: "borghei/Claude-Skills — interview-synthesis SKILL.md"
+    url: "https://github.com/borghei/Claude-Skills/blob/main/project-management/discovery/interview-synthesis/SKILL.md"
+    local: "hub/archive/originals/9099bf75800e0e85.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "MIT + Commons Clause"
+    status: "проверено"
+  - id: S-165
+    kind: "documentation"
+    title: "wondelai/skills — mom-test/SKILL.md"
+    url: "https://github.com/wondelai/skills/blob/main/mom-test/SKILL.md"
+    local: "hub/archive/originals/4e149a6fac053a17.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "unknown"
+    status: "проверено"
+  - id: S-166
+    kind: "documentation"
+    title: "wondelai/skills — question-patterns.md"
+    url: "https://github.com/wondelai/skills/blob/main/mom-test/references/question-patterns.md"
+    local: "hub/archive/originals/5d3e5ae9f0982348.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "unknown"
+    status: "проверено"
+  - id: S-167
+    kind: "repo"
+    title: "AIDevGTM/gtm-cofounder — README"
+    url: "https://github.com/AIDevGTM/gtm-cofounder"
+    local: "hub/archive/originals/b5cae7d079b72445.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "MIT"
+    status: "проверено"
+  - id: S-168
+    kind: "documentation"
+    title: "AIDevGTM/gtm-cofounder — 03-talk-to-users SKILL.md"
+    url: "https://github.com/AIDevGTM/gtm-cofounder/blob/main/skills/03-talk-to-users/SKILL.md"
+    local: "hub/archive/originals/70555e3562965521.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "MIT"
+    status: "проверено"
+  - id: S-169
+    kind: "repo"
+    title: "ngoanpv/DeepInterview — README"
+    url: "https://github.com/ngoanpv/DeepInterview"
+    local: "hub/archive/originals/cf414ef22e23fc00.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "Apache-2.0"
+    status: "проверено"
+  - id: S-170
+    kind: "documentation"
+    title: "ngoanpv/DeepInterview — docs/LOCAL_MODELS.md"
+    url: "https://github.com/ngoanpv/DeepInterview/blob/main/docs/LOCAL_MODELS.md"
+    local: "hub/archive/originals/f6d954fb210f04f5.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "Apache-2.0"
+    status: "проверено"
+  - id: S-171
+    kind: "documentation"
+    title: "wondelai/skills — processing-learning.md"
+    url: "https://github.com/wondelai/skills/blob/main/mom-test/references/processing-learning.md"
+    local: "hub/archive/originals/ec3d212a3ee58096.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "unknown"
+    status: "проверено"
+  - id: S-172
+    kind: "repo"
+    title: "Odiph/product-discovery-agent — README"
+    url: "https://github.com/Odiph/product-discovery-agent"
+    local: "hub/archive/originals/cff31fb4c6400364.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "MIT"
+    status: "проверено"
+  - id: S-173
+    kind: "repo"
+    title: "cookiy-ai/user-research-skill — README"
+    url: "https://github.com/cookiy-ai/user-research-skill"
+    local: "hub/archive/originals/3c55e07cba00b51f.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "MIT"
+    status: "проверено"
+  - id: S-174
+    kind: "documentation"
+    title: "cookiy-ai/user-research-skill — cookiy-study-interview.md"
+    url: "https://github.com/cookiy-ai/user-research-skill/blob/main/references/cookiy/cookiy-study-interview.md"
+    local: "hub/archive/originals/d6b40df9ec8ba17c.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "unknown"
+    status: "проверено"
+  - id: S-175
+    kind: "documentation"
+    title: "deepseek-harness — packages/interaction/README.md"
+    url: "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/interaction/README.md"
+    local: "hub/archive/originals/71677804b1670567.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "unknown"
+    status: "проверено"
+  - id: S-176
+    kind: "documentation"
+    title: "deepseek-harness — packages/experimental/im/src/sources.ts"
+    url: "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/im/src/sources.ts"
+    local: "hub/archive/originals/0e519efbb469b530.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "unknown"
+    status: "проверено"
+  - id: S-177
+    kind: "documentation"
+    title: "deepseek-harness — packages/experimental/im-session-commands/src/commands.ts"
+    url: "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/im-session-commands/src/commands.ts"
+    local: "hub/archive/originals/aa74b00fd46312fa.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "unknown"
+    status: "проверено"
+  - id: S-178
+    kind: "documentation"
+    title: "dsh.so — dsh-triage-gate artifact page"
+    url: "https://www.dsh.so/artifact/dsh-triage-gate/"
+    local: "hub/archive/originals/82a48bf3d907ef1c.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "NOASSERTION"
+    status: "проверено"
+  - id: S-179
+    kind: "repo"
+    title: "statelyai/agent — README"
+    url: "https://github.com/statelyai/agent"
+    local: "hub/archive/originals/64cb37d1d7f5546f.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "MIT"
+    status: "проверено"
+  - id: S-180
+    kind: "documentation"
+    title: "statelyai/agent — docs/generate-machines.md"
+    url: "https://github.com/statelyai/agent/blob/next/docs/generate-machines.md"
+    local: "hub/archive/originals/91937f73b6b7a49e.pdf"
+    author: "-"
+    date: 2026-12-24
+    license: "MIT"
+    status: "проверено"
