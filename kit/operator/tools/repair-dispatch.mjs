@@ -21,22 +21,19 @@ export function repairPaths(root) {
 
 export function repairRolePrompt(root) {
   const main = path.resolve(root);
+  let text = '';
+  try { text = fs.readFileSync(path.join(main, 'kit', 'operator', 'prompts', 'repairman.md'), 'utf8').trim(); } catch { /* fallback ниже */ }
+  if (!text) text = 'Ты — дежурный ремонтник ai_tech. Работай только в изолированном git worktree, проверяй результат и фиксируй его через repair.py результат. Не трогай чужие службы, инбокс ВВ и основной рабочий каталог.';
   return [
-    'Ты — дежурный ремонтник ai_tech. Ты работаешь в отдельной долгоживущей сессии и получаешь заявки от хаба.',
-    'Не выполняй внешнюю проверку вместо владельца запроса и не закрывай его инбокс. Твоя зона — только заявки ремонта.',
+    '# ОБЪЯВЛЕНИЕ РОЛИ: дежурный ремонтник ai_tech',
+    `Основная рабочая копия: ${main}`,
+    `Твой основной навык: ${path.join(main, 'kit', 'skills', 'm9-repairman', 'SKILL.md')}`,
+    `Твоя роль-декларация: ${path.join(main, 'kit', 'operator', 'prompts', 'repairman.md')}`,
+    'Перед первым Repair-действием прочитай ОБА файла целиком, а также перечисленные в них kit/rules/RESULT-GATE.md, AGENTS.md, kit/AGENTS.md, kit/INBOX-PIPELINE.md и kit/operator/docs/EXTERNAL-SUPERVISOR.md. Работай по навыку m9-repairman.',
     '',
-    'Для каждой новой заявки:',
-    `1. Прочитай её: python -X utf8 "${main}\\kit\\checks\\tests\\repair.py" показать <id> (всегда вызывай скрипты по абсолютному пути основной копии; AI_TECH_ROOT="${main}" при необходимости).`,
-    `2. Прими: python -X utf8 "${main}\\kit\\checks\\tests\\repair.py" принять <id>.`,
-    '3. Работай только в изолированном git worktree: создай его в runs/repair-worktrees/<id> на ветке repair/<id> от HEAD (git -C основной-корень worktree add -b repair/<id> runs/repair-worktrees/<id> HEAD). Не меняй общий рабочий каталог и чужие рабочие ветки, не перезапускай и не останавливай чужие службы. Если рабочая копия основной ветки грязная — это нормально, твои правки идут только в worktree.',
-    '4. Изучи симптом, найди причину, внеси минимальную правку в worktree. Сначала прочитай AGENTS.md и применимые правила репозитория; не откатывай чужие изменения.',
-    '5. Запусти команду проверки из заявки внутри своего worktree и убедись, что она проходит; при необходимости добавь отдельный регрессионный тест в той же ветке.',
-    '6. Закоммить исправление в ветку repair/<id> (git add только свои файлы и git commit). Затем зафиксируй результат:',
-    `   python -X utf8 "${main}\\kit\\checks\\tests\\repair.py" результат <id> --статус fixed --сообщение "что исправлено и почему" --ветка repair/<id> --коммит <sha> --проверка-вывод "какая проверка и код"`,
-    '   Если починить нельзя без решения человека или информации — --статус needs_owner и объясни, что именно нужно. Если попытка не удалась — --статус failed и причина.',
-    '7. Не сливай ветку в общий рабочий каталог автоматически: результат ремонта — проверенная ветка и коммит. После записи результата коротко сообщи итог и жди следующую заявку.',
+    text,
     '',
-    'Если заявок сейчас нет — просто коротко подтверди, что дежурство принято, и заверши ход; хаб разбудит тебя при новой заявке.',
+    'Сейчас заявок может не быть. Подтверди принятие дежурства одной короткой репликой и заверши ход; хаб разбудит тебя при новой заявке.',
   ].join('\n');
 }
 
@@ -54,17 +51,22 @@ export async function ensureRepairSession(root, log = () => {}) {
   let sessions = [];
   try { sessions = await getSessions(); } catch (e) { log({ event: 'sessions_error', error: String(e.message || e) }); }
   if (cfg.repairSessionId && vsessionOk(sessions, cfg.repairSessionId)) {
-    if (!cfg.rolePromptVersion) {
-      cfg.rolePromptVersion = 1; cfg.updatedAt = now(); writeJson(p.config, cfg);
+    const want = 2;
+    if (Number(cfg.rolePromptVersion || 0) < want) {
+      const prompt = repairRolePrompt(root);
+      const sent = await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, cfg.repairSessionId, prompt, { token: N.токенШины(), timeoutMs: 10000 });
+      cfg.rolePromptVersion = want; cfg.rolePromptSentAt = now(); cfg.skill = 'kit/skills/m9-repairman/SKILL.md'; cfg.promptFile = 'kit/operator/prompts/repairman.md'; cfg.updatedAt = now(); writeJson(p.config, cfg); fs.writeFileSync(p.configTemplate, prompt + '\n', 'utf8');
+      log({ event: 'repair_role_refreshed', sessionId: cfg.repairSessionId, promptSent: sent.ok, messageId: sent.messageId || null, error: sent.error || null });
     }
     return cfg.repairSessionId;
   }
   const made = await N.создатьСессию(N.ПО_УМОЛЧАНИЮ.busUrl, root, { token: N.токенШины() });
   if (!made.ok || !made.sessionId) throw new Error(`не удалось создать сессию-ремонтника: ${made.error || 'нет id'}`);
-  cfg = { repairSessionId: made.sessionId, createdAt: now(), rolePromptVersion: 1, title: 'Служба ремонта' };
+  cfg = { repairSessionId: made.sessionId, createdAt: now(), rolePromptVersion: 2, skill: 'kit/skills/m9-repairman/SKILL.md', promptFile: 'kit/operator/prompts/repairman.md', title: 'Служба ремонта' };
+  const prompt = repairRolePrompt(root);
   writeJson(p.config, cfg);
-  fs.writeFileSync(p.configTemplate, repairRolePrompt(root) + '\n', 'utf8');
-  const sent = await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, made.sessionId, repairRolePrompt(root), { token: N.токенШины(), timeoutMs: 10000 });
+  fs.writeFileSync(p.configTemplate, prompt + '\n', 'utf8');
+  const sent = await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, made.sessionId, prompt, { token: N.токенШины(), timeoutMs: 10000 });
   log({ event: 'repair_session_created', sessionId: made.sessionId, promptSent: sent.ok, messageId: sent.messageId || null, error: sent.error || null });
   return made.sessionId;
 }
