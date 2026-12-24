@@ -130,7 +130,8 @@ export async function watchRepair(root, intervalMs = 3000) {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 if (isMain) {
-  const root = path.resolve(process.argv[2] || path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..', '..'));
+  const rootArg = process.argv.slice(2).find((a) => !String(a).startsWith('--'));
+  const root = path.resolve(rootArg || path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..', '..'));
   if (process.argv.includes('--once')) {
     dispatchOnce(root, (e) => console.log(JSON.stringify(e))).then((r) => console.log(JSON.stringify(r)));
   } else {
