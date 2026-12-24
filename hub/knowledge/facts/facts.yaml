@@ -1194,3 +1194,129 @@ facts:
     status: "подтверждён"
     verified: 2026-12-23
     tags: [Harness2, license, Python, POSIX]
+  - id: F-171
+    claim: "wondelai/skills mom-test/SKILL.md формулирует три правила The Mom Test: говорить о жизни респондента, а не о своей идее; спрашивать о конкретных случаях в прошлом, а не о гипотезах; говорить меньше и слушать не менее 80% времени."
+    source: S-165
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [Mom Test, интервью, вопросы]
+  - id: F-172
+    claim: "AIDevGTM/gtm-cofounder skills/03-talk-to-users/SKILL.md требует одинаковых вопросов на каждое интервью и полного запрета питча (Same questions every time · never pitch); в контакте начинать с проблемы респондента, а не со стартапа."
+    source: S-168
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [gtm-cofounder, интервью, питч]
+  - id: F-173
+    claim: "README AIDevGTM/gtm-cofounder: при запуске внутри проекта 00-start-here читает README, последние коммиты, PR titles и открытые issues, чтобы предзаполнить бриф; затем задаёт пять вопросов по одному."
+    source: S-167
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [gtm-cofounder, онбординг, вопросы]
+  - id: F-174
+    claim: "wondelai/skills mom-test/references/question-patterns.md задаёт иерархию вопросов: Tier 1 Behavior Questions (самые надёжные), Tier 5 Hypothetical Questions (избегать); вопросы о прошлом поведении предпочтительнее гипотез о будущем."
+    source: S-166
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [Mom Test, вопросы, иерархия]
+  - id: F-175
+    claim: "linxule/openinterviewer — self-hosted приложение для AI-ассистированных качественных интервью и анализа; в README заявлен локальный тестовый прогон без аккаунтов и API-ключей на симулированных ответах."
+    source: S-163
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [openinterviewer, интервью, репозиторий]
+  - id: F-176
+    claim: "ngoanpv/DeepInterview — voice-first AI mock interviewer: загружает CV и JD, адаптивное многоязычное интервью, оценка и коучинг; в README заявлено, что вопросный план с рубриками готовится до звонка."
+    source: S-169
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [DeepInterview, интервью, репозиторий]
+  - id: F-177
+    claim: "borghei/Claude-Skills interview-synthesis/SKILL.md требует переименовывать или сливать ошибочно сгруппированные темы после keyword-кодирования; каждая тема должна опираться на силу 2+ (два и более участника)."
+    source: S-164
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [интервью, синтез, темы]
+  - id: F-178
+    claim: "borghei/Claude-Skills interview-synthesis/SKILL.md доступен под лицензией MIT + Commons Clause (заголовок SKILL.md)."
+    source: S-164
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [лицензия, Claude-Skills, интервью]
+  - id: F-179
+    claim: "DeepInterview docs/LOCAL_MODELS.md: LLM можно подключить через OpenAI-совместимый POST /v1/chat/completions (ollama, vLLM, LM Studio, llama.cpp), STT/TTS локально; для planner нужен контекст 16k."
+    source: S-170
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [DeepInterview, локальные модели, LLM]
+  - id: F-180
+    claim: "wondelai/skills mom-test/references/processing-learning.md: заметки об интервью фиксируют факты и обязательства, а не мнения; затем темы, обновление убеждений и решение, когда остановиться; без обработки возникает cherry-pick в пользу уже имеющихся убеждений."
+    source: S-171
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [Mom Test, обработка, заметки]
+  - id: F-181
+    claim: "Odiph/product-discovery-agent — MIT-лицензия, Windows/Python 3.12 (macOS experimental): live coach для customer-discovery интервью, записывает обе стороны, транскрибирует Hebrew/English, предлагает вопросы Mom Test и ведёт локальный корпус доказательств."
+    source: S-172
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [Odiph, customer discovery, интервью, MIT]
+  - id: F-182
+    claim: "cookiy-ai/user-research-skill (MIT) требует сетевого доступа к s-api.cookiy.ai и другим доменам Cookiy (Allow network egress); офлайн применима только методика синтеза локальных транскриптов."
+    source: S-173
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [cookiy, интервью, сеть, MIT]
+  - id: F-183
+    claim: "deepseek-harness packages/interaction/README.md: ctx.approval запрашивает одноразовые allow/reject решения и fails closed без ответа; там же есть ctx.userQuestions (валидируемая схема вопроса) и ctx.actionCards (необязательные карточки под ответом)."
+    source: S-175
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [DSH, interaction, approval, userQuestions]
+  - id: F-184
+    claim: "deepseek-harness packages/experimental/im/src/sources.ts: ImSourceRegistry реализует ImSources и принимает чаты по первому подходящему источнику в порядке регистрации; контракт источников — правила допуска входящих сообщений."
+    source: S-176
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [DSH, IM, sources, admission]
+  - id: F-185
+    claim: "deepseek-harness packages/experimental/im-session-commands/src/commands.ts обрабатывает команды /stop, /clear, /new, /status, /help и перенаправляет остальные в dsh command registry; результаты команд сохраняются и воспроизводятся."
+    source: S-177
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [DSH, session-commands, /new]
+  - id: F-186
+    claim: "dsh.so: dsh-triage-gate — two-stage event triage gate для агентов: детерминированные правила отсеивают шум, LLM получает только кандидатов; лицензия NOASSERTION, L4 sandbox install passed, L5 runtime untested."
+    source: S-178
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [DSH, triage-gate, license, plugin]
+  - id: F-187
+    claim: "statelyai/agent (MIT): @statelyai/agent@2.0.0-alpha.41 требует ровно xstate@6.0.0-beta.2; фиксирует environment как TypeScript-инварианты и policy как JSON, проверяемую verifyAgentConfig."
+    source: S-179
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [statelyai, XState, agent, MIT]
+  - id: F-188
+    claim: "statelyai/agent docs/generate-machines.md: до запуска модели конфиг проходит validateAgentConfig (JSON Schema), setupAgent.fromConfig (guards/actions), lintAgentMachine (граф) и explore/verifyAgentConfig; есть simulateAgent для оффлайн-прогона сценария без API-ключа."
+    source: S-180
+    level: внешнее
+    status: подтверждён
+    verified: 2026-12-24
+    tags: [statelyai, agent, gates, verifyAgentConfig]
