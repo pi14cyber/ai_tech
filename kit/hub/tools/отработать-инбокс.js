@@ -9,7 +9,7 @@
  *
  *   node kit/hub/tools/отработать-инбокс.js [--корень=<путь>] [--id=<id>] [--сухо]
  *
- * Без --сухо запускает/подключает Chrome с профилем workspace/n0001_ai_tech/n0001_workspace/artifacts/.hub-profile.
+ * Без --сухо запускает/подключает Chrome с профилем hub/.state/cache/hub-profile.
  * Chrome — постоянный отладочный контур: инструмент его не закрывает никогда,
  * даже если сам запустил и завершает процесс. Один запуск обрабатывает один
  * ожидающий запрос. Файл запроса не меняется.
@@ -76,7 +76,7 @@ function аргументы(список) {
     id: null,
     сухо: false,
     порт: Number(КОНФИГ.cdpPort || 9222),
-    профиль: path.join(КОРЕНЬ_ХАБА, КОНФИГ.profile || 'workspace/n0001_ai_tech/n0001_workspace/artifacts/.hub-profile'),
+    профиль: path.join(КОРЕНЬ_ХАБА, КОНФИГ.profile || 'hub/.state/cache/hub-profile'),
     папка: null,
     максПопыток: ПРЕДЕЛЫ.maxPerSession,
     максСессий: ПРЕДЕЛЫ.maxSessions,
@@ -538,9 +538,10 @@ async function выбратьМодель(страница, имя, журнал
         const выбранный = пункты.find((e) => e.getAttribute('aria-checked') === 'true');
         const подписьВыбранного = выбранный ? ((выбранный.innerText || выбранный.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim()) : '';
         if (подписьВыбранного.toLowerCase().includes(имя)) return { подпись: подписьВыбранного, ужеДа: true };
-        const пункт = пункты.find((e) => (e.innerText || '').toLowerCase().includes(имя));
+        const текстПункта = (e) => ((e.innerText || e.getAttribute('aria-label') || '')).toLowerCase();
+        const пункт = пункты.find((e) => текстПункта(e).includes(имя));
         if (!пункт) return null;
-        const подпись = (пункт.innerText || '').replace(/\\s+/g, ' ').trim() || имя;
+        const подпись = (пункт.innerText || пункт.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim() || имя;
         пункт.click();
         return { подпись, ужеДа: false };
       })()`);
@@ -782,11 +783,26 @@ async function прикрепитьФайл(страница, файл, журн
 }
 
 async function отправить(страница) {
-  await страница.кликнуть(`(() => {
-    const видим = (e) => !!e && e.offsetParent !== null;
-    return [...document.querySelectorAll('button,[role=button]')].filter(видим)
-      .find((e) => /^(Спросить|Отправить|Send)$/i.test((e.getAttribute('aria-label') || e.innerText || '').trim())) || null;
-  })()`, 'кнопка отправки');
+  // После прикрепления файла на странице одновременно есть кнопка «Отправить»
+  // (input-plate-send-button) и кнопка «Спросить»; кнопка может появляться/
+  // становиться активной не мгновенно, пока файл обрабатывается.
+  for (let i = 0; i < 40; i += 1) {
+    const clicked = await страница.выполнить(`(() => {
+      const видим = (e) => !!e && e.offsetParent !== null;
+      const все = [...document.querySelectorAll('button,[role=button]')].filter(видим)
+        .filter((e) => !e.disabled && e.getAttribute('aria-disabled') !== 'true');
+      const подпись = (e) => (e.getAttribute('aria-label') || e.innerText || '').replace(/\\s+/g, ' ').trim();
+      const поИмени = все.find((e) => /^(Отправить|Спросить|Send)(\\s|$)/i.test(подпись(e)));
+      const поXid = все.find((e) => e.getAttribute('data-xid') === 'input-plate-send-button' || e.id === 'input-plate-send-button');
+      const кнопка = поXid || поИмени || null;
+      if (!кнопка) return false;
+      кнопка.click();
+      return true;
+    })()`);
+    if (clicked) return;
+    await ждать(400);
+  }
+  throw new Error('не нашёл активную кнопку отправки');
 }
 
 async function ждатьОтвет(страница, копийДо, пределСек, журнал, ошибокДо = 0) {
@@ -893,6 +909,20 @@ async function буферПохожНаОтветЭтойСтраницы(стр
   }
 }
 
+function очиститьВидимыйОтвет(текст) {
+  const строки = String(текст || '').replace(/\r\n?/g, '\n').split('\n');
+  const служебные = /^(Попробовать без персонализации|Копировать|Ещё \d+|Ответ от режима ИИ готов\.|Все объекты удалены из контекста запроса\.|Перейти к предыдущему запросу)$/;
+  while (строки.length && (!строки[строки.length - 1].trim() || служебные.test(строки[строки.length - 1].trim()))) строки.pop();
+  const очищенные = [];
+  for (let i = 0; i < строки.length; i += 1) {
+    if (/^Экспортировать в Таблицы$/i.test(строки[i].trim())) continue;
+    if (/^Q\d+\.\d+\./.test(строки[i]) && i + 1 < строки.length
+      && /^Экспортировать в Таблицы$/i.test(строки[i + 1].trim())) continue;
+    очищенные.push(строки[i]);
+  }
+  return очищенные.join('\n').trim();
+}
+
 async function скопироватьПоследний(страница, предыдущий = null, журнал = null) {
   const сообщить = typeof журнал === 'function' ? журнал : () => {};
   await страница.к('Page.bringToFront', undefined, 3000).catch(() => null);
@@ -920,6 +950,16 @@ async function скопироватьПоследний(страница, пре
     сообщить(`копирование ${попытка + 1}/${попыток}: буфер не подтверждён текстом этой вкладки`);
     await страница.человеческаяПауза(500, 800);
   }
+  // Google может положить ответ только в text/html, оставив text/plain пробельным.
+  // Тогда берём видимый текст последнего ответа из DOM (над кнопкой копирования).
+  try {
+    const видимый = await текстПоследнегоВидимогоОтвета(страница);
+    const очищенный = очиститьВидимыйОтвет(видимый);
+    if (очищенный && await подходит(очищенный)) {
+      сообщить('буфер не подтвердился — ответ извлечён из видимого текста вкладки');
+      return { plain: очищенный, html: '' };
+    }
+  } catch { /* перейдём к ручному ожиданию */ }
   сообщить(`не удалось скопировать ответ за ${попыток} попыток — скопируйте ответ вручную (Ctrl+C по тексту ответа Carbon). Ожидаю подтверждённый буфер до ${Math.round((Number(ПРЕДЕЛЫ.manualCopyTimeoutSec) || 300))} с.`);
   const ручнойПредел = Date.now() + Math.max(0, Number(ПРЕДЕЛЫ.manualCopyTimeoutSec) || 300) * 1000;
   while (Date.now() < ручнойПредел) {
@@ -1101,7 +1141,7 @@ function записатьАтомарно(файл, текст) {
   // открывать один Chrome-профиль, перезаписывать ответ и состояние.
   // Блокировку снимает только процесс-владелец (или она считается
   // устаревшей, если PID из неё уже не жив).
-  const файлБлокировки = path.join(арг.корень, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', '.hub-collection.lock');
+  const файлБлокировки = path.join(арг.корень, 'hub', '.state', 'cache', '.hub-collection.lock');
   let блокНаш = false;
   function взятьБлок() {
     fs.mkdirSync(path.dirname(файлБлокировки), { recursive: true });
@@ -1149,7 +1189,7 @@ function записатьАтомарно(файл, текст) {
   if (!запрос) { console.log('инбокс пуст: ожидающих запросов нет'); process.exitCode = 3; return; }
   if (!fs.existsSync(запрос.ответ)) { console.error(`нет заготовки ответа: ${запрос.ответ}`); process.exitCode = 2; return; }
 
-  const папка = арг.папка || path.join(КОРЕНЬ_ХАБА, 'workspace','n0001_ai_tech','n0001_workspace','artifacts', 'research', запрос.id);
+  const папка = арг.папка || path.join(КОРЕНЬ_ХАБА, 'hub', 'knowledge', 'research', запрос.id);
   fs.mkdirSync(папка, { recursive: true });
   const журналФайл = path.join(папка, 'журнал.log');
   const журнал = (строка) => {
