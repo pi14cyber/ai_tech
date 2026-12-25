@@ -565,7 +565,7 @@ async function main() {
         checkStuckQueues(REPO_ROOT, { log: (ev) => console.log(JSON.stringify(ev)) })
           .then((r) => {
             if (r.requested || r.joined) console.log(`self-heal: зависшая очередь — запрошен штатный restart DSH (запросов ${r.requested}, follower ${r.joined})`);
-            if (r.gaveUp) console.log('self-heal: после двух перезапусков очередь всё ещё стоит — нужен владелец');
+            if (r.escalated) console.log('self-heal: после двух перезапусков очередь всё ещё стоит — продолжаем попытки, нужен владелец');
           })
           .catch((e) => console.log(`self-heal: сбой проверки: ${e?.message || e}`))
           .finally(() => { selfHealBusy = false; });

@@ -14,15 +14,14 @@ const N = require('../../inbox/src/research/inbox-notify.js');
 
 const STATE_REL = path.join('hub', '.state', 'session-errors', 'self-heal.json');
 const WATCH_STATE = path.join('hub', '.state', 'voice-operator', 'dsh-sessions.json');
-const GATES_REL = path.join('hub', '.state', 'result-gate', 'gates');
 const RESTART_FILE = process.env.DSH_RESTART_REQUEST_FILE || path.join(os.homedir(), '.dsh', 'voice-operator', 'restart-request.json');
 const NATIVE_STATUS = path.join(os.homedir(), '.dsh', 'voice-operator', 'native-status.json');
 
 export const STUCK_QUEUE_MS = 10 * 60 * 1000;
 export const CHECK_INTERVAL_MS = 60 * 1000;
-export const MAX_AUTO_RESTARTS = 2;
-// Такие ворота означают, что сессия законно ждёт человека/внешний ответ/судью/ремонт.
-const HOLD_GATE_STATUSES = new Set(['waiting_user', 'waiting_external', 'waiting_acceptance', 'waiting_repair']);
+export const NATIVE_STATUS_MAX_AGE_MS = 30 * 1000;
+// После двух попыток громко предупреждаем в логах, но не сдаёмся: очередь должна быть разбужена.
+export const ESCALATE_AFTER_ATTEMPTS = 2;
 
 const readJson = (file, fallback = null) => { try { return JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch { return fallback; } };
 function writeJsonAtomic(file, value) {
@@ -86,14 +85,16 @@ export async function checkStuckQueues(root, deps = {}) {
     }
   }
   const native = deps.nativeStatus || readJson(deps.nativeStatusFile || NATIVE_STATUS, {}) || {};
-  const statuses = native.statuses || native.sessions || {};
+  // Снимок native-status приходит от UI; старый running=true не должен навсегда
+  // блокировать детектор. Тот же порог (30 с) используется в dsh-sessions.js.
+  const nativeFresh = Number.isFinite(Number(native.at)) && now - Number(native.at) <= NATIVE_STATUS_MAX_AGE_MS;
+  const statuses = nativeFresh ? (native.statuses || native.sessions || {}) : {};
   const watch = deps.watchState || readJson(path.join(root, WATCH_STATE), {}) || {};
   const watcherSessions = watch.sessions || {};
   const inboxFor = deps.inboxFor || defaultInbox;
-  const gateFor = deps.gateFor || ((sid) => readJson(path.join(root, GATES_REL, `${sid}.json`), null));
 
   const next = {};
-  let requested = 0, joined = 0, gaveUp = 0;
+  let requested = 0, joined = 0, escalated = 0;
   for (const s of (sessions || [])) {
     const sid = String(s?.id || ''); if (!sid) continue;
     const prev = state.sessions[sid] || null;
@@ -104,11 +105,11 @@ export async function checkStuckQueues(root, deps = {}) {
       // Пока сессия работает/ждёт approval или ворот — таймер не идёт.
       if (prev) next[sid] = { ...prev, firstSeenAt: now, lastCheckedAt: now, hold: reason };
     };
-    if (s.running === true || ns.running === true) { hold('running'); continue; }
     if (ns.pendingInteraction) { hold('pending_interaction'); continue; }
-    if (ws.state === 'waiting') { hold('watcher_waiting'); continue; }
-    const gate = gateFor(sid);
-    if (gate && HOLD_GATE_STATUSES.has(String(gate.status || ''))) { hold(`gate:${gate.status}`); continue; }
+    // Важно: НЕ пропускаем сессию только потому, что bus/native говорит running,
+    // или потому что старые ворота ждали пользователя. Зависший running= true
+    // без событий десять минут — ровно наш случай. Реальные approval/question
+    // ловятся свежим pendingInteraction выше.
 
     let items;
     try { items = await inboxFor(sid); } catch { if (prev) next[sid] = prev; continue; }
@@ -124,9 +125,9 @@ export async function checkStuckQueues(root, deps = {}) {
     cur.quietMs = Math.max(0, quietMs);
     if (quietMs < STUCK_QUEUE_MS) { next[sid] = cur; continue; }
 
-    if (Number(cur.attempts) >= MAX_AUTO_RESTARTS) {
-      if (!cur.gaveUp) { cur.gaveUp = true; cur.gaveUpAt = now; gaveUp += 1; deps.log?.({ event: 'self_heal_gave_up', sessionId: sid, attempts: cur.attempts, queueCount }); }
-      next[sid] = cur; continue;
+    if (Number(cur.attempts) >= ESCALATE_AFTER_ATTEMPTS && !cur.escalated) {
+      cur.escalated = true; cur.escalatedAt = now; escalated += 1;
+      deps.log?.({ event: 'self_heal_escalate', sessionId: sid, attempts: cur.attempts, queueCount });
     }
 
     if (typeof deps.requestRestart === 'function') {
@@ -156,5 +157,5 @@ export async function checkStuckQueues(root, deps = {}) {
   state.sessions = next;
   state.updatedAt = now;
   writeJsonAtomic(stateFile, state);
-  return { checked: Object.keys(next).length, requested, joined, gaveUp };
+  return { checked: Object.keys(next).length, requested, joined, escalated };
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkStuckQueues, STUCK_QUEUE_MS, MAX_AUTO_RESTARTS } from '../tools/dsh-self-heal.mjs';
+import { checkStuckQueues, STUCK_QUEUE_MS, ESCALATE_AFTER_ATTEMPTS } from '../tools/dsh-self-heal.mjs';
 
 const SID = 'session-stuck-12345678';
 const BASE = 1_900_000_000_000;
@@ -16,7 +16,7 @@ function fixture({ sessions, watchState, nativeStatus, gateFor, inboxFor, restar
     deps: {
       sessions: sessions || [{ id: SID, running: false, updatedAt: BASE - 3600000 }],
       watchState: watchState || { sessions: { [SID]: { state: 'idle', lastEventAt: BASE - 3600000 } } },
-      nativeStatus: nativeStatus || { statuses: {} },
+      nativeStatus: nativeStatus || { at: BASE, statuses: {} },
       gateFor: gateFor || (() => null),
       inboxFor: inboxFor || (async () => [{ id: 'm1' }]),
     },
@@ -44,21 +44,29 @@ test('очередь есть, сессия не меняется 10 минут 
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });
 
-test('running / pendingInteraction / ожидающие ворот сессии не считаются зависшими', async () => {
-  for (const [name, opts] of [
-    ['running', { sessions: [{ id: SID, running: true, updatedAt: BASE - 3600000 }] }],
-    ['pendingInteraction', { nativeStatus: { statuses: { [SID]: { running: false, pendingInteraction: { id: 'a1' } } } } }],
-    ['waiting_user gate', { gateFor: () => ({ status: 'waiting_user' }) }],
-    ['waiting_acceptance gate', { gateFor: () => ({ status: 'waiting_acceptance' }) }],
-  ]) {
-    const f = fixture(opts);
-    try {
-      for (const dt of [0, STUCK_QUEUE_MS + 1, 2 * STUCK_QUEUE_MS + 2]) {
-        await checkStuckQueues(f.root, { ...f.deps, restartFile: f.restartFile, now: BASE + dt });
-      }
-      assert.equal(fs.existsSync(f.restartFile), false, name);
-    } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
-  }
+test('свежий pendingInteraction удерживает; устаревший running/native и старые ворота не блокируют', async () => {
+  const f = fixture();
+  try {
+    for (const dt of [0, STUCK_QUEUE_MS + 1, 2 * STUCK_QUEUE_MS + 2]) {
+      await checkStuckQueues(f.root, { ...f.deps, restartFile: f.restartFile, now: BASE + dt,
+        nativeStatus: { at: BASE + dt, statuses: { [SID]: { running: false, pendingInteraction: { id: 'a1' } } } } });
+    }
+    assert.equal(fs.existsSync(f.restartFile), false, 'свежий pendingInteraction не перезапускаем');
+  } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
+
+  // Зависший running=true (bus и старый native) с очередью и без событий 10 минут — восстанавливаем.
+  const staleRun = fixture({
+    sessions: [{ id: SID, running: true, updatedAt: BASE - 3600000 }],
+    watchState: { sessions: { [SID]: { state: 'running', lastEventAt: BASE - 3600000 } } },
+    nativeStatus: { at: BASE - 3600000, statuses: { [SID]: { running: true, pendingInteraction: null } } },
+    gateFor: () => ({ status: 'waiting_user' }),
+  });
+  try {
+    await checkStuckQueues(staleRun.root, { ...staleRun.deps, restartFile: staleRun.restartFile, now: BASE });
+    const r = await checkStuckQueues(staleRun.root, { ...staleRun.deps, restartFile: staleRun.restartFile, now: BASE + STUCK_QUEUE_MS + 1 });
+    assert.equal(r.requested, 1, 'устаревший running не блокирует восстановление');
+    assert.equal(fs.existsSync(staleRun.restartFile), true);
+  } finally { fs.rmSync(staleRun.root, { recursive: true, force: true }); }
 });
 
 test('активный restart-request: зависшая сессия добавляется follower-ом, второй запрос не создаётся', async () => {
@@ -78,22 +86,20 @@ test('активный restart-request: зависшая сессия добав
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });
 
-test('после двух авторестартов без результата серия останавливается и ждёт владельца', async () => {
+test('после двух авторестартов без результата серия не сдаётся: попытки продолжаются с предупреждением', async () => {
   const f = fixture();
   try {
     let now = BASE;
     await checkStuckQueues(f.root, { ...f.deps, restartFile: f.restartFile, now });
-    for (let attempt = 1; attempt <= MAX_AUTO_RESTARTS; attempt += 1) {
+    for (let attempt = 1; attempt <= ESCALATE_AFTER_ATTEMPTS + 1; attempt += 1) {
       now += STUCK_QUEUE_MS + 1;
       const r = await checkStuckQueues(f.root, { ...f.deps, restartFile: f.restartFile, now });
       assert.equal(r.requested, 1, `попытка ${attempt}`);
+      if (attempt > ESCALATE_AFTER_ATTEMPTS) assert.equal(r.escalated, 1);
       fs.writeFileSync(f.restartFile, JSON.stringify({ id: 'req-' + attempt, status: 'done' }), 'utf8');
     }
-    now += STUCK_QUEUE_MS + 1;
-    const final = await checkStuckQueues(f.root, { ...f.deps, restartFile: f.restartFile, now });
-    assert.equal(final.requested, 0, 'третьего автоматического рестарта нет');
-    assert.equal(final.gaveUp, 1);
     const state = JSON.parse(fs.readFileSync(path.join(f.root, 'hub', '.state', 'session-errors', 'self-heal.json'), 'utf8'));
-    assert.equal(state.sessions[SID].gaveUp, true);
+    assert.equal(state.sessions[SID].attempts, ESCALATE_AFTER_ATTEMPTS + 1);
+    assert.equal(state.sessions[SID].escalated, true, 'после двух попыток поднимается предупреждение, но серия продолжается');
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });
