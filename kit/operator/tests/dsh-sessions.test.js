@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   activitySummary,
+  sessionCwdUsable,
   applyEvent,
   busySessions,
   formatSnapshot,
@@ -355,4 +356,13 @@ test('активная заявка self-heal: залипший running без �
 
   a = activitySummary(state, { ...base, restartTargetIds: [], nativeBusyIds: [sid] });
   assert.equal(a.idle, false, 'нативный running сессии вне заявки не трогаем');
+});
+
+test('cwd-проверка после рестарта принимает любой существующий каталог, не только ai_tech', () => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-cwd-check-'));
+  try {
+    assert.equal(sessionCwdUsable(root), true);
+    assert.equal(sessionCwdUsable(join(root, 'missing')), false);
+    assert.equal(sessionCwdUsable(''), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

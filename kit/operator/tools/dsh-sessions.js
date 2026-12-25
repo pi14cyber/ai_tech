@@ -143,6 +143,11 @@ export function findSessionLog(sessionId, root = sessionsLogDir()) {
  * патч running загружен, журнал сессии существует, профиль указывает на kit/operator.
  * Агент после рестарта может быть холодным: его поднимают открытие сессии и POST /inject.
  */
+/** cwd сессии может быть любым существующим рабочим каталогом, не только ai_tech. */
+export function sessionCwdUsable(cwd) {
+  try { return Boolean(cwd) && statSync(String(cwd)).isDirectory(); } catch { return false; }
+}
+
 export async function postRestartCheck(sessionId = process.env.DSH_SESSION_ID) {
   const checks = [];
   const notes = [];
@@ -169,7 +174,7 @@ export async function postRestartCheck(sessionId = process.env.DSH_SESSION_ID) {
       if (s.hasAgent === true) add('агент сессии уже жив (hasAgent)', true);
       else notes.push('агент сессии ещё холодный (hasAgent=false) — его разбудят открытие и /inject');
       add('в /sessions есть поле running (патч tg-bus загружен)', typeof s.running === 'boolean', String(s.running));
-      if (s.cwd) add('cwd сессии — ai_tech', String(s.cwd).replace(/\\/g, '/').toLowerCase() === REPO_ROOT.replace(/\\/g, '/').replace(/\/$/, '').toLowerCase(), s.cwd);
+      add('cwd сессии доступен', sessionCwdUsable(s.cwd), s.cwd || 'cwd не указан');
     }
   }
 

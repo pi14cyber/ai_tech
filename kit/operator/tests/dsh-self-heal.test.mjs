@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkStuckQueues, STUCK_QUEUE_MS, ESCALATE_AFTER_ATTEMPTS } from '../tools/dsh-self-heal.mjs';
+import { checkStuckQueues, restorePreservedQueues, STUCK_QUEUE_MS, ESCALATE_AFTER_ATTEMPTS } from '../tools/dsh-self-heal.mjs';
 
 const SID = 'session-stuck-12345678';
 const BASE = 1_900_000_000_000;
@@ -117,5 +117,57 @@ test('после двух авторестартов без результата
     const state = JSON.parse(fs.readFileSync(path.join(f.root, 'hub', '.state', 'session-errors', 'self-heal.json'), 'utf8'));
     assert.equal(state.sessions[SID].attempts, ESCALATE_AFTER_ATTEMPTS + 1);
     assert.equal(state.sessions[SID].escalated, true, 'после двух попыток поднимается предупреждение, но серия продолжается');
+  } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('очередь сохраняется до рестарта и автоматически возвращается после done-заявки в опустевший inbox', async () => {
+  const f = fixture();
+  const inboxQueue = [
+    { id: 'm1', text: 'Первый исходный запрос', source: { kind: 'user' } },
+    { id: 'm2', text: 'Второй исходный запрос', source: { kind: 'user' } },
+  ];
+  const deps = { ...f.deps, restartFile: f.restartFile, inboxFor: async () => inboxQueue };
+  try {
+    await checkStuckQueues(f.root, { ...deps, now: BASE });
+    const reqResult = await checkStuckQueues(f.root, { ...deps, now: BASE + STUCK_QUEUE_MS + 1 });
+    assert.equal(reqResult.requested, 1);
+    const preservedFile = path.join(f.root, 'hub', '.state', 'session-errors', 'preserved-queues.json');
+    let preserved = JSON.parse(fs.readFileSync(preservedFile, 'utf8'));
+    const snap = preserved.queues[SID];
+    assert.equal(snap.items.length, 2, 'очередь сохранена до рестарта');
+    assert.deepEqual(snap.items.map((x) => x.text), ['Первый исходный запрос', 'Второй исходный запрос']);
+    assert.equal(snap.requestId, JSON.parse(fs.readFileSync(f.restartFile, 'utf8')).id);
+
+    // Рестарт DSH: старый in-memory inbox исчез, заявка завершилась done.
+    inboxQueue.length = 0;
+    fs.writeFileSync(f.restartFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(f.restartFile, 'utf8')), status: 'done' }), 'utf8');
+    const sent = [];
+    const rr = await restorePreservedQueues(f.root, { ...deps, sendRestored: async (sid, text) => { sent.push(text); return { ok: true }; } }, [{ id: SID, running: false }], BASE + STUCK_QUEUE_MS + 2);
+    assert.equal(rr.restored, 2);
+    assert.deepEqual(sent, ['Первый исходный запрос', 'Второй исходный запрос'], 'порядок сообщений сохранён');
+    preserved = JSON.parse(fs.readFileSync(preservedFile, 'utf8'));
+    assert.equal(Object.keys(preserved.queues).length, 0, 'после восстановления снимок очищен — дублей не будет');
+  } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('снимок очереди не восстанавливается, пока активна заявка на рестарт или inbox уже непуст', async () => {
+  const f = fixture();
+  const inboxQueue = [{ id: 'm1', text: 'Запрос до рестарта', source: { kind: 'user' } }];
+  const deps = { ...f.deps, restartFile: f.restartFile, inboxFor: async () => inboxQueue };
+  try {
+    await checkStuckQueues(f.root, { ...deps, now: BASE });
+    await checkStuckQueues(f.root, { ...deps, now: BASE + STUCK_QUEUE_MS + 1 });
+    const sent = [];
+    let rr = await restorePreservedQueues(f.root, { ...deps, sendRestored: async (sid, text) => { sent.push(text); return { ok: true }; } }, [{ id: SID, running: false }], BASE + STUCK_QUEUE_MS + 2);
+    assert.equal(rr.activeRequest, true);
+    assert.equal(sent.length, 0, 'пока заявка pending/running — не вмешиваемся');
+
+    fs.writeFileSync(f.restartFile, JSON.stringify({ id: 'done-req', status: 'done' }), 'utf8');
+    rr = await restorePreservedQueues(f.root, { ...deps, sendRestored: async (sid, text) => { sent.push(text); return { ok: true }; } }, [{ id: SID, running: false }], BASE + STUCK_QUEUE_MS + 3);
+    assert.equal(rr.restored, 0);
+    assert.equal(sent.length, 0, 'если inbox уже непуст — не дублируем');
+    const preservedFile = path.join(f.root, 'hub', '.state', 'session-errors', 'preserved-queues.json');
+    const preserved = JSON.parse(fs.readFileSync(preservedFile, 'utf8'));
+    assert.equal(Object.keys(preserved.queues).length, 0);
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });

@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 const N = require('../../inbox/src/research/inbox-notify.js');
 
 const STATE_REL = path.join('hub', '.state', 'session-errors', 'self-heal.json');
+const PRESERVED_REL = path.join('hub', '.state', 'session-errors', 'preserved-queues.json');
 const WATCH_STATE = path.join('hub', '.state', 'voice-operator', 'dsh-sessions.json');
 const RESTART_FILE = process.env.DSH_RESTART_REQUEST_FILE || path.join(os.homedir(), '.dsh', 'voice-operator', 'restart-request.json');
 const NATIVE_STATUS = path.join(os.homedir(), '.dsh', 'voice-operator', 'native-status.json');
@@ -29,6 +30,80 @@ function writeJsonAtomic(file, value) {
   const tmp = `${file}.tmp-${process.pid}-${crypto.randomBytes(3).toString('hex')}`;
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', 'utf8');
   fs.renameSync(tmp, file);
+}
+
+const preservedFile = (root, deps = {}) => deps.preservedFile || path.join(root, PRESERVED_REL);
+/** Сохранить очередь до рестарта: in-memory inbox старого DSH исчезнет вместе с процессом. */
+function preserveQueue(root, sessionId, items, now, deps = {}) {
+  const file = preservedFile(root, deps);
+  const state = readJson(file, { version: 1, queues: {} });
+  if (!state.queues || typeof state.queues !== 'object') state.queues = {};
+  const prev = state.queues[sessionId] || {};
+  state.queues[sessionId] = {
+    sessionId, capturedAt: now, requestId: prev.requestId || null,
+    restoredCount: prev.restoredCount || 0,
+    items: (items || []).map((x) => ({ id: x?.id || null, text: String(x?.text || ''), source: x?.source || null, createdAt: x?.createdAt || null })).filter((x) => x.text.trim()),
+  };
+  writeJsonAtomic(file, state);
+  return state.queues[sessionId];
+}
+function assignPreservedRequest(root, sessionId, requestId, deps = {}) {
+  if (!requestId) return;
+  const file = preservedFile(root, deps);
+  const state = readJson(file, null);
+  if (!state?.queues?.[sessionId]) return;
+  state.queues[sessionId].requestId = String(requestId);
+  writeJsonAtomic(file, state);
+}
+
+/**
+ * После завершения рестарта вернуть в сессию сообщения из сохранённого снимка,
+ * если новый DSH потерял in-memory inbox. Ждём, пока активная заявка закончится,
+ * пока сессия не занята и пока inbox пуст. Каждое успешно отправленное сообщение
+ * сразу удаляется из снимка, поэтому частичный сбой не создаёт дублей.
+ */
+export async function restorePreservedQueues(root, deps = {}, sessions = null, now = Date.now()) {
+  const file = preservedFile(root, deps);
+  const state = readJson(file, null);
+  if (!state?.queues || !Object.keys(state.queues).length) return { restored: 0, pending: 0 };
+  const req = readJson(deps.restartFile || RESTART_FILE, null);
+  if (req && ['pending', 'running'].includes(String(req.status))) return { restored: 0, pending: Object.keys(state.queues).length, activeRequest: true };
+  let list = sessions;
+  if (!list) {
+    try { const r = await N.запросJson(`${N.ПО_УМОЛЧАНИЮ.busUrl}/sessions`, { токен: N.токенШины(), timeoutMs: 5000 }); list = r?.данные?.sessions || []; }
+    catch { return { restored: 0, pending: Object.keys(state.queues).length }; }
+  }
+  let restored = 0;
+  for (const [sid, entry] of Object.entries({ ...state.queues })) {
+    if (!Array.isArray(entry.items) || !entry.items.length) { delete state.queues[sid]; writeJsonAtomic(file, state); continue; }
+    const session = (list || []).find((x) => String(x.id) === sid);
+    if (!session || session.running === true) continue;
+    let current;
+    try { current = deps.inboxFor ? await deps.inboxFor(sid) : await defaultInbox(sid); } catch { continue; }
+    if (Array.isArray(current) && current.length > 0) {
+      // Очередь пережила рестарт (или уже восстановлена) — снимок больше не нужен.
+      delete state.queues[sid]; writeJsonAtomic(file, state);
+      deps.log?.({ event: 'self_heal_preserved_queue_already_present', sessionId: sid, queueCount: current.length });
+      continue;
+    }
+    while (entry.items.length) {
+      const item = entry.items[0];
+      let res;
+      try {
+        res = deps.sendRestored
+          ? await deps.sendRestored(sid, item.text, item)
+          : await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, sid, item.text, { token: N.токенШины(), timeoutMs: 10000 });
+      } catch (error) { res = { ok: false, error: String(error?.message || error) }; }
+      if (!res?.ok) { deps.log?.({ event: 'self_heal_restore_send_failed', sessionId: sid, error: res?.error || 'send failed' }); break; }
+      entry.items.shift(); entry.restoredCount = Number(entry.restoredCount || 0) + 1; restored += 1;
+      writeJsonAtomic(file, state);
+    }
+    if (!entry.items.length) {
+      delete state.queues[sid]; writeJsonAtomic(file, state);
+      deps.log?.({ event: 'self_heal_queue_restored', sessionId: sid, restored: entry.restoredCount || 0, requestId: entry.requestId || null });
+    }
+  }
+  return { restored, pending: Object.keys(state.queues || {}).length };
 }
 
 /** Записать штатную заявку внешнему супервизору; он сам ждёт общего бездействия. */
@@ -81,7 +156,7 @@ export async function checkStuckQueues(root, deps = {}) {
       sessions = r?.данные?.sessions || [];
     } catch (error) {
       deps.log?.({ event: 'self_heal_sessions_failed', error: String(error?.message || error) });
-      return { checked: 0, requested: 0, joined: 0, gaveUp: 0 };
+      return { checked: 0, requested: 0, joined: 0, escalated: 0, restored: 0 };
     }
   }
   const native = deps.nativeStatus || readJson(deps.nativeStatusFile || NATIVE_STATUS, {}) || {};
@@ -130,15 +205,17 @@ export async function checkStuckQueues(root, deps = {}) {
       deps.log?.({ event: 'self_heal_escalate', sessionId: sid, attempts: cur.attempts, queueCount });
     }
 
+    try { preserveQueue(root, sid, items, now, deps); } catch (error) { deps.log?.({ event: 'self_heal_preserve_failed', sessionId: sid, error: String(error?.message || error) }); }
+
     if (typeof deps.requestRestart === 'function') {
       // тестовая/кастомная подмена
       try {
         const q = await deps.requestRestart({ sessionId: sid, reason: `очередь ${queueCount} сообщений, нет изменений ${Math.round(quietMs / 60000)} мин`, attempts: cur.attempts, now });
         if (q?.already) {
-          cur.waitingRequestId = String(q.requestId || q.id || ''); cur.lastWaitingAt = now;
+          cur.waitingRequestId = String(q.requestId || q.id || ''); assignPreservedRequest(root, sid, cur.waitingRequestId, deps); cur.lastWaitingAt = now;
           next[sid] = cur; continue;
         }
-        cur.requestId = String(q?.requestId || q?.id || ''); cur.requestedAt = now; cur.attempts = Number(cur.attempts || 0) + 1;
+        cur.requestId = String(q?.requestId || q?.id || ''); assignPreservedRequest(root, sid, cur.requestId, deps); cur.requestedAt = now; cur.attempts = Number(cur.attempts || 0) + 1;
         if (q?.joined) joined += 1; else requested += 1;
         cur.firstSeenAt = now; cur.quietMs = 0;
         deps.log?.({ event: q?.joined ? 'self_heal_joined_restart' : 'self_heal_requested_restart', sessionId: sid, requestId: cur.requestId, queueCount, attempts: cur.attempts });
@@ -153,10 +230,10 @@ export async function checkStuckQueues(root, deps = {}) {
         // Заявка уже выполняется (ждёт общего idle) — это не новая попытка и
         // не повод крутить счётчик attempts. После её завершения (done/failed)
         // следующий тик, если очередь всё ещё стоит, создаст новую заявку.
-        cur.waitingRequestId = q.requestId; cur.lastWaitingAt = now;
+        cur.waitingRequestId = q.requestId; assignPreservedRequest(root, sid, q.requestId, deps); cur.lastWaitingAt = now;
         next[sid] = cur; continue;
       }
-      cur.requestId = q.requestId; cur.requestedAt = now; cur.attempts = Number(cur.attempts || 0) + 1;
+      cur.requestId = q.requestId; assignPreservedRequest(root, sid, q.requestId, deps); cur.requestedAt = now; cur.attempts = Number(cur.attempts || 0) + 1;
       if (q.joined) joined += 1; else requested += 1;
       cur.firstSeenAt = now; cur.quietMs = 0;
       deps.log?.({ event: q.joined ? 'self_heal_joined_restart' : 'self_heal_requested_restart', sessionId: sid, requestId: q.requestId, queueCount, attempts: cur.attempts });
@@ -168,5 +245,7 @@ export async function checkStuckQueues(root, deps = {}) {
   state.sessions = next;
   state.updatedAt = now;
   writeJsonAtomic(stateFile, state);
-  return { checked: Object.keys(next).length, requested, joined, escalated };
+  let restored = 0;
+  try { restored = (await restorePreservedQueues(root, deps, sessions, now)).restored || 0; } catch (error) { deps.log?.({ event: 'self_heal_restore_failed', error: String(error?.message || error) }); }
+  return { checked: Object.keys(next).length, requested, joined, escalated, restored };
 }
