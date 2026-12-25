@@ -92,9 +92,13 @@ python kit/checks/tests/result_gate.py открыть ... --внешний req_I
 
 Судья оценивает **выполнение задачи так, как её сформулировал пользователь**, а не переписанную автором цель ворот. Его вердикт не заменяет подпись владельца. Тестовая сессия ремонтника проверяет исправление заявки; это не приёмка итогового результата задачи.
 
+#### Автоматический вестник заявок на перезагрузку
+
+`session-watch` (`dsh-sessions.js --следить`) каждые 5 секунд читает `~/.dsh/voice-operator/restart-request.json` и при статусе `pending`/`running` сам отправляет в TG сообщение «♻️ DSH: сессия <id> установила запрос на перезагрузку по бездействию…» (для follower — «присоединилась»). Это работает для любой заявки: инструмента, self-heal или внешнего watcher. Отметки об отправке durable в `~/.dsh/voice-operator/restart-request-notified.json`; ошибка транспорта не ставит отметку и повторяется на следующем poll. Ручные дубли из `request_dsh_restart`/self-heal убраны.
+
 #### Проверка и выкат (этап 5)
 
-- Целевой прогон: `node --test kit/operator/tests/result-gate.test.mjs kit/operator/tests/acceptance-judge.test.mjs kit/operator/tests/prompt-transfer.test.mjs kit/operator/tests/dsh-self-heal.test.mjs kit/extensions/harness-wave1/test/result-gate.test.mjs` — 40/40 pass.
+- Целевой прогон: `node --test kit/operator/tests/result-gate.test.mjs kit/operator/tests/acceptance-judge.test.mjs kit/operator/tests/prompt-transfer.test.mjs kit/operator/tests/dsh-self-heal.test.mjs kit/extensions/harness-wave1/test/result-gate.test.mjs` — 41/41 pass.
 - Контролируемый выкат v2 — `hub/.state/result-gate/probes/v2-probe-20261225/RESULT.json`, события добавлены в живой `hub/.state/result-gate/journal.jsonl`: раунд 1 намеренно возвращён; в раунде 2 dispatch attempt 1 завершился ошибкой, attempt 2 — успех; затем `gate_acceptance_accepted` (round=2), ровно одно `gate_acceptance_notice_delivered` (accept), старый return помечен `superseded_by_accept`, ни одного prompt-copy.
 - Откат флагом 0 — `hub/.state/result-gate/probes/v2-legacy-rollback-20261225/RESULT.json`: `gate_acceptance_judge_dispatched` содержит `v2:false`, уведомление доставлено один раз. Unit-тест также проверяет выбор legacy-ветки при `RESULT_GATE_ACCEPTANCE_V2=0`.
 

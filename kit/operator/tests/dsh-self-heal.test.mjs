@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { checkStuckQueues, restorePreservedQueues, STUCK_QUEUE_MS, ESCALATE_AFTER_ATTEMPTS } from '../tools/dsh-self-heal.mjs';
-import { formatRestartRequestNotice } from '../tools/restart-notice.mjs';
+import { formatRestartRequestNotice, announceRestartRequest } from '../tools/restart-notice.mjs';
 
 const SID = 'session-stuck-12345678';
 const BASE = 1_900_000_000_000;
@@ -190,4 +190,22 @@ test('idle restart notice names the session and is emitted once when self-heal c
     await checkStuckQueues(f.root, { ...deps, now: BASE + 2 * STUCK_QUEUE_MS + 2 });
     assert.equal(events.length, 1, 'повторные тики с активной заявкой не дублируют TG-уведомление');
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('hub restart notifier sends once per request and follower, persists dedupe and retries after send failure', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-tech-restart-notice-'));
+  try {
+    const stateFile = path.join(dir, 'restart-request-notified.json'); const sent = []; let ok = true;
+    const notify = async (text) => { if (!ok) return { ok: false, reason: 'bridge down' }; sent.push(text); return { ok: true }; };
+    const req = { id: 'notice-req-1', status: 'pending', sessionId: 'session-alpha', reason: 'нужен рестарт', additionalSessionIds: ['session-beta'] };
+    let r = await announceRestartRequest(req, { notify, stateFile });
+    assert.equal(r.ok, true); assert.equal(sent.length, 2);
+    assert.match(sent[0], /сессия session-alpha установила запрос на перезагрузку по бездействию/);
+    assert.match(sent[1], /сессия session-beta присоединилась к ожидающему запросу на перезагрузку по бездействию/);
+    assert.ok(JSON.parse(fs.readFileSync(stateFile, 'utf8')).notified);
+    r = await announceRestartRequest(req, { notify, stateFile }); assert.equal(r.ok, false); assert.equal(r.sent.length, 0); assert.equal(sent.length, 2, 'повторный poll не дублирует TG');
+    const req2 = { id: 'notice-req-2', status: 'running', sessionId: 'session-gamma', reason: 'второй' };
+    ok = false; r = await announceRestartRequest(req2, { notify, stateFile }); assert.equal(r.ok, false); assert.match(r.error, /bridge down/);
+    ok = true; r = await announceRestartRequest(req2, { notify, stateFile }); assert.equal(r.ok, true); assert.equal(sent.length, 3); assert.match(sent[2], /сессия session-gamma установила/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

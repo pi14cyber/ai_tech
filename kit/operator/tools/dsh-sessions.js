@@ -36,7 +36,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleBlockingTurnError, processRetryQueue } from './session-error-watch.mjs';
 import { checkStuckQueues, CHECK_INTERVAL_MS } from './dsh-self-heal.mjs';
-import { formatRestartRequestNotice } from './restart-notice.mjs';
+import { announceRestartRequest, DEFAULT_RESTART_NOTICE_STATE } from './restart-notice.mjs';
 
 export const BUS_URL = (process.env.TG_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
 export const MODULE_URL = (process.env.TG_MODULE_URL || 'http://127.0.0.1:8083').replace(/\/+$/, '');
@@ -596,6 +596,25 @@ async function main() {
     console.log(`слежение за сессиями DSH: шина ${BUS_URL}; тишина ${quietMs / 1000} с; телеграм: ${tg ? 'да' : 'нет'}`);
     let selfHealBusy = false;
     let lastSelfHealAt = 0;
+    // Единый автоматический вестник: читает файл заявки и шлёт в TG независимо от того,
+    // кто её создал (инструмент, self-heal или другой watcher). Повторы гасит durable-state.
+    if (tg) {
+      let restartNoticeBusy = false;
+      const announceRestartFile = async () => {
+        if (restartNoticeBusy) return; restartNoticeBusy = true;
+        try {
+          const rf = join(homedir(), '.dsh', 'voice-operator', 'restart-request.json');
+          let req; try { req = JSON.parse(readFileSync(rf, 'utf8')); } catch { return; }
+          if (!req || !req.id || !['pending', 'running'].includes(String(req.status))) return;
+          const r = await announceRestartRequest(req, { notify: notifyTelegram, stateFile: DEFAULT_RESTART_NOTICE_STATE });
+          if (r.error) console.log(`restart-request notice: ${req.id}: ${r.error}`);
+          else if (r.sent?.length) console.log(`restart-request notice: ${req.id} отправлено для ${r.sent.join(', ')}`);
+        } catch (e) { console.log(`restart-request notice: сбой: ${e?.message || e}`); }
+        finally { restartNoticeBusy = false; }
+      };
+      announceRestartFile();
+      setInterval(announceRestartFile, 5000).unref?.();
+    }
     const retryTimer = setInterval(() => {
       processRetryQueue(REPO_ROOT, { log: (ev) => console.log(JSON.stringify(ev)) })
         .then((r) => { if (r.sent) console.log(`сетевые повторы: отправлено ${r.sent}`); })
@@ -605,13 +624,7 @@ async function main() {
         lastSelfHealAt = t; selfHealBusy = true;
         checkStuckQueues(REPO_ROOT, {
           log: (ev) => console.log(JSON.stringify(ev)),
-          onRestartRequest: async (info) => {
-            console.log(JSON.stringify({ event: 'self_heal_restart_request_notice', ...info }));
-            if (tg) {
-              const sent = await notifyTelegram(formatRestartRequestNotice(info));
-              if (!sent.ok) console.log(`self-heal: TG-уведомление о заявке на перезагрузку не отправлено (${sent.reason})`);
-            }
-          },
+          onRestartRequest: async (info) => { console.log(JSON.stringify({ event: 'self_heal_restart_request_seen', ...info })); },
         })
           .then((r) => {
             if (r.requested || r.joined) console.log(`self-heal: зависшая очередь — запрошен штатный restart DSH (запросов ${r.requested}, follower ${r.joined})`);

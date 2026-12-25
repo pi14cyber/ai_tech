@@ -3187,10 +3187,6 @@ class VoiceConductor {
               renameSync(fTmp, followerFile);
             } catch { /* request file still carries the list */ }
             trace('host', 'restart-follower-queued', { id: next.id, sessionId: callerSession, position: followers.length + 1 });
-            try {
-              const [{ notifyTelegram }, { formatRestartRequestNotice }] = await Promise.all([import('../tools/dsh-sessions.js'), import('../tools/restart-notice.mjs')]);
-              await notifyTelegram(formatRestartRequestNotice({ sessionId: callerSession, requestId: next.id || null, joined: true, reason: input.reason || next.reason || '' }));
-            } catch { /* уведомление не должно ломать заявку */ }
             return { ok: true, queued: true, queued_after: next.id || null, id: next.id || null, position: followers.length + 1, note: 'Сессия добавлена в очередь: откроется и получит сообщение после завершения общего перезапуска.' };
           }
           return { ok: true, already_requested: true, id: existing.id || null, status: existing.status };
@@ -3205,10 +3201,6 @@ class VoiceConductor {
         writeFileSync(tmp, JSON.stringify(request, null, 2) + '\n', 'utf8');
         renameSync(tmp, file);
         trace('host', 'restart-request-created', { id: request.id, sessionId: request.sessionId });
-        try {
-          const [{ notifyTelegram }, { formatRestartRequestNotice }] = await Promise.all([import('../tools/dsh-sessions.js'), import('../tools/restart-notice.mjs')]);
-          await notifyTelegram(formatRestartRequestNotice({ sessionId: request.sessionId, requestId: request.id, joined: false, reason: request.reason }));
-        } catch { /* уведомление не должно ломать заявку */ }
         return { ok: true, queued: true, id: request.id, note: 'Заявка принята; внешний супервизор выполнит перезапуск после подтверждённого бездействия.' };
       }
       if (toolName === 'edit_brief') {
