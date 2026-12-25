@@ -35,6 +35,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleBlockingTurnError, processRetryQueue } from './session-error-watch.mjs';
+import { checkStuckQueues, CHECK_INTERVAL_MS } from './dsh-self-heal.mjs';
 
 export const BUS_URL = (process.env.TG_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
 export const MODULE_URL = (process.env.TG_MODULE_URL || 'http://127.0.0.1:8083').replace(/\/+$/, '');
@@ -552,10 +553,23 @@ async function main() {
 
   if (args.includes('--следить')) {
     console.log(`слежение за сессиями DSH: шина ${BUS_URL}; тишина ${quietMs / 1000} с; телеграм: ${tg ? 'да' : 'нет'}`);
+    let selfHealBusy = false;
+    let lastSelfHealAt = 0;
     const retryTimer = setInterval(() => {
       processRetryQueue(REPO_ROOT, { log: (ev) => console.log(JSON.stringify(ev)) })
         .then((r) => { if (r.sent) console.log(`сетевые повторы: отправлено ${r.sent}`); })
         .catch((e) => console.log(`сетевые повторы: сбой: ${e?.message || e}`));
+      const t = Date.now();
+      if (!selfHealBusy && t - lastSelfHealAt >= CHECK_INTERVAL_MS) {
+        lastSelfHealAt = t; selfHealBusy = true;
+        checkStuckQueues(REPO_ROOT, { log: (ev) => console.log(JSON.stringify(ev)) })
+          .then((r) => {
+            if (r.requested || r.joined) console.log(`self-heal: зависшая очередь — запрошен штатный restart DSH (запросов ${r.requested}, follower ${r.joined})`);
+            if (r.gaveUp) console.log('self-heal: после двух перезапусков очередь всё ещё стоит — нужен владелец');
+          })
+          .catch((e) => console.log(`self-heal: сбой проверки: ${e?.message || e}`))
+          .finally(() => { selfHealBusy = false; });
+      }
     }, 15000);
     retryTimer.unref?.();
     await watch({ quietMs, tg, onBlockingError: async (frame) => {
