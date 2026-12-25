@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { checkStuckQueues, restorePreservedQueues, STUCK_QUEUE_MS, ESCALATE_AFTER_ATTEMPTS } from '../tools/dsh-self-heal.mjs';
+import { formatRestartRequestNotice } from '../tools/restart-notice.mjs';
 
 const SID = 'session-stuck-12345678';
 const BASE = 1_900_000_000_000;
@@ -169,5 +170,24 @@ test('снимок очереди не восстанавливается, по�
     const preservedFile = path.join(f.root, 'hub', '.state', 'session-errors', 'preserved-queues.json');
     const preserved = JSON.parse(fs.readFileSync(preservedFile, 'utf8'));
     assert.equal(Object.keys(preserved.queues).length, 0);
+  } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
+});
+
+test('idle restart notice names the session and is emitted once when self-heal creates the request', async () => {
+  const f = fixture();
+  try {
+    const events = [];
+    const deps = { ...f.deps, restartFile: f.restartFile, onRestartRequest: async (info) => { events.push(info); } };
+    await checkStuckQueues(f.root, { ...deps, now: BASE });
+    await checkStuckQueues(f.root, { ...deps, now: BASE + STUCK_QUEUE_MS + 1 });
+    assert.equal(events.length, 1, 'уведомление о новой заявке вызвано один раз');
+    assert.equal(events[0].sessionId, SID); assert.equal(events[0].joined, false); assert.equal(events[0].quietMinutes, 10); assert.equal(events[0].queueCount, 1); assert.ok(events[0].requestId);
+    const text = formatRestartRequestNotice(events[0]);
+    assert.match(text, /сессия session-stuck-12345678/);
+    assert.match(text, /установила запрос на перезагрузку по бездействию/);
+    assert.match(text, /Очередь сессии: 1 сообщ.; тишина: 10 мин/);
+    assert.ok(text.includes(events[0].requestId));
+    await checkStuckQueues(f.root, { ...deps, now: BASE + 2 * STUCK_QUEUE_MS + 2 });
+    assert.equal(events.length, 1, 'повторные тики с активной заявкой не дублируют TG-уведомление');
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });

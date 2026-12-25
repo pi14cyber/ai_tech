@@ -36,6 +36,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleBlockingTurnError, processRetryQueue } from './session-error-watch.mjs';
 import { checkStuckQueues, CHECK_INTERVAL_MS } from './dsh-self-heal.mjs';
+import { formatRestartRequestNotice } from './restart-notice.mjs';
 
 export const BUS_URL = (process.env.TG_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
 export const MODULE_URL = (process.env.TG_MODULE_URL || 'http://127.0.0.1:8083').replace(/\/+$/, '');
@@ -459,6 +460,8 @@ export async function notifyTelegram(text) {
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) return { ok: false, reason: `HTTP ${r.status}` };
+    let payload = null; try { payload = await r.json(); } catch { /* not json */ }
+    if (payload && payload.ok === false) return { ok: false, reason: String(payload.description || payload.error || 'telegram relay ok=false') };
     return { ok: true };
   } catch (e) { return { ok: false, reason: String(e.message || e) }; }
 }
@@ -600,7 +603,16 @@ async function main() {
       const t = Date.now();
       if (!selfHealBusy && t - lastSelfHealAt >= CHECK_INTERVAL_MS) {
         lastSelfHealAt = t; selfHealBusy = true;
-        checkStuckQueues(REPO_ROOT, { log: (ev) => console.log(JSON.stringify(ev)) })
+        checkStuckQueues(REPO_ROOT, {
+          log: (ev) => console.log(JSON.stringify(ev)),
+          onRestartRequest: async (info) => {
+            console.log(JSON.stringify({ event: 'self_heal_restart_request_notice', ...info }));
+            if (tg) {
+              const sent = await notifyTelegram(formatRestartRequestNotice(info));
+              if (!sent.ok) console.log(`self-heal: TG-уведомление о заявке на перезагрузку не отправлено (${sent.reason})`);
+            }
+          },
+        })
           .then((r) => {
             if (r.requested || r.joined) console.log(`self-heal: зависшая очередь — запрошен штатный restart DSH (запросов ${r.requested}, follower ${r.joined})`);
             if (r.escalated) console.log('self-heal: после двух перезапусков очередь всё ещё стоит — продолжаем попытки, нужен владелец');

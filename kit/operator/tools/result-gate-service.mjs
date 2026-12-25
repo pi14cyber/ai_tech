@@ -175,9 +175,12 @@ async function getSessions() {
   return r.данные.sessions;
 }
 
-async function inject(sessionId, text, deps) {
-  if (deps && deps.inject) return deps.inject(sessionId, text);
-  const r = await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, sessionId, text, { token: N.токенШины(), timeoutMs: 10000 });
+async function inject(sessionId, text, deps, options = {}) {
+  if (deps && deps.inject) return deps.inject(sessionId, text, options);
+  const busOptions = { token: N.токенШины(), timeoutMs: 10000 };
+  if (options.source) busOptions.source = options.source;
+  if (options.idempotencyKey) busOptions.idempotencyKey = options.idempotencyKey;
+  const r = await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, sessionId, text, busOptions);
   return { ok: r.ok, messageId: r.messageId || null, error: r.error || null };
 }
 
@@ -185,6 +188,15 @@ const manifestReady = (root, id) => {
   const mf = readJson(path.join(root, 'hub', 'knowledge', 'research', id, 'манифест.json'), null);
   return mf && mf.статус === 'ответ записан';
 };
+
+function acceptanceNotice(g) {
+  const a = g.acceptance || {};
+  const v = a.verdict;
+  const missing = (a.requirements || []).filter((r) => r && r.status === 'missing').map((r) => r.requirement).join('; ');
+  if (v === 'accept') return `Независимый судья принял результат: ${a.summary}. Ворота закрыты done. Сообщи пользователю итог и что именно проверено.`;
+  if (v === 'return') return `Независимый судья вернул результат на доработку: ${a.summary}. Что не выполнено: ${missing || 'см. вердикт'}. Исправь по исходному запросу пользователя, снова выполни проверку и завершить.`;
+  return `Судья вернул needs_owner: ${a.summary}. Сообщи владельцу, что именно требуется, и жди решения.`;
+}
 
 export async function tick(root = ROOT, deps = {}) {
   const gates = path.join(root, 'hub', '.state', 'result-gate', 'gates');
@@ -204,11 +216,10 @@ export async function tick(root = ROOT, deps = {}) {
     if (!g || !g.sessionId) continue;
     const sid = String(g.sessionId);
     const st = g.status;
-    if (st === 'done' || st === 'cancelled' || st === 'waiting_user') continue;
     const session = byId.get(sid);
     const running = Boolean(session?.running);
-    const injectMsg = async (text) => {
-      const r = await inject(sid, text, deps);
+    const injectMsg = async (text, options = {}) => {
+      const r = await inject(sid, text, deps, options);
       if (r.ok) { g.notifyCount = (g.notifyCount || 0) + 1; g.lastNotifyAt = now(); }
       g.updatedAt = now(); writeJson(p, g);
       logAt(root, r.ok ? 'gate_reminder_injected' : 'gate_inject_failed', { sessionId: sid, ok: r.ok, messageId: r.messageId || null, error: r.error || null, count: g.notifyCount });
@@ -216,6 +227,41 @@ export async function tick(root = ROOT, deps = {}) {
       return r;
     };
 
+    const deliverNextAcceptanceNotice = async () => {
+      const outbox = g.acceptanceOutbox = Array.isArray(g.acceptanceOutbox) ? g.acceptanceOutbox : [];
+      const n = outbox.find((x) => x && (x.status === 'pending' || x.status === 'sending'));
+      if (!n) return false;
+      const maxNoticeAttempts = Number(deps.acceptanceMaxNoticeAttempts) || Number(process.env.RESULT_GATE_NOTICE_MAX_ATTEMPTS) || 5;
+      if ((Number(n.attempts) || 0) >= maxNoticeAttempts) {
+        n.status = 'failed'; n.lastAttemptAt = now(); n.error = n.error || 'max notice attempts'; g.updatedAt = now(); writeJson(p, g);
+        logAt(root, 'gate_acceptance_notice_exhausted', { sessionId: sid, verdict: n.verdict || null, verdictId: n.verdictId || null, round: n.round || null, attempts: n.attempts || 0 });
+        return true;
+      }
+      n.idempotencyKey = n.idempotencyKey || `acceptance:${g.gateId || sid}:${n.round}:${n.verdictId}:${n.id || ''}`;
+      n.status = 'sending'; n.attempts = (Number(n.attempts) || 0) + 1; n.lastAttemptAt = now();
+      g.updatedAt = now(); writeJson(p, g);
+      logAt(root, 'gate_acceptance_notice_claimed', { sessionId: sid, verdict: n.verdict || null, verdictId: n.verdictId || null, round: n.round || null, attempt: n.attempts, idempotencyKey: n.idempotencyKey });
+      const r = await injectMsg(n.text, { source: n.source, idempotencyKey: n.idempotencyKey });
+      if (r.ok) { n.status = 'delivered'; n.sentAt = now(); n.notificationId = r.messageId || null; n.error = null; }
+      else { n.status = 'pending'; n.error = r.error || 'inject failed'; }
+      g.updatedAt = now(); writeJson(p, g);
+      logAt(root, r.ok ? 'gate_acceptance_notice_delivered' : 'gate_acceptance_notice_retry_pending', { sessionId: sid, verdict: n.verdict || null, verdictId: n.verdictId || null, round: n.round || null, messageId: r.messageId || null, notificationId: r.messageId || null, error: r.error || null, attempt: n.attempts, idempotencyKey: n.idempotencyKey });
+      return true;
+    };
+    // Миграция старого состояния: pending-уведомление переносим в отдельный outbox,
+    // который не перезаписывается новым объектом acceptance следующего раунда.
+    if (g.acceptance?.notifyPending) {
+      const a = g.acceptance; const outbox = g.acceptanceOutbox = Array.isArray(g.acceptanceOutbox) ? g.acceptanceOutbox : [];
+      if (!outbox.some((x) => x && x.verdictId === a.verdictId && Number(x.round) === Number(a.round))) {
+        outbox.push({ id: `${a.verdictId || 'v'}:${a.round || 1}`, status: 'pending', verdict: a.verdict || null, verdictId: a.verdictId || null, round: Number(a.round) || 1, text: acceptanceNotice(g), source: { kind: 'plugin:result-gate-service', form: 'result_gate_acceptance', gateId: g.gateId || null, gateSessionId: sid, round: Number(a.round) || 1, verdictId: a.verdictId || null }, createdAt: now() });
+      }
+      delete a.notifyPending; saveGate(root, g);
+    }
+    if ((g.acceptanceOutbox || []).some((n) => n && (n.status === 'pending' || n.status === 'sending')) && !running) {
+      await deliverNextAcceptanceNotice();
+      continue;
+    }
+    if (st === 'done' || st === 'cancelled' || st === 'waiting_user') continue;
     if (st === 'waiting_external') {
       const rid = g.waiting?.requestId;
       if (!rid) continue;
@@ -281,61 +327,126 @@ export async function tick(root = ROOT, deps = {}) {
       continue;
     }
     if (st === 'waiting_acceptance') {
+      let acc = g.acceptance = (g.acceptance && typeof g.acceptance === 'object') ? g.acceptance : { status: 'pending', round: 1 };
       const verdict = AJ.readVerdict(root, sid, g);
-      if (verdict.ok) {
+      if (verdict.ok && ['judging', 'dispatching'].includes(acc.status)) {
         const v = verdict.value;
-        const round = g.acceptance?.round || 1;
-        g.acceptance = {
-          ...(g.acceptance || {}),
-          status: v.verdict === 'accept' ? 'accepted' : v.verdict === 'return' ? 'returned' : 'needs_owner',
-          verdict: v.verdict, summary: v.summary, requirements: v.requirements,
-          decidedAt: now(), verdictFile: verdict.file,
-        };
+        const round = Number(acc.round) || 1;
+        const verdictId = crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
+        if (acc.verdictId === verdictId) {
+          g.acceptance = { ...acc, duplicateSuppressed: (Number(acc.duplicateSuppressed) || 0) + 1 }; saveGate(root, g);
+          logAt(root, 'gate_acceptance_duplicate_ignored', { sessionId: sid, round, verdictId, duplicateSuppressed: g.acceptance.duplicateSuppressed });
+          continue;
+        }
+        const decided = v.verdict === 'accept' ? 'accepted' : v.verdict === 'return' ? 'returned' : 'needs_owner';
+        g.acceptance = { ...acc, status: decided, verdict: v.verdict, summary: v.summary, requirements: v.requirements, decidedAt: now(), verdictFile: verdict.file, verdictId };
         if (v.verdict === 'accept') {
+          for (const oldNotice of (Array.isArray(g.acceptanceOutbox) ? g.acceptanceOutbox : [])) {
+            if (oldNotice && oldNotice.verdictId !== verdictId && ['pending', 'sending'].includes(oldNotice.status)) {
+              oldNotice.status = 'superseded_by_accept'; oldNotice.supersededAt = now();
+              logAt(root, 'gate_acceptance_notice_superseded', { sessionId: sid, verdictId: oldNotice.verdictId || null, round: oldNotice.round || null, byVerdictId: verdictId });
+            }
+          }
           g.status = 'done'; g.waiting = null;
-          g.result = { at: now(), summary: g.pendingResult?.summary || '', checkExitCode: g.lastCheck?.exitCode, acceptance: { verdict: 'accept', summary: v.summary } };
+          g.result = { at: now(), summary: g.pendingResult?.summary || '', submissionHash: g.acceptance.submissionHash || null, checkExitCode: g.lastCheck?.exitCode, acceptance: { verdict: 'accept', summary: v.summary, verdictId } };
           saveGate(root, g);
-          logAt(root, 'gate_acceptance_accepted', { sessionId: sid, round, judgeSessionId: g.acceptance.judgeSessionId || null });
-          await injectMsg(`Независимый судья принял результат: ${v.summary}. Ворота закрыты done. Сообщи пользователю итог и что именно проверено.`);
+          logAt(root, 'gate_acceptance_accepted', { sessionId: sid, round, judgeSessionId: g.acceptance.judgeSessionId || null, verdictId });
           summary.push({ sessionId: sid, action: 'acceptance_accepted', round });
         } else if (v.verdict === 'return') {
           g.status = 'active'; g.waiting = null; g.autoCheckDueAt = null;
           saveGate(root, g);
-          logAt(root, 'gate_acceptance_returned', { sessionId: sid, round, judgeSessionId: g.acceptance.judgeSessionId || null });
-          await injectMsg(`Независимый судья вернул результат на доработку: ${v.summary}. Что не выполнено: ${(v.requirements || []).filter((r) => r.status === 'missing').map((r) => r.requirement).join('; ') || 'см. вердикт'}. Исправь по исходному запросу пользователя, снова выполни проверку и завершить.`);
+          logAt(root, 'gate_acceptance_returned', { sessionId: sid, round, judgeSessionId: g.acceptance.judgeSessionId || null, verdictId });
           summary.push({ sessionId: sid, action: 'acceptance_returned', round });
         } else {
           g.status = 'waiting_user';
           g.waiting = { kind: 'user', question: `Судья не может принять результат без решения владельца: ${v.summary}`, since: now() };
           saveGate(root, g);
-          logAt(root, 'gate_acceptance_needs_owner', { sessionId: sid, round, judgeSessionId: g.acceptance.judgeSessionId || null });
-          await injectMsg(`Судья вернул needs_owner: ${v.summary}. Сообщи владельцу, что именно требуется, и жди решения.`);
+          logAt(root, 'gate_acceptance_needs_owner', { sessionId: sid, round, judgeSessionId: g.acceptance.judgeSessionId || null, verdictId });
           summary.push({ sessionId: sid, action: 'acceptance_needs_owner', round });
+        }
+        const outbox = g.acceptanceOutbox = Array.isArray(g.acceptanceOutbox) ? g.acceptanceOutbox : [];
+        if (!outbox.some((x) => x && x.verdictId === verdictId && Number(x.round) === round)) {
+          outbox.push({ id: `${verdictId}:${round}`, status: 'pending', verdict: v.verdict, verdictId, round, text: acceptanceNotice(g), source: { kind: 'plugin:result-gate-service', form: 'result_gate_acceptance', gateId: g.gateId || null, gateSessionId: sid, round, verdictId }, createdAt: now() });
+          g.acceptanceOutbox = outbox; saveGate(root, g);
+        }
+        if (running) logAt(root, 'gate_acceptance_notice_deferred_running', { sessionId: sid, round, verdictId, verdict: v.verdict, outboxPending: (g.acceptanceOutbox || []).filter((x) => x && x.status === 'pending').length });
+        else await deliverNextAcceptanceNotice();
+        continue;
+      }
+      const useV2 = deps.acceptanceV2 !== undefined ? deps.acceptanceV2 !== false : (process.env.RESULT_GATE_ACCEPTANCE_V2 !== '0');
+      if (!useV2) {
+        const v = AJ.readVerdict(root, sid, g);
+        if (v.ok) {
+          const round = acc.round || 1;
+          g.acceptance = { ...acc, status: v.value.verdict === 'accept' ? 'accepted' : v.value.verdict === 'return' ? 'returned' : 'needs_owner', verdict: v.value.verdict, summary: v.value.summary, requirements: v.value.requirements, decidedAt: now(), verdictFile: v.file };
+          if (v.value.verdict === 'accept') { g.status = 'done'; g.waiting = null; g.result = { at: now(), summary: g.pendingResult?.summary || '', checkExitCode: g.lastCheck?.exitCode, acceptance: { verdict: 'accept', summary: v.value.summary } }; saveGate(root, g); logAt(root, 'gate_acceptance_accepted', { sessionId: sid, round, v2: false }); await injectMsg(`Независимый судья принял результат: ${v.value.summary}. Ворота закрыты done. Сообщи пользователю итог и что именно проверено.`); summary.push({ sessionId: sid, action: 'acceptance_accepted', round, v2: false }); }
+          else if (v.value.verdict === 'return') { g.status = 'active'; g.waiting = null; g.autoCheckDueAt = null; saveGate(root, g); logAt(root, 'gate_acceptance_returned', { sessionId: sid, round, v2: false }); await injectMsg(`Независимый судья вернул результат на доработку: ${v.value.summary}. Исправь по исходному запросу пользователя, снова выполни проверку и завершить.`); summary.push({ sessionId: sid, action: 'acceptance_returned', round, v2: false }); }
+          else { g.status = 'waiting_user'; g.waiting = { kind: 'user', question: `Судья не может принять результат без решения владельца: ${v.value.summary}`, since: now() }; saveGate(root, g); await injectMsg(`Судья вернул needs_owner: ${v.value.summary}. Сообщи владельцу, что именно требуется, и жди решения.`); }
+          continue;
+        }
+        if (acc.status !== 'judging') {
+          try {
+            const dispatched = await AJ.dispatchAcceptanceJudge(root, g, sid, deps);
+            g.acceptance = { ...acc, judgeSessionId: dispatched.judgeSessionId || acc.judgeSessionId || null, status: dispatched.ok ? 'judging' : 'dispatch_retry', dispatchedAt: dispatched.ok ? now() : acc.dispatchedAt || null, lastAttemptAt: now(), lastError: dispatched.ok ? null : (dispatched.error || 'dispatch failed') };
+            saveGate(root, g);
+            logAt(root, dispatched.ok ? 'gate_acceptance_judge_dispatched' : 'gate_acceptance_dispatch_failed', { sessionId: sid, judgeSessionId: g.acceptance.judgeSessionId || null, round: g.acceptance.round || null, ok: dispatched.ok, v2: false });
+            summary.push({ sessionId: sid, action: dispatched.ok ? 'acceptance_judge_dispatched' : 'acceptance_dispatch_failed', v2: false });
+          } catch (e) { g.acceptance = { ...g.acceptance, status: 'dispatch_retry', lastAttemptAt: now(), lastError: String(e?.message || e) }; saveGate(root, g); logAt(root, 'gate_acceptance_dispatch_failed', { sessionId: sid, error: String(e?.message || e), v2: false }); }
         }
         continue;
       }
-      if (g.acceptance?.status !== 'judging') {
-        try {
-          const dispatched = await AJ.dispatchAcceptanceJudge(root, g, sid, deps);
-          g.acceptance = {
-            ...(g.acceptance || {}),
-            judgeSessionId: dispatched.judgeSessionId || g.acceptance?.judgeSessionId || null,
-            status: dispatched.ok ? 'judging' : 'dispatch_retry',
-            dispatchedAt: dispatched.ok ? now() : g.acceptance?.dispatchedAt || null,
-            lastAttemptAt: now(), lastError: dispatched.ok ? null : (dispatched.error || 'dispatch failed'),
-          };
+      const leaseMs = Number(deps.acceptanceDispatchLeaseMs) || Number(process.env.RESULT_GATE_DISPATCH_LEASE_MS) || 600000;
+      const maxDispatchAttempts = Number(deps.acceptanceMaxDispatchAttempts) || Number(process.env.RESULT_GATE_DISPATCH_MAX_ATTEMPTS) || 2;
+      if (['judging', 'dispatching'].includes(acc.status)) {
+        const leaseUntilMs = Date.parse(acc.dispatchLeaseUntil || acc.dispatchedAt || acc.lastAttemptAt || 0);
+        if (Number.isFinite(leaseUntilMs) && Date.now() < leaseUntilMs) continue;
+        if ((Number(acc.dispatchAttempts) || 0) >= maxDispatchAttempts) {
+          g.acceptance = { ...acc, status: 'escalated', escalatedAt: now(), escalationReason: 'dispatch_lease_exhausted' };
+          g.status = 'waiting_user'; g.waiting = { kind: 'user', reason: 'dispatch_lease_exhausted', question: 'Истёк lease судьи и исчерпан лимит повторов запуска; новый судья не запускается без решения человека.', since: now() };
           saveGate(root, g);
-          logAt(root, dispatched.ok ? 'gate_acceptance_judge_dispatched' : 'gate_acceptance_dispatch_failed', {
-            sessionId: sid, judgeSessionId: g.acceptance.judgeSessionId || null,
-            round: g.acceptance.round || null, ok: dispatched.ok, error: dispatched.error || null,
-            permissionOk: dispatched.permissionOk ?? null,
-          });
-          summary.push({ sessionId: sid, action: dispatched.ok ? 'acceptance_judge_dispatched' : 'acceptance_dispatch_failed' });
-        } catch (e) {
-          g.acceptance = { ...(g.acceptance || {}), status: 'dispatch_retry', lastAttemptAt: now(), lastError: String(e?.message || e) };
-          saveGate(root, g);
-          logAt(root, 'gate_acceptance_dispatch_failed', { sessionId: sid, error: String(e?.message || e) });
+          logAt(root, 'gate_acceptance_dispatch_lease_exhausted', { sessionId: sid, round: acc.round || null, dispatchId: acc.dispatchId || null, judgeSessionId: acc.judgeSessionId || null, attempt: acc.dispatchAttempts || 0, waiting_user_reason: 'dispatch_lease_exhausted' });
+          continue;
         }
+        g.acceptance = { ...acc, status: 'dispatch_retry', lastError: 'dispatch lease expired', leaseExpiredAt: now() };
+        saveGate(root, g);
+        logAt(root, 'gate_acceptance_dispatch_lease_expired', { sessionId: sid, round: acc.round || null, dispatchId: acc.dispatchId || null, judgeSessionId: acc.judgeSessionId || null, submissionHash: acc.submissionHash || null, attempt: acc.dispatchAttempts || 0, maxDispatchAttempts });
+        acc = g.acceptance;
+      }
+      if (!['pending', 'dispatch_retry'].includes(String(acc.status))) continue;
+      if ((Number(acc.dispatchAttempts) || 0) >= maxDispatchAttempts) {
+        g.acceptance = { ...acc, status: 'escalated', escalatedAt: now(), escalationReason: 'dispatch_failed' };
+        g.status = 'waiting_user'; g.waiting = { kind: 'user', reason: 'dispatch_failed', question: 'Запуск судьи не удался и исчерпал лимит попыток; нужно решение человека.', since: now() };
+        saveGate(root, g); logAt(root, 'gate_acceptance_dispatch_exhausted', { sessionId: sid, round: acc.round || null, dispatchId: acc.dispatchId || null, attempt: acc.dispatchAttempts || 0, waiting_user_reason: 'dispatch_failed' });
+        continue;
+      }
+      if ((Number(acc.round) || 1) > (Number(acc.maxRounds) || 3)) {
+        g.acceptance = { ...acc, status: 'escalated', escalatedAt: now(), escalationReason: 'max_rounds' };
+        g.status = 'waiting_user'; g.waiting = { kind: 'user', question: 'Исчерпан лимит раундов приёмки: новый судья не запущен.', since: now() };
+        saveGate(root, g); logAt(root, 'gate_acceptance_max_rounds', { sessionId: sid, round: acc.round || null, maxRounds: acc.maxRounds || 3, waiting_user_reason: 'max_rounds' });
+        continue;
+      }
+      const dispatchId = acc.dispatchId || crypto.randomUUID();
+      const judgeSessionId = acc.judgeSessionId || `session-${crypto.randomUUID()}`;
+      const attemptNo = (Number(acc.dispatchAttempts) || 0) + 1;
+      const attemptAt = now();
+      const dispatchLeaseUntil = new Date(Date.now() + leaseMs).toISOString();
+      const history = Array.isArray(acc.dispatchHistory) ? acc.dispatchHistory.slice(-9) : [];
+      const duplicatePrior = history.some((x) => x && x.submissionHash === acc.submissionHash && x.dispatchId !== dispatchId);
+      history.push({ dispatchId, judgeSessionId, attempt: attemptNo, at: attemptAt, submissionHash: acc.submissionHash || null });
+      g.acceptance = { ...acc, status: 'dispatching', judgeSessionId, dispatchId, dispatchAttempts: attemptNo, lastAttemptAt: attemptAt, dispatchLeaseUntil, dispatchHistory: history, lastError: null };
+      saveGate(root, g);
+      logAt(root, 'gate_acceptance_dispatch_prepared', { sessionId: sid, round: acc.round || null, judgeSessionId, dispatchId, attempt: attemptNo, submissionHash: acc.submissionHash || null, dispatchLeaseUntil });
+      if (duplicatePrior) logAt(root, 'gate_acceptance_duplicate_dispatch_alert', { sessionId: sid, round: acc.round || null, dispatchId, judgeSessionId, submissionHash: acc.submissionHash || null, duplicateSuppressed: false });
+      try {
+        const dispatched = await AJ.dispatchAcceptanceJudge(root, g, sid, deps);
+        g.acceptance = { ...g.acceptance, judgeSessionId: dispatched.judgeSessionId || judgeSessionId, status: dispatched.ok ? 'judging' : 'dispatch_retry', dispatchedAt: dispatched.ok ? attemptAt : g.acceptance.dispatchedAt || null, lastError: dispatched.ok ? null : (dispatched.error || 'dispatch failed') };
+        saveGate(root, g);
+        logAt(root, dispatched.ok ? 'gate_acceptance_judge_dispatched' : 'gate_acceptance_dispatch_failed', { sessionId: sid, judgeSessionId: g.acceptance.judgeSessionId || judgeSessionId, round: g.acceptance.round || null, ok: dispatched.ok, error: dispatched.error || null, permissionOk: dispatched.permissionOk ?? null, submissionHash: g.acceptance.submissionHash || null, dispatchId: g.acceptance.dispatchId || dispatchId, attempt: attemptNo });
+        summary.push({ sessionId: sid, action: dispatched.ok ? 'acceptance_judge_dispatched' : 'acceptance_dispatch_failed' });
+      } catch (e) {
+        g.acceptance = { ...g.acceptance, status: 'dispatch_retry', lastAttemptAt: now(), lastError: String(e?.message || e) };
+        saveGate(root, g);
+        logAt(root, 'gate_acceptance_dispatch_failed', { sessionId: sid, error: String(e?.message || e), dispatchId: g.acceptance.dispatchId || dispatchId, attempt: attemptNo });
       }
       continue;
     }

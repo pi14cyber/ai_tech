@@ -279,8 +279,8 @@ async function сессииШины(busUrl, { тел = '' } = {}, token = '', fe
   const r = await запросJson(`${busUrl}/sessions`, { токен: token, fetchImpl });
   return r.ok && r.данные && Array.isArray(r.данные.sessions) ? r.данные.sessions : null;
 }
-async function отправитьВШину(busUrl, sessionId, text, { token = '', timeoutMs = ПО_УМОЛЧАНИЮ.timeoutMs, fetchImpl = fetch } = {}) {
-  const r = await запросJson(`${busUrl}/inject`, { метод: 'POST', тело: { sessionId, text }, токен: token, timeoutMs, fetchImpl });
+async function отправитьВШину(busUrl, sessionId, text, { token = '', timeoutMs = ПО_УМОЛЧАНИЮ.timeoutMs, fetchImpl = fetch, source = null, idempotencyKey = null } = {}) {
+  const r = await запросJson(`${busUrl}/inject`, { метод: 'POST', тело: { sessionId, text, ...(source && typeof source === 'object' ? { source } : {}), ...(idempotencyKey ? { idempotencyKey: String(idempotencyKey) } : {}) }, токен: token, timeoutMs, fetchImpl });
   const ok = r.ok && r.данные && r.данные.ok;
   return { ok: Boolean(ok), status: r.status, messageId: ok ? (r.данные.messageId || null) : null, error: ok ? null : (r.ошибка || 'inject не подтверждён') };
 }

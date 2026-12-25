@@ -210,6 +210,30 @@
       "status": "declared",
       "enforcement": [],
       "gap": "Текстовая норма: автоматической проверки, отличающей необходимый отдельный файл от лишнего, нет."
+    },
+    {
+      "id": "L-14",
+      "title": "Нужный перезапуск DSH — только по бездействию, но всегда",
+      "scope": "all",
+      "status": "partial",
+      "enforcement": [
+        {
+          "kind": "runtime",
+          "mechanism": "kit/operator/lib/index.js",
+          "what": "request_dsh_restart пишет pending-заявку с sessionId; supervisor запускает штатный dsh-restart.ps1"
+        },
+        {
+          "kind": "runtime",
+          "mechanism": "kit/operator/tools/dsh-restart.ps1",
+          "what": "штатный путь ждёт общего подтверждённого бездействия; принудительный -NoWaitIdle требует -OwnerConfirmed"
+        },
+        {
+          "kind": "runtime",
+          "mechanism": "kit/operator/tools/dsh-self-heal.mjs",
+          "what": "зависшая очередь создаёт/присоединяет idle-заявку и уведомляет Telegram с sessionId"
+        }
+      ],
+      "gap": "Нет автоматической проверки, что агент вспомнил оформить заявку при необходимости перезапуска; принуждение начинается после создания заявки и гарантирует безопасное ожидание бездействия, а не само её наличие."
     }
   ]
 }

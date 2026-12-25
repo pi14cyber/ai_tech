@@ -41,9 +41,9 @@ python kit/checks/tests/result_gate.py завершить --итог "что к�
 - `завершить` отклоняет закрытие, пока проверка не прошла. После успешной
   проверки значимого результата ворота уходят в `waiting_acceptance`:
   независимый судья сверяет результат с дословными сообщениями пользователя.
-  Только его `accept` переводит ворота в `done`. Для явно служебных,
-  конспективных или проверочных ответов можно открыть ворота с
-  `--без-приёмки`; для содержательной работы судья обязателен.
+  Только его `accept` переводит ворота в `done`. Флагов `--приёмка` /
+  `--без-приёмки` у исполнителя больше нет: необходимость приёмки задаёт
+  политика ворот (наличие слов человека), исполнитель не может её отключить.
 - `отменить` допустимо только по прямому решению владельца; это не способ
   обойти неудачную проверку.
 
@@ -71,27 +71,33 @@ python kit/checks/tests/result_gate.py открыть ... --внешний req_I
 
 ### Независимая приёмка готового результата
 
-После успешной самопроверки `завершить` записывает `pendingResult` и
-переводит ворота в `waiting_acceptance`. `result-gate-service` создаёт
-отдельную сессию-судью, передаёт ей дословные последние сообщения
-пользователя из журнала сессии, заявленный итог, команду самопроверки и
-ссылки на артефакты. Судья не редактирует результат, проверяет каждый
-существенный пункт исходной формулировки пользователя и пишет вердикт в
-`hub/.state/result-gate/acceptance/<sessionId>.verdict.json`:
+После успешной самопроверки `завершить` записывает `pendingResult` и переводит ворота в `waiting_acceptance`. `result-gate-service` создаёт отдельного субагента-судью и передаёт ему: дословные последние сообщения человека (только как критерий), замороженный итог, рубрику, хеши, артефакты, самопроверку и контекст чтения. Судья не редактирует результат и не выполняет задачу: он проверяет каждый существенный пункт исходных слов человека и пишет вердикт в путь, который ему указан в промпте (`hub/.state/result-gate/acceptance/<sessionId>.<gateId>.r<round>.verdict.json`, точный путь возвращает `verdictPath(...)`):
 
 ```json
-{"verdict":"accept","summary":"…","requirements":[{"requirement":"…","status":"met","evidence":"файл/строка/вывод"}]}
+{"verdict":"accept","summary":"…","requirements":[{"requirement":"…","status":"met","evidence":"файл/строка/вывод; при применимости ID закона/стандарта"}]}
 ```
 
-- `accept` — ворота закрываются `done`, владелец получает итог приёмки.
-- `return` — есть `missing`; ворота снова `active`, автор исправляет результат
-  и проходит новый раунд с новым судьёй.
-- `needs_owner` — судье нужно решение или доступ владельца; ворота ждут его.
+Краткий промпт v3 передаёт судье абсолютные пути к реестрам `agent-laws.md`, `laws.json`, `standards.json`, `principles.md`, `practices/registry.json`, `RESULT-GATE.md`, `m3-judge/SKILL.md`. Судья читает применимые нормы выборочно, ссылается на их ID и считает нарушение применимого обязательного закона или стандарта `missing`. Полный промпт судьи в Telegram не отправляется.
 
-Судья оценивает **выполнение задачи так, как её сформулировал пользователь**,
-а не переписанную автором цель ворот. Его вердикт не заменяет подпись
-владельца. Тестовая сессия ремонтника проверяет исправление заявки; это не
-приёмка итогового результата задачи.
+- `accept` — ворота закрываются `done` терминально; повторный вердикт игнорируется.
+- `return` — есть `missing`; ворота снова `active`, автор исправляет результат. Новый раунд возможен только при изменившемся `submissionHash` (в него входят рубрика, итог, самопроверка и sha256 заявленных через `--артефакт` файлов). Тот же снимок после `return` не вызывает судью повторно и переводит ворота в `waiting_user`/no_progress.
+- `needs_owner` — судье нужно решение, доступ или данные владельца; ворота ждут его.
+- Бюджет по умолчанию — `acceptanceMaxRounds=3`; после него `waiting_user`/max_rounds. `возобновить` после эскалации — решение владельца, которое разрешает следующий раунд и увеличивает `maxRounds`.
+
+#### Приёмка v2: идемпотентность и события
+
+- `acceptance.version=2`, `submissionHash`, `rubricHash`, `dispatchId`, `judgeSessionId`, `dispatchLeaseUntil`. Сервис пишет `status=dispatching`, `dispatchId`, `judgeSessionId` и lease (10 минут) ДО вызова судьи; пока lease жив, второго судьи нет; после истечения — один повтор с теми же id; после двух попыток — `waiting_user`/`dispatch_lease_exhausted`; сбой самого запуска после двух попыток — `waiting_user`/`dispatch_failed`. Поздний валидный вердикт применяется. Повторный dispatch того же `submissionHash` с другим `dispatchId` пишет alert `gate_acceptance_duplicate_dispatch_alert`.
+- Уведомления лежат в верхнеуровневом `acceptanceOutbox` и не перезаписываются новым раундом. Источник: `source={kind:"plugin:result-gate-service", form:"result_gate_acceptance", gateId, gateSessionId, round, verdictId}`; его передают inbox-notify и tg-bus /inject; хук различает по source. Пока сессия running, notice не кладётся в next-turn; после освобождения сессией доставляется. Повтор после сбоя идёт с тем же `idempotencyKey`, tg-bus хранит ack в `~/.dsh/tg-bus-inject-acks.json` (дедупликация), статус `sending` переживает рестарт. При terminal accept старые pending-возвраты помечаются `superseded_by_accept`; при эскалации зависшие return-уведомления могут быть помечены `superseded_by_escalation`.
+- Флаг `RESULT_GATE_ACCEPTANCE_V2=0` включает legacy-ветку запуска судьи без lease/source/outbox; по умолчанию 1. Наблюдаемость: `dispatchId`, `waiting_user_reason`, `notificationId`, `duplicateSuppressed`, `attempts`, `gate_acceptance_duplicate_dispatch_alert`, `gate_acceptance_notice_superseded`.
+
+Судья оценивает **выполнение задачи так, как её сформулировал пользователь**, а не переписанную автором цель ворот. Его вердикт не заменяет подпись владельца. Тестовая сессия ремонтника проверяет исправление заявки; это не приёмка итогового результата задачи.
+
+#### Проверка и выкат (этап 5)
+
+- Целевой прогон: `node --test kit/operator/tests/result-gate.test.mjs kit/operator/tests/acceptance-judge.test.mjs kit/operator/tests/prompt-transfer.test.mjs kit/operator/tests/dsh-self-heal.test.mjs kit/extensions/harness-wave1/test/result-gate.test.mjs` — 39/39 pass.
+- Контролируемый выкат v2 — `hub/.state/result-gate/probes/v2-probe-20261225/RESULT.json`, события добавлены в живой `hub/.state/result-gate/journal.jsonl`: раунд 1 намеренно возвращён; в раунде 2 dispatch attempt 1 завершился ошибкой, attempt 2 — успех; затем `gate_acceptance_accepted` (round=2), ровно одно `gate_acceptance_notice_delivered` (accept), старый return помечен `superseded_by_accept`, ни одного prompt-copy.
+- Откат флагом 0 — `hub/.state/result-gate/probes/v2-legacy-rollback-20261225/RESULT.json`: `gate_acceptance_judge_dispatched` содержит `v2:false`, уведомление доставлено один раз. Unit-тест также проверяет выбор legacy-ветки при `RESULT_GATE_ACCEPTANCE_V2=0`.
+
 
 ## Зона ответственности: кто заводит заявку ремонта
 

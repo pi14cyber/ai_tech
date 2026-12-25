@@ -103,3 +103,54 @@ test('result gate Stop hook fails the turn instead of allowing a normal finish a
     assert.equal(steered.length, 6);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+test('result gate Stop hook: stale done gate is allowed for a service verdict notice, but a real user message still requires a new gate', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-tech-gate-hook-origin-'));
+  try {
+    const dir = path.dirname(gatePath(root, SID));
+    fs.mkdirSync(dir, { recursive: true });
+    const agent = { id: SID, steer() { throw new Error('must not steer'); } };
+    const clock = at('2026-12-25T12:00:00Z');
+    const e = createGateEnforcer({ root, now: () => clock });
+    fs.writeFileSync(gatePath(root, SID), JSON.stringify(gate('done', '2026-12-25T11:59:00Z')));
+    e.onSessionEvent({ id: SID }, { type: 'turn/start', data: { turn: 10 } });
+    e.onSessionEvent({ id: SID }, { type: 'user/message', data: { source: { kind: 'plugin:result-gate-service', form: 'result_gate_acceptance', gateId: 'g', round: 1, verdictId: 'v' }, content: [{ type: 'text', text: 'Служебный вердикт: продолжение текущего гейта' }] } });
+    await e.onTurnStopping({ agent, turn: 10 });
+    const audit = fs.readFileSync(path.join(root, 'hub', '.state', 'result-gate', 'enforcer.jsonl'), 'utf8');
+    assert.match(audit, /service notice after done/);
+
+    // Настоящий человек после тех же старых ворот по-прежнему обязан открыть новые.
+    const steered = [];
+    const humanAgent = { id: SID, steer(message) { steered.push(message); } };
+    e.onSessionEvent({ id: SID }, { type: 'turn/start', data: { turn: 11 } });
+    e.onSessionEvent({ id: SID }, { type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Новый человеческий запрос' }] } });
+    await e.onTurnStopping({ agent: humanAgent, turn: 11 });
+    assert.equal(steered.length, 1);
+    assert.match(steered[0].content[0].text, /нужны новые ворота/);
+
+    // А если ворота еще active, служебное уведомление не позволяет их бросить.
+    fs.writeFileSync(gatePath(root, SID), JSON.stringify(gate('active', '2026-12-25T11:59:00Z')));
+    const activeSteered = [];
+    const activeAgent = { id: SID, steer(message) { activeSteered.push(message); } };
+    e.onSessionEvent({ id: SID }, { type: 'turn/start', data: { turn: 12 } });
+    e.onSessionEvent({ id: SID }, { type: 'user/message', data: { source: { kind: 'plugin:result-gate-service', form: 'result_gate_acceptance', gateId: 'g', round: 1, verdictId: 'v' }, content: [{ type: 'text', text: 'Служебный вердикт: продолжаем тот же гейт' }] } });
+    await e.onTurnStopping({ agent: activeAgent, turn: 12 });
+    assert.equal(activeSteered.length, 1);
+    assert.match(activeSteered[0].content[0].text, /проверить --сессия/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('result gate Stop hook: judge prompt is not a new human task and needs no own gate', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-tech-gate-hook-judge-'));
+  try {
+    const steered = [];
+    const agent = { id: SID, steer(message) { steered.push(message); } };
+    const e = createGateEnforcer({ root });
+    e.onSessionEvent({ id: SID }, { type: 'turn/start', data: { turn: 1 } });
+    e.onSessionEvent({ id: SID }, { type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: '# Типовой промт независимого судьи приёмки (v2)\nТы — независимый судья-приёмщик…' }] } });
+    await e.onTurnStopping({ agent, turn: 1 });
+    assert.equal(steered.length, 0, 'судья не обязан открывать собственные ворота');
+    const audit = fs.readFileSync(path.join(root, 'hub', '.state', 'result-gate', 'enforcer.jsonl'), 'utf8');
+    assert.match(audit, /non-human service notice does not require a new gate/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});

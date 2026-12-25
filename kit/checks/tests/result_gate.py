@@ -24,6 +24,7 @@ waiting_external. Хранилище: hub/.state/result-gate/gates/<session>.jso
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -44,6 +45,8 @@ JOURNAL_REL = STATE_REL / "journal.jsonl"
 GATES_REL = STATE_REL / "gates"
 SESSION_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 STATUSES = {"active", "verified", "waiting_external", "waiting_repair", "waiting_user", "waiting_acceptance", "done", "cancelled"}
+DEFAULT_MAX_ACCEPTANCE_ROUNDS = 3
+SERVICE_NOTICE_PREFIXES = ("Независимый судья принял результат:", "Независимый судья вернул результат на доработку:", "[inbox] ", "Работа не завершена: result gate", "Автоматическая проверка прошла", "Ремонт по заявке", "Судья вернул needs_owner", "# Типовой промт независимого судьи приёмки")
 
 
 def now() -> str:
@@ -105,7 +108,10 @@ def recent_user_messages(session_id: str, limit: int = 4) -> list[dict]:
     """Дословные сообщения пользователя из журнала DSH — вход независимой приёмки."""
     if not SESSION_RE.fullmatch(str(session_id or "")):
         return []
-    found = list((Path.home() / ".dsh" / "sessions").glob(f"*/{session_id}/session.v4.jsonl.zstd"))
+    try:
+        found = list((Path.home() / ".dsh" / "sessions").glob(f"*/{session_id}/session.v4.jsonl.zstd"))
+    except Exception:
+        return []
     if not found:
         return []
     try:
@@ -132,13 +138,59 @@ def recent_user_messages(session_id: str, limit: int = 4) -> list[dict]:
                     text = str(content or "")
                 text = text.strip()
                 # Служебные уведомления приходят как user-role; в дословные слова человека их не включаем.
-                if text.startswith(("Независимый судья принял результат:", "Независимый судья вернул результат на доработку:", "[inbox] ", "Работа не завершена: result gate", "Автоматическая проверка прошла", "Ремонт по заявке", "Судья вернул needs_owner")):
+                if text.startswith(SERVICE_NOTICE_PREFIXES):
                     continue
                 if text:
                     messages.append({"at": event.get("time"), "text": text[:20000]})
         return messages[-max(1, int(limit)):]
     except Exception:
         return []
+
+
+def canonical_sha256(value) -> str:
+    payload = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def acceptance_criteria(gate: dict) -> list[str]:
+    """Только очищенные слова человека; служебные уведомления не критерий."""
+    out = []
+    for m in gate.get("originalUserMessages") or []:
+        text = str((m or {}).get("text") or "").strip() if isinstance(m, dict) else str(m or "").strip()
+        if text and not text.startswith(SERVICE_NOTICE_PREFIXES):
+            out.append(text)
+    return out
+
+
+def acceptance_rubric_hash(gate: dict) -> str:
+    return canonical_sha256({"criteria": acceptance_criteria(gate)})
+
+
+def artifact_record(root: Path, raw: str) -> dict:
+    p = Path(str(raw)).expanduser()
+    if not p.is_absolute():
+        p = (root / p).resolve()
+    if not p.is_file():
+        raise ValueError(f"артефакт не найден или не является файлом: {raw}")
+    h = hashlib.sha256()
+    size = 0
+    with p.open("rb") as fh:
+        for block in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(block); size += len(block)
+    return {"path": str(p), "sha256": h.hexdigest(), "bytes": size}
+
+
+def acceptance_submission(root: Path, gate: dict, summary: str, artifacts: list[str] | None = None) -> tuple[dict, str, str]:
+    rubric_hash = acceptance_rubric_hash(gate)
+    checks = gate.get("lastCheck") or {}
+    records = [artifact_record(root, a) for a in (artifacts or [])]
+    submission = {
+        "summary": summary,
+        "artifacts": records,
+        "check": {"ok": bool(checks.get("ok")), "exitCode": checks.get("exitCode"),
+                  "stdout": checks.get("stdout") or "", "stderr": checks.get("stderr") or ""},
+    }
+    return {"rubricHash": rubric_hash, "submission": submission}, rubric_hash, canonical_sha256({"rubricHash": rubric_hash, "submission": submission})
 
 
 def new_gate(root: Path, *, session_id: str, goal: str, expected: str, check: str,
@@ -162,6 +214,7 @@ def new_gate(root: Path, *, session_id: str, goal: str, expected: str, check: st
         "lastCheck": None, "result": None, "notifyCount": 0, "lastNotifyAt": None,
         "lastCheckAt": None, "repairIds": [], "autoRepair": bool(auto_repair),
         "acceptanceRequired": bool(acceptance_required),
+        "acceptanceMaxRounds": DEFAULT_MAX_ACCEPTANCE_ROUNDS,
         "originalUserMessages": original_messages,
         "acceptance": None,
     }
@@ -246,7 +299,7 @@ def check_gate(root: Path, session_id: str) -> tuple[int, dict | None, str]:
     return 1, gate, f"проверка не прошла; заявка на ремонт {tid}; ворота waiting_repair"
 
 
-def finish_gate(root: Path, session_id: str, summary: str) -> tuple[int, str, dict | None]:
+def finish_gate(root: Path, session_id: str, summary: str, artifacts: list[str] | None = None) -> tuple[int, str, dict | None]:
     summary = str(summary or "").strip()
     if len(summary) < 3:
         return 2, "нужен непустой --итог (что конкретно получено)", None
@@ -269,12 +322,37 @@ def finish_gate(root: Path, session_id: str, summary: str) -> tuple[int, str, di
         return 1, "нельзя завершить: нет успешной проверки", gate
     if gate.get("acceptanceRequired") and (gate.get("acceptance") or {}).get("status") != "accepted":
         previous = gate.get("acceptance") or {}
-        gate["pendingResult"] = {"summary": summary, "at": now()}
-        gate["acceptance"] = {"status": "pending", "round": int(previous.get("round") or 0) + 1, "requestedAt": now()}
+        prev_status = previous.get("status")
+        prev_round = int(previous.get("round") or 0)
+        max_rounds = max(1, int(previous.get("maxRounds") or gate.get("acceptanceMaxRounds") or DEFAULT_MAX_ACCEPTANCE_ROUNDS))
+        try:
+            snapshot, rubric_hash, submission_hash = acceptance_submission(root, gate, summary, artifacts or [])
+        except ValueError as e:
+            return 2, str(e), gate
+        pending = {"summary": summary, "at": now(), "artifacts": snapshot["submission"]["artifacts"], "submissionHash": submission_hash}
+        gate["pendingResult"] = pending
+        # Повторный finish после возврата с тем же снимком не имеет права будить нового судью.
+        if prev_status == "returned" and previous.get("submissionHash") == submission_hash:
+            gate["acceptance"] = {**previous, "status": "escalated", "escalatedAt": now(), "escalationReason": "no_progress"}
+            gate["status"] = "waiting_user"
+            gate["waiting"] = {"kind": "user", "since": now(), "reason": "no_progress", "question": "Судья уже вернул этот же результат: submissionHash не изменился. Новый судья не запущен; нужен человек или новое изменение результата."}
+            save_gate(root, gate)
+            journal(root, "gate_acceptance_no_progress", sessionId=session_id, round=prev_round, submissionHash=submission_hash, waiting_user_reason="no_progress")
+            return 1, "результат не изменился после возврата (тот же submissionHash): новый судья не запущен, ворота waiting_user", gate
+        if prev_status == "returned" and prev_round >= max_rounds:
+            gate["acceptance"] = {**previous, "status": "escalated", "escalatedAt": now(), "escalationReason": "max_rounds"}
+            gate["status"] = "waiting_user"
+            gate["waiting"] = {"kind": "user", "since": now(), "reason": "max_rounds", "question": f"Исчерпан бюджет приёмки: {prev_round} раунд(ов). Новый судья не запущен; нужно решение человека."}
+            save_gate(root, gate)
+            journal(root, "gate_acceptance_max_rounds", sessionId=session_id, round=prev_round, maxRounds=max_rounds, submissionHash=submission_hash, waiting_user_reason="max_rounds")
+            return 1, f"исчерпан лимит раундов приёмки ({max_rounds}): новый судья не запущен, ворота waiting_user", gate
+        next_round = (prev_round + 1) if prev_round else 1
+        gate["acceptance"] = {"version": 2, "status": "pending", "round": next_round, "maxRounds": max_rounds,
+                              "requestedAt": now(), "rubricHash": rubric_hash, "submissionHash": submission_hash}
         gate["status"] = "waiting_acceptance"
         gate["waiting"] = {"kind": "acceptance", "since": now()}
         save_gate(root, gate)
-        journal(root, "gate_waiting_acceptance", sessionId=session_id, round=gate["acceptance"]["round"])
+        journal(root, "gate_waiting_acceptance", sessionId=session_id, round=next_round, submissionHash=submission_hash)
         return 2, "результат прошёл самопроверку и передан независимому судье; ворота waiting_acceptance", gate
     gate["status"] = "done"
     gate["result"] = {"at": now(), "summary": summary, "checkExitCode": gate.get("lastCheck", {}).get("exitCode")}
@@ -293,14 +371,11 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("--внешний", default="", help="ждать ответ инбокса req_ID"); o.add_argument("--ремонт", default="", help="ждать заявку rep_ID")
     o.add_argument("--без-автозаявки", dest="auto_repair", action="store_false", default=True,
                    help="не создавать заявку ремонта при провале проверки (для служебных/конспективных проверок)")
-    o.add_argument("--без-приёмки", dest="acceptance_required", action="store_false", default=None,
-                   help="не звать независимого судью для этого результата (только для служебных/конспективных ворот)")
-    o.add_argument("--приёмка", dest="acceptance_required", action="store_true",
-                   help="обязательно позвать независимого судью после самопроверки")
     o.add_argument("--сессия", default=os.environ.get("DSH_SESSION_ID", ""))
     c = sub.add_parser("проверить", help="запустить проверку; при провале завести заявку ремонта"); c.add_argument("--сессия", default=os.environ.get("DSH_SESSION_ID", ""))
     f = sub.add_parser("завершить", help="закрыть ворота только после успешной проверки")
     f.add_argument("--итог", required=True); f.add_argument("--сессия", default=os.environ.get("DSH_SESSION_ID", ""))
+    f.add_argument("--артефакт", dest="artifacts", action="append", default=[], help="путь к файлу результата; хеш входит в submissionHash (можно повторять)")
     w = sub.add_parser("ждать-владельца", help="остановиться в ожидании ответа/решения человека; это не завершение")
     w.add_argument("--вопрос", required=True); w.add_argument("--сессия", default=os.environ.get("DSH_SESSION_ID", ""))
     rr = sub.add_parser("возобновить", help="продолжить после ответа владельца")
@@ -314,7 +389,7 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "открыть":
             g = new_gate(ROOT, session_id=a.сессия, goal=a.цель, expected=a.результат, check=a.проверка,
                          timeout_sec=a.таймаут_с, external=a.внешний, repair=a.ремонт,
-                         auto_repair=a.auto_repair, acceptance_required=a.acceptance_required)
+                         auto_repair=a.auto_repair, acceptance_required=None)
             print(f"ворота открыты: {g['status']}; сессия {g['sessionId']}")
             if g["status"] == "active":
                 print("результат не готов: после работы выполни `проверить` и `завершить --итог ...`")
@@ -327,7 +402,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"код проверки: {c.get('exitCode')}; stderr: {str(c.get('stderr',''))[-600:]}")
             return code
         if a.cmd == "завершить":
-            code, msg, g = finish_gate(ROOT, a.сессия, a.итог)
+            code, msg, g = finish_gate(ROOT, a.сессия, a.итог, a.artifacts)
             print(msg); return code
         if a.cmd == "ждать-владельца":
             g = load_gate(ROOT, a.сессия)
@@ -340,6 +415,8 @@ def main(argv: list[str] | None = None) -> int:
             g = load_gate(ROOT, a.сессия)
             if not g: print("ворота не открыты", file=sys.stderr); return 1
             if g.get("status") != "waiting_user": print(f"ворота не в waiting_user: {g.get('status')}", file=sys.stderr); return 1
+            if (g.get("acceptance") or {}).get("status") == "escalated":
+                g["acceptance"]["status"] = "returned"; g["acceptance"]["maxRounds"] = max(int(g["acceptance"].get("round") or 0) + 1, int(g["acceptance"].get("maxRounds") or 0)); g["acceptance"]["resumedByOwnerAt"] = now()
             g["status"] = "active"; g["waiting"] = None; g["autoCheckDueAt"] = None; g["lastResumeAt"] = now()
             save_gate(ROOT, g); journal(ROOT, "gate_resumed", sessionId=a.сессия)
             print("ворота active: продолжай работу"); return 0

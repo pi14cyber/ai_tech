@@ -219,6 +219,7 @@ export async function checkStuckQueues(root, deps = {}) {
         if (q?.joined) joined += 1; else requested += 1;
         cur.firstSeenAt = now; cur.quietMs = 0;
         deps.log?.({ event: q?.joined ? 'self_heal_joined_restart' : 'self_heal_requested_restart', sessionId: sid, requestId: cur.requestId, queueCount, attempts: cur.attempts });
+        try { await deps.onRestartRequest?.({ sessionId: sid, title: String(s.title || s.label || ''), requestId: cur.requestId, joined: Boolean(q?.joined), queueCount, quietMinutes: Math.round(quietMs / 60000), reason: String(q?.reason || 'очередь сообщений не обрабатывается') }); } catch { /* уведомление не должно ломать self-heal */ }
       } catch (error) {
         deps.log?.({ event: 'self_heal_request_failed', sessionId: sid, error: String(error?.message || error) });
       }
@@ -237,6 +238,7 @@ export async function checkStuckQueues(root, deps = {}) {
       if (q.joined) joined += 1; else requested += 1;
       cur.firstSeenAt = now; cur.quietMs = 0;
       deps.log?.({ event: q.joined ? 'self_heal_joined_restart' : 'self_heal_requested_restart', sessionId: sid, requestId: q.requestId, queueCount, attempts: cur.attempts });
+      try { await deps.onRestartRequest?.({ sessionId: sid, title: String(s.title || s.label || ''), requestId: q.requestId, joined: Boolean(q.joined), queueCount, quietMinutes: Math.round(quietMs / 60000), reason: `очередь ${queueCount} сообщений, сессия не меняется ${Math.round(quietMs / 60000)} мин` }); } catch { /* уведомление не должно ломать self-heal */ }
     } catch (error) {
       deps.log?.({ event: 'self_heal_request_failed', sessionId: sid, error: String(error?.message || error) });
     }

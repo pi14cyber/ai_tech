@@ -8,6 +8,20 @@ import { randomUUID } from 'node:crypto';
 const WAITING = new Set(['waiting_external', 'waiting_repair', 'waiting_user', 'waiting_acceptance']);
 const MAX_BLOCKS = 6;
 const CLOCK_SKEW_MS = 1500;
+const SERVICE_NOTICE_RE = /^(?:Независимый судья (?:принял|вернул)|\[inbox\] |Работа не завершена: result gate|Автоматическая проверка прошла|Ремонт по заявке|Судья вернул needs_owner|# Типовой промт независимого судьи приёмки)/;
+
+function messageText(value) {
+  const content = value?.message?.content ?? value?.content;
+  if (Array.isArray(content)) return content.filter((b) => b && b.type === 'text').map((b) => String(b.text || '')).join('\n').trim();
+  return typeof content === 'string' ? content.trim() : '';
+}
+
+function isServiceNotice(value, sourceKind = '', sourceForm = '') {
+  if (sourceKind === 'plugin:result-gate-service' && sourceForm === 'result_gate_acceptance') return true;
+  if (sourceKind && sourceKind !== 'user') return true;
+  // Совместимость до перезагрузки DSH: шина до этой правки всегда ставила source.kind=user.
+  return SERVICE_NOTICE_RE.test(messageText(value));
+}
 
 export function gatePath(root, sessionId) {
   return path.join(path.resolve(root), 'hub', '.state', 'result-gate', 'gates', `${String(sessionId)}.json`);
@@ -20,14 +34,17 @@ export function readGate(root, sessionId) {
 function ts(value) { const n = Date.parse(value || ''); return Number.isFinite(n) ? n : 0; }
 
 /** Decide whether a turn may close. `turnStartAt` is epoch ms when this turn began. */
-export function decideGate(gate, turnStartAt, now = Date.now()) {
-  if (!gate) return { allow: false, state: 'missing', reason: 'no gate for this session' };
+export function decideGate(gate, turnStartAt, now = Date.now(), origin = 'human') {
+  if (!gate) return origin === 'service_notice'
+    ? { allow: true, state: 'service-notice', reason: 'non-human service notice does not require a new gate' }
+    : { allow: false, state: 'missing', reason: 'no gate for this session' };
   const st = String(gate.status || '');
   if (WAITING.has(st)) return { allow: true, state: st, reason: 'explicit waiting state' };
   if (st === 'done' || st === 'cancelled') {
     // A result closed before this turn belongs to a previous task. A new user
     // request needs a new contract rather than inheriting an old done mark.
     if (ts(gate.updatedAt || gate.createdAt) + CLOCK_SKEW_MS >= turnStartAt) return { allow: true, state: st, reason: 'fresh ' + st };
+    if (origin === 'service_notice') return { allow: true, state: st, reason: 'service notice after ' + st + ' — not a new task' };
     return { allow: false, state: st, reason: 'stale ' + st + ' from previous task' };
   }
   if (st === 'active' || st === 'verified') return { allow: false, state: st, reason: 'gate is not closed (' + st + ')' };
@@ -101,6 +118,7 @@ export function createGateEnforcer({ root, log = () => {}, now = () => Date.now(
   const main = path.resolve(root);
   const turnStarts = new Map();
   const blocks = new Map();
+  const turnOrigins = new Map();
   const startedAt = now();
   const audit = (event, data = {}) => {
     try {
@@ -116,7 +134,20 @@ export function createGateEnforcer({ root, log = () => {}, now = () => Date.now(
     if (event.type === 'turn/start') {
       turnStarts.set(sid, now());
       blocks.delete(sid);
+      turnOrigins.set(sid, { origin: 'human', sourceKind: 'user' });
       audit('turn_start', { sessionId: sid, turn: event.data?.turn ?? null });
+    } else if (event.type === 'user/message') {
+      const msg = event.data?.message ?? event.data ?? {};
+      const sourceKind = String(msg?.source?.kind || 'user');
+      const sourceForm = String(msg?.source?.form || '');
+      const service = isServiceNotice(msg, sourceKind, sourceForm);
+      turnOrigins.set(sid, { origin: service ? 'service_notice' : 'human', sourceKind });
+    } else if (event.type === 'agent/inbox/spliced') {
+      const inserted = Array.isArray(event.data?.inserted) ? event.data.inserted : [];
+      if (inserted.some((m) => isServiceNotice(m, String(m?.source?.kind || ''), String(m?.source?.form || '')))) {
+        const cur = turnOrigins.get(sid) || { origin: 'human', sourceKind: 'user' };
+        turnOrigins.set(sid, { ...cur, origin: 'service_notice' });
+      }
     }
   };
   const onTurnStopping = async (payload = {}) => {
@@ -125,7 +156,8 @@ export function createGateEnforcer({ root, log = () => {}, now = () => Date.now(
     if (!sid || typeof agent.steer !== 'function') return;
     const turnStartAt = turnStarts.get(sid) ?? startedAt;
     const gate = readGate(main, sid);
-    const verdict = decideGate(gate, turnStartAt, now());
+    const origin = turnOrigins.get(sid)?.origin || 'human';
+    const verdict = decideGate(gate, turnStartAt, now(), origin);
     if (verdict.allow) {
       audit('allowed', { sessionId: sid, turn: payload.turn ?? null, gateStatus: verdict.state, reason: verdict.reason });
       return;
