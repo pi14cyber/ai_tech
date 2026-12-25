@@ -350,6 +350,9 @@ test('активная заявка self-heal: залипший running без �
   a = activitySummary(state, { ...base, restartTargetIds: [sid], nativeBusyIds: [sid] });
   assert.equal(a.idle, true, 'устаревший нативный running цели тоже игнорируется');
 
+  a = activitySummary(state, { ...base, restartTargetIds: [sid], nativeBusyIds: [sid], nativeInteractionIds: [sid] });
+  assert.equal(a.idle, false, 'свежий pendingInteraction у цели заявки всё равно удерживает от перезапуска');
+
   a = activitySummary(state, { ...base, restartTargetIds: [], nativeBusyIds: [sid] });
   assert.equal(a.idle, false, 'нативный running сессии вне заявки не трогаем');
 });

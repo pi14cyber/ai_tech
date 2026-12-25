@@ -134,6 +134,10 @@ export async function checkStuckQueues(root, deps = {}) {
       // тестовая/кастомная подмена
       try {
         const q = await deps.requestRestart({ sessionId: sid, reason: `очередь ${queueCount} сообщений, нет изменений ${Math.round(quietMs / 60000)} мин`, attempts: cur.attempts, now });
+        if (q?.already) {
+          cur.waitingRequestId = String(q.requestId || q.id || ''); cur.lastWaitingAt = now;
+          next[sid] = cur; continue;
+        }
         cur.requestId = String(q?.requestId || q?.id || ''); cur.requestedAt = now; cur.attempts = Number(cur.attempts || 0) + 1;
         if (q?.joined) joined += 1; else requested += 1;
         cur.firstSeenAt = now; cur.quietMs = 0;
@@ -145,6 +149,13 @@ export async function checkStuckQueues(root, deps = {}) {
     }
     try {
       const q = queueRestart(sid, `session-error-watch self-heal: очередь ${queueCount} сообщений, сессия не меняется ${Math.round(quietMs / 60000)} мин`, deps, now);
+      if (q.already) {
+        // Заявка уже выполняется (ждёт общего idle) — это не новая попытка и
+        // не повод крутить счётчик attempts. После её завершения (done/failed)
+        // следующий тик, если очередь всё ещё стоит, создаст новую заявку.
+        cur.waitingRequestId = q.requestId; cur.lastWaitingAt = now;
+        next[sid] = cur; continue;
+      }
       cur.requestId = q.requestId; cur.requestedAt = now; cur.attempts = Number(cur.attempts || 0) + 1;
       if (q.joined) joined += 1; else requested += 1;
       cur.firstSeenAt = now; cur.quietMs = 0;

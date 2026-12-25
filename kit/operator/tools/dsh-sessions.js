@@ -238,6 +238,17 @@ export function nativeBusySessionIds(now = Date.now(), maxAgeMs = 30000) {
   try { return nativeBusyFromSnapshot(JSON.parse(readFileSync(NATIVE_STATUS_FILE, 'utf8')), now, maxAgeMs); } catch { return []; }
 }
 
+/** Только pendingInteraction из свежего снимка: такой running не является залипшим. */
+export function nativeInteractionFromSnapshot(saved, now = Date.now(), maxAgeMs = 30000) {
+  if (!saved || !Number.isFinite(Number(saved.at)) || now - Number(saved.at) > maxAgeMs) return [];
+  return Object.entries(saved.statuses || {})
+    .filter(([, value]) => value && value.pendingInteraction)
+    .map(([id]) => String(id));
+}
+export function nativeInteractionSessionIds(now = Date.now(), maxAgeMs = 30000) {
+  try { return nativeInteractionFromSnapshot(JSON.parse(readFileSync(NATIVE_STATUS_FILE, 'utf8')), now, maxAgeMs); } catch { return []; }
+}
+
 /** Сессии активной штатной заявки на рестарт (включая follower-ов). */
 export function activeRestartTargetIds() {
   try {
@@ -284,7 +295,7 @@ export function activeBackgroundJobPids() {
   } catch { return []; }
 }
 
-export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [], nativeBusyIds = [], nativeCompactionIds = [], nativeTypingUntilMs = 0, inboxPending = false, jobPids = [], restartTargetIds = [], now = Date.now() } = {}) {
+export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [], nativeBusyIds = [], nativeInteractionIds = [], nativeCompactionIds = [], nativeTypingUntilMs = 0, inboxPending = false, jobPids = [], restartTargetIds = [], now = Date.now() } = {}) {
   const rows = sessions.map((raw) => {
     const id = String(raw.id);
     const st = state.sessions[id] || {};
@@ -319,7 +330,9 @@ export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = 
   // running без событий дольше quietMs не должен вечно держать idle=false.
   // Свежая активность (новые события) по-прежнему считается занятостью.
   const restartIds = new Set((Array.isArray(restartTargetIds) ? restartTargetIds : []).map(String));
-  const staleRestartTarget = (r) => restartIds.has(r.id) && now - Math.max(Number(r.lastEventAt) || 0, Number(r.updatedAt) || 0) >= quietMs;
+  const interactionIds = new Set((Array.isArray(nativeInteractionIds) ? nativeInteractionIds : []).map(String));
+  const staleRestartTarget = (r) => restartIds.has(r.id) && r.state === 'running' && !interactionIds.has(r.id)
+    && now - Math.max(Number(r.lastEventAt) || 0, Number(r.updatedAt) || 0) >= quietMs;
   const busyIds = new Set(rows.filter((r) => (r.state === 'running' || r.state === 'waiting') && !staleRestartTarget(r)).map((r) => r.id));
   const rowIds = new Set(rows.map((r) => r.id));
   // Сессии, о которых знает только поток событий (их ещё нет в /sessions),
@@ -504,7 +517,7 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
           }
           const age = newestLogAge(sessionsLogDir(), now);
           const hubAge = newestHubActivityAge(join(REPO_ROOT, 'hub', 'knowledge', 'research'), now);
-          const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), restartTargetIds: activeRestartTargetIds(), now });
+          const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeInteractionIds: nativeInteractionSessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), restartTargetIds: activeRestartTargetIds(), now });
           if (summary.idle && state.idleSince === null) {
             // Тишина уже длится logAge мс: порог — это время с последней активности.
             state.idleSince = now - (Number.isFinite(age) ? Math.min(age, quietMs) : quietMs);
@@ -613,7 +626,7 @@ async function main() {
   const hubPids = hubInboxProcessIds();
   const jobPids = activeBackgroundJobPids();
   const now = Date.now();
-  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), jobPids, restartTargetIds: activeRestartTargetIds(), now });
+  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeInteractionIds: nativeInteractionSessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), jobPids, restartTargetIds: activeRestartTargetIds(), now });
   if (json) console.log(JSON.stringify({ ...summary, state: { seq: state.seq, idleSince: state.idleSince } }, null, 2));
   else console.log(formatSnapshot(summary));
   return bus ? (summary.busyCount ? 3 : 0) : 1;

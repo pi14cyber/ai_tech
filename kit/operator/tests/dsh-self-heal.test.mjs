@@ -41,6 +41,22 @@ test('очередь есть, сессия не меняется 10 минут 
     const state = JSON.parse(fs.readFileSync(path.join(f.root, 'hub', '.state', 'session-errors', 'self-heal.json'), 'utf8'));
     assert.equal(state.sessions[SID].attempts, 1);
     assert.equal(state.sessions[SID].requestId, req.id);
+
+    // Пока заявка ещё выполняется, это одна попытка: счётчик не растёт от каждого тика.
+    const mid = await checkStuckQueues(f.root, { ...f.deps, restartFile: f.restartFile, now: BASE + 2 * STUCK_QUEUE_MS + 2 });
+    assert.equal(mid.requested, 0);
+    let stateMid = JSON.parse(fs.readFileSync(path.join(f.root, 'hub', '.state', 'session-errors', 'self-heal.json'), 'utf8'));
+    assert.equal(stateMid.sessions[SID].attempts, 1, 'ожидание активной заявки не является новой попыткой');
+    assert.equal(JSON.parse(fs.readFileSync(f.restartFile, 'utf8')).id, req.id);
+    // Заявка завершилась, очередь не ушла — на следующем тике создаётся реальная новая попытка.
+    fs.writeFileSync(f.restartFile, JSON.stringify({ ...req, status: 'done' }), 'utf8');
+    const retry = await checkStuckQueues(f.root, { ...f.deps, restartFile: f.restartFile, now: BASE + 2 * STUCK_QUEUE_MS + 3 });
+    assert.equal(retry.requested, 1);
+    const req2 = JSON.parse(fs.readFileSync(f.restartFile, 'utf8'));
+    assert.notEqual(req2.id, req.id);
+    assert.equal(req2.status, 'pending');
+    stateMid = JSON.parse(fs.readFileSync(path.join(f.root, 'hub', '.state', 'session-errors', 'self-heal.json'), 'utf8'));
+    assert.equal(stateMid.sessions[SID].attempts, 2, 'реальная повторная попытка увеличивает attempts');
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });
 
