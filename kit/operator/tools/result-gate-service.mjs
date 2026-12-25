@@ -400,6 +400,17 @@ export async function tick(root = ROOT, deps = {}) {
       if (['judging', 'dispatching'].includes(acc.status)) {
         const leaseUntilMs = Date.parse(acc.dispatchLeaseUntil || acc.dispatchedAt || acc.lastAttemptAt || 0);
         if (Number.isFinite(leaseUntilMs) && Date.now() < leaseUntilMs) continue;
+        // Живой судья может читать реестры дольше первоначального lease. Это не повод
+        // считать попытку проваленной и запускать второй экземпляр (DSH с тем же id
+        // вернёт already exists). Продлеваем аренду, пока сессия судьи реально running.
+        const activeJudge = acc.judgeSessionId ? byId.get(String(acc.judgeSessionId)) : null;
+        if (activeJudge && activeJudge.running === true) {
+          const nextLease = new Date(Date.now() + leaseMs).toISOString();
+          g.acceptance = { ...acc, dispatchLeaseUntil: nextLease, leaseRenewedAt: now() };
+          saveGate(root, g);
+          logAt(root, 'gate_acceptance_dispatch_lease_extended', { sessionId: sid, round: acc.round || null, dispatchId: acc.dispatchId || null, judgeSessionId: acc.judgeSessionId || null, attempt: acc.dispatchAttempts || 0, leaseUntil: nextLease, judgeRunning: true });
+          continue;
+        }
         if ((Number(acc.dispatchAttempts) || 0) >= maxDispatchAttempts) {
           g.acceptance = { ...acc, status: 'escalated', escalatedAt: now(), escalationReason: 'dispatch_lease_exhausted' };
           g.status = 'waiting_user'; g.waiting = { kind: 'user', reason: 'dispatch_lease_exhausted', question: 'Истёк lease судьи и исчерпан лимит повторов запуска; новый судья не запускается без решения человека.', since: now() };

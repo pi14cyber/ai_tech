@@ -327,6 +327,26 @@ test('acceptance v2: dispatchId+lease written before sending; expired lease retr
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
+test('acceptance v2: expired lease of a still-running judge is extended without a duplicate attempt', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-tech-ac-lease-running-'));
+  try {
+    const sid = 'session-ac-v2-lease-running';
+    const { gateFile } = await acceptanceFixture(root, sid, 'Сделай Y полностью');
+    const state = acceptanceDeps(sid);
+    let r = run(root, ['завершить', '--сессия', sid, '--итог', 'Y long judge']); assert.equal(r.status, 2, r.stdout + r.stderr);
+    await tick(root, state.deps); let g = read(gateFile); const judgeId = g.acceptance.judgeSessionId; assert.equal(g.acceptance.dispatchAttempts, 1);
+    state.deps.sessions.push({ id: judgeId, running: true });
+    g.acceptance.dispatchLeaseUntil = new Date(Date.now() - 1000).toISOString(); write(gateFile, g);
+    await tick(root, state.deps); g = read(gateFile);
+    assert.equal(state.created.length, 1, 'живой судья не запускается вторым экземпляром');
+    assert.equal(g.acceptance.dispatchAttempts, 1, 'продление lease не тратит попытку');
+    assert.equal(g.acceptance.status, 'judging');
+    assert.ok(Date.parse(g.acceptance.dispatchLeaseUntil) > Date.now(), 'lease продлён');
+    const journal = fs.readFileSync(path.join(root, 'hub', '.state', 'result-gate', 'journal.jsonl'), 'utf8');
+    assert.match(journal, /gate_acceptance_dispatch_lease_extended/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('acceptance v2: RESULT_GATE_ACCEPTANCE_V2=0 selects legacy dispatch branch without dispatchId/lease', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-tech-ac-flag-'));
   try {
