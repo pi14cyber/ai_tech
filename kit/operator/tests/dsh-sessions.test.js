@@ -326,3 +326,30 @@ test('findSessionLog находит журнал сессии в дереве se
     assert.equal(findSessionLog(S2, root), null);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('активная заявка self-heal: залипший running без событий не держит idle', () => {
+  const now = 1_900_000_000_000;
+  const old = now - 20 * 60 * 1000;
+  const sid = 'session-stale-running';
+  const state = { sessions: { [sid]: { state: 'running', lastEventAt: old, turnStartedAt: old } } };
+  const sessions = [{ id: sid, running: true, updatedAt: old, title: 'зависшая' }];
+  const base = { sessions, quietMs: 5 * 60 * 1000, now };
+
+  let a = activitySummary(state, base);
+  assert.equal(a.idle, false, 'без заявки running по-прежнему занят');
+  assert.ok(a.busyIds.includes(sid));
+
+  a = activitySummary(state, { ...base, restartTargetIds: [sid] });
+  assert.equal(a.idle, true, 'для цели активной заявки self-heal старый running не блокирует рестарт');
+  assert.equal(a.busyIds.includes(sid), false);
+  assert.equal(a.busyCount, 0);
+
+  a = activitySummary(state, { ...base, now: old + 4 * 60 * 1000, restartTargetIds: [sid] });
+  assert.equal(a.idle, false, 'свежая активность цели всё равно занята');
+
+  a = activitySummary(state, { ...base, restartTargetIds: [sid], nativeBusyIds: [sid] });
+  assert.equal(a.idle, true, 'устаревший нативный running цели тоже игнорируется');
+
+  a = activitySummary(state, { ...base, restartTargetIds: [], nativeBusyIds: [sid] });
+  assert.equal(a.idle, false, 'нативный running сессии вне заявки не трогаем');
+});

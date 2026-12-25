@@ -238,6 +238,15 @@ export function nativeBusySessionIds(now = Date.now(), maxAgeMs = 30000) {
   try { return nativeBusyFromSnapshot(JSON.parse(readFileSync(NATIVE_STATUS_FILE, 'utf8')), now, maxAgeMs); } catch { return []; }
 }
 
+/** Сессии активной штатной заявки на рестарт (включая follower-ов). */
+export function activeRestartTargetIds() {
+  try {
+    const req = JSON.parse(readFileSync(join(homedir(), '.dsh', 'voice-operator', 'restart-request.json'), 'utf8'));
+    if (!req || !['pending', 'running'].includes(String(req.status))) return [];
+    return [...new Set([req.sessionId, ...(Array.isArray(req.additionalSessionIds) ? req.additionalSessionIds : [])].map(String).filter(Boolean))];
+  } catch { return []; }
+}
+
 /** Момент окончания статуса «Печать…»: последняя вставка + 10 секунд. */
 export function typingHoldUntilFromSnapshot(saved, holdMs = 10000) {
   const typing = saved && saved.typing;
@@ -275,7 +284,7 @@ export function activeBackgroundJobPids() {
   } catch { return []; }
 }
 
-export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [], nativeBusyIds = [], nativeCompactionIds = [], nativeTypingUntilMs = 0, inboxPending = false, jobPids = [], now = Date.now() } = {}) {
+export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = Infinity, quietMs = 300000, hubActivityAgeMs = Infinity, hubPids = [], nativeBusyIds = [], nativeCompactionIds = [], nativeTypingUntilMs = 0, inboxPending = false, jobPids = [], restartTargetIds = [], now = Date.now() } = {}) {
   const rows = sessions.map((raw) => {
     const id = String(raw.id);
     const st = state.sessions[id] || {};
@@ -305,7 +314,13 @@ export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = 
   // `queue` — наблюдательное зеркало Telegram-модуля: оно может залипнуть
   // после ошибки хода или рестарта шины, поэтому в busyIds не входит.
   // Пока живая сессия running/waiting, её очередь и так не даст idle.
-  const busyIds = new Set(rows.filter((r) => r.state === 'running' || r.state === 'waiting').map((r) => r.id));
+  // Внешний self-heal уже зафиксировал зависание (очередь есть, событий нет
+  // десять минут) и просит штатный рестарт. Для целей его заявки залипший
+  // running без событий дольше quietMs не должен вечно держать idle=false.
+  // Свежая активность (новые события) по-прежнему считается занятостью.
+  const restartIds = new Set((Array.isArray(restartTargetIds) ? restartTargetIds : []).map(String));
+  const staleRestartTarget = (r) => restartIds.has(r.id) && now - Math.max(Number(r.lastEventAt) || 0, Number(r.updatedAt) || 0) >= quietMs;
+  const busyIds = new Set(rows.filter((r) => (r.state === 'running' || r.state === 'waiting') && !staleRestartTarget(r)).map((r) => r.id));
   const rowIds = new Set(rows.map((r) => r.id));
   // Сессии, о которых знает только поток событий (их ещё нет в /sessions),
   // считаем занятыми лишь пока события по ним свежие. Пропущенный turn/end
@@ -317,7 +332,12 @@ export function activitySummary(state, { sessions = [], queues = {}, logAgeMs = 
   }
   // Тот же смысл занятости, что у нативной левой панели DSH: running или
   // pendingInteraction. Снимок присылает клиент; устаревший (>30 с) игнорируем.
-  for (const id of Array.isArray(nativeBusyIds) ? nativeBusyIds : []) busyIds.add(String(id));
+  for (const rawId of Array.isArray(nativeBusyIds) ? nativeBusyIds : []) {
+    const id = String(rawId);
+    const row = rows.find((r) => r.id === id);
+    if (row && staleRestartTarget(row)) continue; // тот же зависший running, уже одобренный self-heal
+    busyIds.add(id);
+  }
   // Компактирование — отдельная явная занятость: ручной /compact DSH отдаёт
   // как idle, поэтому только running/pendingInteraction его не поймают.
   const compactionBusyIds = [...new Set((Array.isArray(nativeCompactionIds) ? nativeCompactionIds : []).map((id) => String(id || '').trim()).filter(Boolean))];
@@ -484,7 +504,7 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
           }
           const age = newestLogAge(sessionsLogDir(), now);
           const hubAge = newestHubActivityAge(join(REPO_ROOT, 'hub', 'knowledge', 'research'), now);
-          const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), now });
+          const summary = activitySummary(state, { sessions: busSessions, logAgeMs: age, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), restartTargetIds: activeRestartTargetIds(), now });
           if (summary.idle && state.idleSince === null) {
             // Тишина уже длится logAge мс: порог — это время с последней активности.
             state.idleSince = now - (Number.isFinite(age) ? Math.min(age, quietMs) : quietMs);
@@ -593,7 +613,7 @@ async function main() {
   const hubPids = hubInboxProcessIds();
   const jobPids = activeBackgroundJobPids();
   const now = Date.now();
-  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), jobPids, now });
+  const summary = activitySummary(state, { sessions, queues, logAgeMs: logAge, quietMs, hubActivityAgeMs: hubAge, hubPids, nativeBusyIds: nativeBusySessionIds(now), nativeCompactionIds: nativeCompactingSessionIds(now), nativeTypingUntilMs: nativeTypingUntil(now), inboxPending: inboxWatcherBusy(), jobPids, restartTargetIds: activeRestartTargetIds(), now });
   if (json) console.log(JSON.stringify({ ...summary, state: { seq: state.seq, idleSince: state.idleSince } }, null, 2));
   else console.log(formatSnapshot(summary));
   return bus ? (summary.busyCount ? 3 : 0) : 1;
