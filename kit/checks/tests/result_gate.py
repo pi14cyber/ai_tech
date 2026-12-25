@@ -131,6 +131,9 @@ def recent_user_messages(session_id: str, limit: int = 4) -> list[dict]:
                 else:
                     text = str(content or "")
                 text = text.strip()
+                # Служебные уведомления приходят как user-role; в дословные слова человека их не включаем.
+                if text.startswith(("Независимый судья принял результат:", "Независимый судья вернул результат на доработку:", "[inbox] ", "Работа не завершена: result gate", "Автоматическая проверка прошла", "Ремонт по заявке", "Судья вернул needs_owner")):
+                    continue
                 if text:
                     messages.append({"at": event.get("time"), "text": text[:20000]})
         return messages[-max(1, int(limit)):]

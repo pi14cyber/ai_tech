@@ -73,7 +73,8 @@ function splitPromptForTelegram(prompt, maxUnits) {
 }
 
 /** One record -> one or more plain-text Telegram messages (all prompt text included). */
-export function formatPromptTransferMessages(record, maxChars = CHUNK_CHARS) {
+export function formatPromptTransferMessages(record, maxChars = CHUNK_CHARS, options = {}) {
+  const asHtml = options.html === true || record?.quote === true;
   const prompt = String(record.prompt || '')
   const size = Math.max(100, Number.isFinite(maxChars) ? Math.floor(maxChars) : CHUNK_CHARS)
   const from = record.from || {}
@@ -81,7 +82,7 @@ export function formatPromptTransferMessages(record, maxChars = CHUNK_CHARS) {
   const source = (from.title ? clipLine(from.title) : 'система/диспетчер') + (from.sessionId ? ' · ' + from.sessionId : '')
   const target = (to.title ? clipLine(to.title) : 'сессия') + (to.sessionId ? ' · ' + to.sessionId : '')
   const kindLabel = record.kind === 'repair_role' ? 'роль дежурного ремонтника' : record.kind === 'repair_ticket' ? 'заявка в ремонт' : (record.kind || 'промпт')
-  const header = (i, total) => [
+  const headerPlain = (i, total) => [
       `📨 Передача промпта между сессиями${total > 1 ? ` (${i + 1}/${total})` : ''}`,
       `Откуда: ${source}`,
       `Куда: ${target}`,
@@ -90,12 +91,13 @@ export function formatPromptTransferMessages(record, maxChars = CHUNK_CHARS) {
       '',
       'Полный текст:',
     ].join('\n') + '\n'
+  const header = (i, total) => asHtml ? escapeTelegramHtml(headerPlain(i, total)) : headerPlain(i, total)
   const promptUnits = Array.from(prompt).reduce((n, c) => n + c.length, 0)
   let total = Math.max(1, Math.ceil(promptUnits / size))
   let bodies = []
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const maxHeader = Math.max(...Array.from({ length: total }, (_, i) => header(i, total).length))
-    const bodyBudget = Math.max(1, Math.min(size, TELEGRAM_MESSAGE_LIMIT - maxHeader))
+    const bodyBudget = Math.max(1, Math.min(size, TELEGRAM_MESSAGE_LIMIT - maxHeader - (asHtml ? 80 : 0)))
     bodies = splitPromptForTelegram(prompt, bodyBudget)
     if (bodies.length === total) break
     total = bodies.length
@@ -103,7 +105,7 @@ export function formatPromptTransferMessages(record, maxChars = CHUNK_CHARS) {
   // If the count changed in the last iteration, rebuild with the final total
   // before adding headers (all header variants have the same budget above).
   if (bodies.length !== total) total = bodies.length
-  return bodies.map((body, i) => header(i, total) + body)
+  return bodies.map((body, i) => header(i, total) + (asHtml ? `<blockquote expandable>${escapeTelegramHtml(body)}</blockquote>` : body))
 }
 
 function recordsLength(prompt) {
@@ -129,7 +131,7 @@ export async function sendTelegramText(text, options = {}) {
       // parse_mode is omitted. A raw traceback with unbalanced **, ~~ or [] can
       // then fail with ENTITY_BOUNDS_INVALID. Escaping the plain text and
       // explicitly using HTML keeps every character literal and valid.
-      body: JSON.stringify({ chat_id: chatId, text: escapeTelegramHtml(text), parse_mode: 'HTML', link_preview_options: { is_disabled: true } }),
+      body: JSON.stringify({ chat_id: chatId, text: options.html === true ? text : escapeTelegramHtml(text), parse_mode: 'HTML', link_preview_options: { is_disabled: true } }),
       signal: AbortSignal.timeout(options.timeoutMs || 10000),
     })
     let payload = null
@@ -165,14 +167,16 @@ export async function announcePromptTransfer(input) {
     promptLength: recordsLength(input.prompt),
     prompt: String(input.prompt || ''),
   }
-  const messages = formatPromptTransferMessages(record, input.maxChars)
+  const asHtml = input.quote === true
+  const messages = formatPromptTransferMessages(record, input.maxChars, { html: asHtml })
+  const sendOptions = asHtml ? { ...input, html: true } : input
   const results = []
   for (const text of messages) {
     if (typeof input.sendText === 'function') {
       const r = await input.sendText(text)
       results.push(r && typeof r === 'object' ? r : { ok: r === true })
     } else {
-      results.push(await sendTelegramText(text, input))
+      results.push(await sendTelegramText(text, sendOptions))
     }
   }
   const delivered = results.every((r) => r && r.ok === true)

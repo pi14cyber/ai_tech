@@ -142,3 +142,15 @@ test('plain prompt is sent as escaped HTML: markdown **, ~~ and [] cannot trigge
     assert.ok(!sent.body.text.includes('<tag>'));
   } finally { global.fetch = oldFetch; }
 });
+
+
+test('длинный промпт судьи уходит в TG в свёрнутой HTML-цитате с экранированием', () => {
+  const prompt = 'Начало <важно> & конец\n' + 'строка промпта; '.repeat(400);
+  const record = { kind: 'acceptance_judge', quote: true, from: { sessionId: 'session-a', title: 'Автор' }, to: { sessionId: 'session-b', title: 'Судья' }, prompt };
+  const messages = formatPromptTransferMessages(record, 3000);
+  assert.ok(messages.length >= 1);
+  for (const m of messages) { assert.ok(m.length <= 4096, 'message too long: ' + m.length); assert.ok(m.includes('<blockquote expandable>')); assert.ok(m.includes('</blockquote>')); assert.ok(!m.includes('Начало <важно>')); }
+  assert.ok(messages[0].includes('Начало &lt;важно&gt; &amp; конец'));
+  const plain = formatPromptTransferMessages({ ...record, quote: false });
+  assert.ok(!plain.some((m) => m.includes('<blockquote')));
+});

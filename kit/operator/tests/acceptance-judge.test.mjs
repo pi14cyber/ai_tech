@@ -49,36 +49,45 @@ test('finished result goes to independent judge: accept closes, return reopens a
     assert.equal(gate.acceptance.status, 'pending');
     assert.equal(gate.pendingResult.summary, 'X сделан');
 
+    gate.originalUserMessages = [{ at: Date.now(), text: 'Сделай X полностью, с доказательством' }, { at: Date.now(), text: 'Независимый судья принял результат: old-verdict-xyz' }];
+    gate.pendingResult = gate.pendingResult || { summary: 'X сделан' }; write(gateFile, gate);
     const sent = [];
     const notified = [];
     let created = 0;
     const deps = {
-      sessions: [{ id: sid, running: false }],
+      sessions: [{ id: sid, running: false, title: 'Тестовая сессия', cwd: 'D:/work/project', workspaceTitle: 'Проект X' }],
       inject: async (id, text) => { sent.push({ id, text, kind: 'owner' }); return { ok: true, messageId: 'm-' + sent.length }; },
-      createJudgeSession: async () => { created += 1; return { ok: true, sessionId: 'session-judge-' + created }; },
-      permitJudge: async () => ({ ok: true }),
-      sendJudge: async (id, text) => { sent.push({ id, text, kind: 'judge' }); return { ok: true, messageId: 'j-' + sent.length }; },
+      startJudgeSubagent: async (spec) => { created += 1; assert.equal(spec.parentSessionId, sid); assert.equal(spec.childId, spec.childId ? spec.childId : ''); assert.match(spec.childId, /^session-/); assert.notEqual(spec.childId, sid); sent.push({ id: spec.childId, text: spec.prompt, kind: 'judge', ...spec }); return { ok: true, childId: spec.childId, messageId: 'j-' + created }; },
       notifyTransfer: async (input) => { notified.push(input); return { ok: true, noticeMessageIds: [notified.length] }; },
     };
     await tick(root, deps);
     gate = read(gateFile);
-    assert.equal(created, 1, 'создана отдельная сессия-судья');
+    assert.equal(created, 1, 'создан субагент-судья, а не top-level сессия');
     assert.equal(gate.acceptance.status, 'judging');
-    assert.equal(gate.acceptance.judgeSessionId, 'session-judge-1');
+    const firstJudge = gate.acceptance.judgeSessionId;
+    assert.match(firstJudge, /^session-/); assert.notEqual(firstJudge, sid);
     const judgeMsg = sent.find((x) => x.kind === 'judge');
-    assert.ok(judgeMsg);
+    assert.ok(judgeMsg, 'промпт передан субагенту');
     assert.match(judgeMsg.text, /Сделай X полностью, с доказательством/);
-    assert.match(judgeMsg.text, /Независимая приёмка/);
-    assert.match(judgeMsg.text, /accept\|return\|needs_owner/);
-    assert.match(judgeMsg.text, /открыть --сессия session-judge-1 /, 'судья открывает собственные ворота по своему id');
-    assert.doesNotMatch(judgeMsg.text, /открыть --сессия session-acceptance-test /, 'нельзя отправлять судью закрывать чужие ворота автора');
+    assert.ok(judgeMsg.text.includes('Название сессии: Тестовая сессия'), 'в промте есть название сессии');
+    assert.ok(judgeMsg.text.includes('Рабочий каталог (объект разработки): D:/work/project'), 'в промте есть объект разработки/каталог');
+    assert.ok(judgeMsg.text.includes('Рабочая область / проект: Проект X'), 'в промте есть контекст проекта');
+    assert.ok(judgeMsg.text.includes('Ответ исполнителя (заявленный итог)'), 'в промте есть ответ исполнителя');
+    assert.ok(judgeMsg.text.includes('X сделан'));
+    assert.ok(judgeMsg.text.includes('m3-judge/SKILL.md'), 'судья обязан прочитать стандартный навык проверки');
+    assert.ok(judgeMsg.text.includes('Цель ворот (позиция автора, не критерий):'), 'цель автора помечена как заявление, а не критерий');
+    assert.ok(!judgeMsg.text.includes('old-verdict-xyz'), 'служебные уведомления не подмешиваются в слова человека');
+    assert.ok(judgeMsg.text.includes('accept|return|needs_owner'));
+    assert.ok(judgeMsg.text.includes(`открыть --сессия ${firstJudge} `), 'судья открывает собственные ворота по своему id');
+    assert.ok(!judgeMsg.text.includes(`открыть --сессия ${sid} `), 'нельзя отправлять судью закрывать чужие ворота автора');
     assert.match(judgeMsg.text, /result-gate[\\/]+acceptance[\\/]+session-acceptance-test\.[^\\/]+\.r1\.verdict\.json/);
-    assert.match(judgeMsg.text, /только служебный артефакт на диске/);
-    assert.match(judgeMsg.text, /не вставляй в финальный ответ ссылку или путь к файлу/);
+    assert.ok(judgeMsg.text.includes('только служебный артефакт на диске'));
+    assert.ok(judgeMsg.text.includes('не вставляй путь или ссылку на него в финальный ответ'));
     assert.equal(notified.length, 1, 'в TG ушло уведомление о передаче промпта судье');
     assert.equal(notified[0].kind, 'acceptance_judge');
+    assert.equal(notified[0].quote, true, 'длинный промпт судьи уходит в TG в свёрнутой цитате');
     assert.equal(notified[0].fromSessionId, sid);
-    assert.equal(notified[0].toSessionId, 'session-judge-1');
+    assert.equal(notified[0].toSessionId, firstJudge);
     assert.equal(notified[0].prompt, judgeMsg.text, 'уведомление содержит фактически переданный промпт');
     await tick(root, deps);
     assert.equal(sent.filter((x) => x.kind === 'judge').length, 1, 'ожидание судьи не спамит повторной отправкой');
@@ -104,8 +113,8 @@ test('finished result goes to independent judge: accept closes, return reopens a
     assert.notEqual(secondVerdict, firstVerdict, 'новый раунд имеет собственный путь вердикта');
     await tick(root, deps);
     gate = read(gateFile);
-    assert.equal(created, 2, 'для нового раунда создан новый независимый судья');
-    assert.equal(gate.acceptance.judgeSessionId, 'session-judge-2');
+    assert.equal(created, 2, 'для нового раунда создан новый субагент-судья');
+    assert.notEqual(gate.acceptance.judgeSessionId, firstJudge, 'у нового раунда новый id субагента');
 
     const good = { verdict: 'accept', summary: 'Пункт X выполнен', requirements: [{ requirement: 'Сделать X', status: 'met', evidence: 'файл X, строка 1' }] };
     write(secondVerdict, good);
@@ -129,6 +138,6 @@ test('finished result goes to independent judge: accept closes, return reopens a
     gate = read(gateFile);
     assert.equal(gate.status, 'waiting_acceptance', 'старый accept не закрывает новую задачу');
     assert.equal(gate.acceptance.status, 'judging');
-    assert.equal(created, 3, 'на новую задачу создан ещё один независимый судья');
+    assert.equal(created, 3, 'на новую задачу создан ещё один субагент-судья');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

@@ -3,6 +3,8 @@
 // результат с дословными сообщениями пользователя, а не с self-check автора.
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { announcePromptTransfer } from './prompt-transfer-notice.mjs';
 
@@ -14,7 +16,7 @@ function transferNotifierFor(deps = {}) {
   if (typeof deps.notifyTransfer === 'function') return deps.notifyTransfer;
   if (deps.notifyTransfer === false) return null;
   // В тестах/кастомном транспорте не шлём реальные сообщения в Telegram.
-  if (typeof deps.sendJudge === 'function' || typeof deps.createJudgeSession === 'function' || typeof deps.permitJudge === 'function') return null;
+  if (typeof deps.sendJudge === 'function' || typeof deps.startJudgeSubagent === 'function' || typeof deps.createJudgeSession === 'function' || typeof deps.permitJudge === 'function') return null;
   return announcePromptTransfer;
 }
 
@@ -57,95 +59,91 @@ export function readVerdict(root, sessionId, gate = null) {
   }
 }
 
-export function buildJudgePrompt(root, gate, ownerSessionId, judgeSessionId = ownerSessionId) {
+export function buildJudgePrompt(root, gate, ownerSessionId, judgeSessionId = ownerSessionId, context = {}) {
   const result = gate.pendingResult || {};
   const check = gate.lastCheck || {};
   const messages = Array.isArray(gate.originalUserMessages) ? gate.originalUserMessages : [];
-  const userWords = messages.length
-    ? messages.map((m, i) => `[сообщение пользователя ${i + 1}]\n${String(m.text || '')}`).join('\n\n---\n\n')
-    : '(дословные сообщения не были сохранены; прочитай их из журнала своей сессии)';
+  const serviceNotice = /^(?:Независимый судья (?:принял|вернул)|\[inbox\]|Работа не завершена: result gate|Автоматическая проверка прошла|Ремонт по заявке|Судья вернул needs_owner)/;
+  const humanMessages = messages.filter((m) => !serviceNotice.test(String(m?.text || '').trim()));
+  const userWords = humanMessages.length
+    ? humanMessages.map((m, i) => `[сообщение человека ${i + 1}]\n${String(m.text || '')}`).join('\n\n---\n\n')
+    : '(дословные сообщения человека не были сохранены; прочитай их из журнала сессии-заказчика)';
+  const session = context.session || {};
+  const sessionContext = [
+    `ID сессии-заказчика: ${ownerSessionId}`,
+    `Название сессии: ${session.title || gate.sessionTitle || '(не указано)'}`,
+    `Рабочий каталог (объект разработки): ${session.cwd || '(не указан)'}`,
+    `Рабочая область / проект: ${session.workspaceTitle || session.workspaceId || '(не указана)'}`,
+    `Время приёмки: ${now()}`,
+  ].join('\n');
+  const gateClaims = [`Цель ворот (позиция автора, не критерий): ${gate.goal || '—'}`, `Ожидаемый результат (позиция автора, не критерий): ${gate.expectedResult || '—'}`, `Команда самопроверки (заявлено автором): ${gate.checkCommand || '—'}`].join('\n');
+  const executorAnswer = String(result.summary || result.text || '(заявленный итог не указан)');
+  const cap = (x, n) => String(x || '').slice(-n);
+  const selfCheck = [`Код: ${check.exitCode ?? '—'}`, `stdout:\n${cap(check.stdout, 1600)}`, `stderr:\n${cap(check.stderr, 1600)}`].join('\n');
   const gatePy = path.join(root, 'kit', 'checks', 'tests', 'result_gate.py');
   const judgeTool = path.join(root, 'kit', 'operator', 'tools', 'acceptance-judge.mjs');
   const gateFile = path.join(root, 'hub', '.state', 'result-gate', 'gates', `${ownerSessionId}.json`);
   const outFile = verdictPath(root, ownerSessionId, gate);
+  const skillFile = path.join(root, 'kit', 'skills', 'm3-judge', 'SKILL.md');
   const slash = (p) => path.resolve(p).replace(/\\/g, '/');
-  const gatePyCmd = slash(gatePy);
-  const judgeToolCmd = slash(judgeTool);
-  const outFileCmd = slash(outFile);
-  const cap = (s, n) => String(s || '').slice(-n);
-  return [
-    '[приёмка] Независимая приёмка готового результата.',
-    'Ты — отдельный судья-приёмщик, не автор результата. Не редактируй код, артефакты и файлы результата; твоя задача — проверить полноту выполнения задачи и записать вердикт.',
-    'Главный критерий: дословная формулировка пользователя, а не цель, которую автор сам написал в воротах. Сверь каждый пункт запроса с фактическим итогом и артефактами. Не верь одному обещанию автора: citations/evidence должны указывать на файлы, строки, вывод команд или факты. Если требование нельзя проверить — статус unclear.',
-    '',
-    'ИСХОДНЫЕ СЛОВА ПОЛЬЗОВАТЕЛЯ:',
-    userWords,
-    '',
-    'ЗАЯВЛЕННЫЙ ИТОГ АВТОРА:',
-    String(result.summary || result.text || '(не указан)'),
-    '',
-    `Цель ворот (авторская): ${gate.goal || ''}`,
-    `Ожидаемый результат (авторский): ${gate.expectedResult || ''}`,
-    `Команда самопроверки автора: ${gate.checkCommand || ''}`,
-    `Код самопроверки: ${check.exitCode}; stdout:\n${cap(check.stdout, 1600)}`,
-    `stderr:\n${cap(check.stderr, 1600)}`,
-    `Файл ворот: ${slash(gateFile)}`,
-    `Файл вердикта (его должен создать ты): ${outFileCmd}`,
-    '',
-    'ПОРЯДОК РАБОТЫ:',
-    'У сессии уже выставлен preset danger-full-access и approval policy never; отдельное подтверждение команд не требуется.',
-    `1. Открой собственные ворота (без приёмки и без автозаявки): python -X utf8 ${gatePyCmd} открыть --сессия ${judgeSessionId} --без-приёмки --без-автозаявки --цель "Независимая приёмка результата" --результат "Записан и проверен JSON-вердикт" --проверка "node ${judgeToolCmd} validate --file ${outFileCmd}"`,
-    '2. Изучи исходный запрос, заявленный итог, ворота и реальные артефакты по указанным путям. Не используй только самопроверку автора.',
-    '3. Создай JSON-файл вердикта. Требуемый формат: {"verdict":"accept|return|needs_owner","summary":"краткий мотивированный итог","requirements":[{"requirement":"пункт исходного запроса","status":"met|missing|unclear","evidence":"файл, строка, вывод или факт"}]}',
-    '   accept — все существенные требования исходного запроса выполнены; return — есть missing и результат возвращается автору на доработку; needs_owner — требуется решение или доступ владельца.',
-    `4. Проверь JSON: node ${judgeToolCmd} validate --file ${outFileCmd}. Затем закрой свои ворота: python -X utf8 ${gatePyCmd} проверить --сессия ${judgeSessionId} и python -X utf8 ${gatePyCmd} завершить --сессия ${judgeSessionId} --итог "Вердикт приёмки записан: <verdict>"`,
-    'Не меняй и не удаляй файлы результата. Не подписывай итог за владельца.',
-    'Файл вердикта — только служебный артефакт на диске. Не прикрепляй его к ответу, не вызывай для него present/deliverables и не вставляй в финальный ответ ссылку или путь к файлу. В ответе пользователю напиши только вердикт и краткий мотивированный итог.',
+  const gatePyCmd = slash(gatePy); const judgeToolCmd = slash(judgeTool); const outFileCmd = slash(outFile);
+  const operational = [
+    'Ты запущен как субагент-судья; отдельная top-level сессия и отдельное подтверждение прав не требуются.',
+    `Файл ворот автора (только контекст, не критерий): ${slash(gateFile)}`,
+    `Файл вердикта, который должен создать ты: ${outFileCmd}`,
+    'У тебя есть доступ к файлам и командам. Действуй самостоятельно: не спрашивай у автора разрешения и не проси его сформулировать критерии.',
+    `1. Открой собственные ворота судьи: python -X utf8 ${gatePyCmd} открыть --сессия ${judgeSessionId} --без-приёмки --без-автозаявки --цель 'Независимая приёмка результата' --результат 'Записан и проверен JSON-вердикт' --проверка 'node ${judgeToolCmd} validate --file ${outFileCmd}'`,
+    '2. Изучи исходный запрос человека, контекст, фактические артефакты и код. Не опирайся на одни слова автора.',
+    '3. Создай JSON-файл вердикта ровно в указанном месте; requirements должен покрывать все существенные требования человека.',
+    `4. Проверь JSON: node ${judgeToolCmd} validate --file ${outFileCmd}. Затем закрой свои ворота: python -X utf8 ${gatePyCmd} проверить --сессия ${judgeSessionId}; python -X utf8 ${gatePyCmd} завершить --сессия ${judgeSessionId} --итог Вердикт_приёмки_записан`,
   ].join('\n');
+  const template = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'prompts', 'acceptance-judge.md'), 'utf8');
+  const values = { USER_WORDS: userWords, SESSION_CONTEXT: sessionContext, GATE_CLAIMS: gateClaims, EXECUTOR_ANSWER: executorAnswer, SELF_CHECK: selfCheck, SKILL_FILE: slash(skillFile), OPERATIONAL: operational };
+  let prompt = template;
+  for (const [key, value] of Object.entries(values)) prompt = prompt.split(`{{${key}}}`).join(value);
+  return prompt;
 }
 
-/** Создать отдельную сессию-судью и передать ей промпт приёмки. */
+/** Запустить судью как дочернего субагента; top-level сессия не создаётся. */
 export async function dispatchAcceptanceJudge(root, gate, sessionId, deps = {}) {
-  let judgeSessionId = gate.acceptance?.judgeSessionId || deps.judgeSessionId || null;
-  if (!judgeSessionId) {
-    const created = deps.createJudgeSession
-      ? await deps.createJudgeSession(root)
-      : await N.создатьСессию(N.ПО_УМОЛЧАНИЮ.busUrl, root, { token: N.токенШины(), timeoutMs: 10000 });
-    if (!created?.ok || !created.sessionId) return { ok: false, error: created?.error || 'не удалось создать сессию-судью' };
-    judgeSessionId = String(created.sessionId);
+  const existingJudge = gate.acceptance?.judgeSessionId || deps.judgeSessionId || null;
+  const judgeSessionId = existingJudge || `session-${randomUUID()}`;
+  let sessionInfo = deps.sessionInfo || null;
+  if (!sessionInfo && Array.isArray(deps.sessions)) sessionInfo = deps.sessions.find((s) => String(s.id) === String(sessionId)) || null;
+  if (!sessionInfo && typeof deps.startJudgeSubagent !== 'function' && typeof deps.sendJudge !== 'function') {
+    try { const r = await N.запросJson(`${N.ПО_УМОЛЧАНИЮ.busUrl}/sessions`, { токен: N.токенШины(), timeoutMs: 5000 }); sessionInfo = (r.данные?.sessions || []).find((s) => String(s.id) === String(sessionId)) || {}; } catch { sessionInfo = {}; }
   }
-  let permissionOk = true;
-  try {
-    if (deps.permitJudge) {
-      const pr = await deps.permitJudge(judgeSessionId);
-      permissionOk = pr?.ok !== false;
-    } else {
-      const pr = await N.запросJson(`${N.ПО_УМОЛЧАНИЮ.busUrl}/command`, {
-        метод: 'POST', тело: { sessionId: judgeSessionId, line: '/permission danger-full-access' },
-        токен: N.токенШины(), timeoutMs: 70000,
-      });
-      permissionOk = Boolean(pr?.ok && pr?.данные?.ok);
-    }
-  } catch { permissionOk = false; }
-  const prompt = buildJudgePrompt(root, gate, sessionId, judgeSessionId);
-  const sent = deps.sendJudge
-    ? await deps.sendJudge(judgeSessionId, prompt)
-    : await N.отправитьВШину(N.ПО_УМОЛЧАНИЮ.busUrl, judgeSessionId, prompt, { token: N.токенШины(), timeoutMs: 10000 });
-  if (!sent?.ok) return { ok: false, judgeSessionId, error: sent?.error || 'inject судье не подтверждён' };
+  const prompt = buildJudgePrompt(root, gate, sessionId, judgeSessionId, { session: sessionInfo || {} });
+  let started = null;
+  if (typeof deps.startJudgeSubagent === 'function') {
+    try { started = await deps.startJudgeSubagent({ parentSessionId: sessionId, childId: judgeSessionId, prompt, label: 'Независимый судья приёмки', provider: 'spawn' }); }
+    catch (e) { started = { ok: false, error: String(e?.message || e) }; }
+  } else if (typeof deps.sendJudge === 'function') {
+    // Совместимость с тестовыми/кастомными транспортами; production сюда не идёт.
+    try { const sent = await deps.sendJudge(judgeSessionId, prompt); started = sent?.ok ? { ok: true, childId: judgeSessionId, messageId: sent.messageId || null } : { ok: false, error: sent?.error || 'sendJudge failed' }; }
+    catch (e) { started = { ok: false, error: String(e?.message || e) }; }
+  } else {
+    try {
+      const r = await N.запросJson(`${N.ПО_УМОЛЧАНИЮ.busUrl}/subagent/start`, { метод: 'POST', тело: { parentSessionId: sessionId, childId: judgeSessionId, prompt, label: 'Независимый судья приёмки', provider: 'spawn' }, токен: N.токенШины(), timeoutMs: 30000 });
+      if (r?.ok && r?.данные?.ok) started = { ok: true, childId: String(r.данные.childId || ''), name: r.данные.name || '', messageId: r.данные.messageId || null };
+      else started = { ok: false, error: r?.ошибка || r?.данные?.error || `HTTP ${r?.status ?? '?'}` };
+    } catch (e) { started = { ok: false, error: String(e?.message || e) }; }
+  }
+  if (!started?.ok) return { ok: false, judgeSessionId: null, error: started?.error || 'субагент-судья не запущен' };
+  const actualJudgeId = String(started.childId || judgeSessionId);
+  if (actualJudgeId !== judgeSessionId) return { ok: false, judgeSessionId: null, error: `субагент получил неожиданный id ${actualJudgeId} вместо ${judgeSessionId}` };
   let promptTransferNotice = null;
   const notify = transferNotifierFor(deps);
   if (notify) {
     try {
       promptTransferNotice = await notify({
-        root, kind: 'acceptance_judge', prompt,
+        root, kind: 'acceptance_judge', prompt, quote: true,
         fromSessionId: sessionId, fromLabel: 'ворота результата · автор',
-        toSessionId: judgeSessionId, toLabel: 'Независимый судья',
+        toSessionId: judgeSessionId, toLabel: 'Независимый судья (субагент)',
       });
-    } catch (error) {
-      promptTransferNotice = { ok: false, deliveryError: String(error?.message || error) };
-    }
+    } catch (error) { promptTransferNotice = { ok: false, deliveryError: String(error?.message || error) }; }
   }
-  return { ok: true, judgeSessionId, prompt, messageId: sent.messageId || null, verdictFile: verdictPath(root, sessionId, gate), permissionOk, promptTransferNotice };
+  return { ok: true, judgeSessionId, prompt, messageId: started.messageId || null, verdictFile: verdictPath(root, sessionId, gate), subagent: true, promptTransferNotice };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
