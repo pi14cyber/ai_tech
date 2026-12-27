@@ -66,7 +66,10 @@ function Get-DshIdleProbe {
   $polledAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   $detail = "код=$code busy=$($summary.busyCount) idle=$($summary.idle) hub=$($summary.hubBusy) журнал=$($summary.logAgeMs)мс инбокс=$($summary.hubActivityAgeMs)мс"
   $quietRemainingMs = if ($null -ne $summary.quietRemainingMs) { [double]$summary.quietRemainingMs } else { 0 }
-  return [pscustomobject]@{ ok = ($code -eq 0 -and $summary.idle -eq $true); idle = [bool]$summary.idle; detail = $detail; quietRemainingMs = $quietRemainingMs; busyNow = [bool]$summary.busyNow; polledAt = $polledAt }
+  // Код 1 от dsh-sessions означает только временную недоступность шины/чата.
+  // Если независимый расчёт по журналам, native-status и процессам подтверждает
+  // бездействие (idle=true), ждать недоступную шину вечно нельзя.
+  return [pscustomobject]@{ ok = ($summary.idle -eq $true); idle = [bool]$summary.idle; detail = $detail; quietRemainingMs = $quietRemainingMs; busyNow = [bool]$summary.busyNow; polledAt = $polledAt }
 }
 
 function Write-RestartProgress([string]$phase, $probe) {
@@ -378,11 +381,13 @@ if ($targetSessions.Count -gt 0) {
       }
     }
     if (-not $ack) {
-      $sessionsFailed += 1
-      Log ("сессия не подтвердила открытие за 20 с — промпт не отправлен: {0}" -f $targetSession)
-      continue
+      // UI-клиент может быть ещё не готов после рестарта. Запрос автооткрытия
+      // оставляем в файле — HUD подхватит его позже; но доставка служебного
+      // промпта не должна зависеть от подтверждения интерфейса.
+      Log ("сессия не подтвердила открытие за 20 с — отправляю промпт напрямую через /inject: {0}" -f $targetSession)
+    } else {
+      Log ("открытие сессии подтверждено: {0} ({1})" -f $targetSession, $focusId)
     }
-    Log ("открытие сессии подтверждено: {0} ({1})" -f $targetSession, $focusId)
     $injectText = 'Рестарт прошёл.'
     $injectOk = $false
     $injectDetail = ''

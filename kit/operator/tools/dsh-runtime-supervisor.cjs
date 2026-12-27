@@ -219,10 +219,17 @@ function pollRestartRequest() {
   });
   child.on('exit', (code) => {
     const ok = code === 0;
-    // Перечитываем файл: во время выполнения могли добавиться последователи.
+    // Перечитываем файл: во время выполнения могли добавиться последователи
+    // или появиться новая/отменённая заявка. Чужой и уже закрытый статус не затираем.
     const latest = readRequest();
     const base = latest && latest.id === running.id ? latest : running;
-    saveRequest({ ...base, status: ok ? 'done' : 'failed', exitCode: code, finishedAt: new Date().toISOString() });
+    if (latest && latest.id !== running.id) {
+      log('warn', 'restart-request stale child exit ignored:', { id, code, currentId: latest.id || null, currentStatus: latest.status || null });
+    } else if (latest && ['done', 'failed', 'cancelled'].includes(String(latest.status || ''))) {
+      saveRequest({ ...base, exitCode: code, childExitedAt: new Date().toISOString() });
+    } else {
+      saveRequest({ ...base, status: ok ? 'done' : 'failed', exitCode: code, finishedAt: new Date().toISOString() });
+    }
     restartState.inFlight = false;
     restartState.lastResult = ok ? 'done' : 'failed';
     log(ok ? 'info' : 'warn', 'restart-request finished:', { id, code });

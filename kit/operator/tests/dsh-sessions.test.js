@@ -13,6 +13,7 @@ import {
   newestHubActivityAge,
   newestLogAge,
   parseSseChunk,
+  parseQuietMs,
   makeState,
   nativeBusyFromSnapshot,
   nativeCompactingFromSnapshot,
@@ -365,4 +366,13 @@ test('cwd-проверка после рестарта принимает люб
     assert.equal(sessionCwdUsable(join(root, 'missing')), false);
     assert.equal(sessionCwdUsable(''), false);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('порог тишины понимает idleQuietSec=0 и отвергает мусор', () => {
+  assert.equal(parseQuietMs([]), 300000);
+  assert.equal(parseQuietMs(['--порог-тишины=0']), 0, 'ноль — явный порог без дополнительного ожидания');
+  assert.equal(parseQuietMs(['--порог-тишины=45']), 45000);
+  assert.equal(parseQuietMs(['--порог-тишины=']), 300000);
+  assert.equal(parseQuietMs(['--порог-тишины=abc']), 300000);
+  assert.equal(parseQuietMs(['--порог-тишины=-5']), 300000);
 });

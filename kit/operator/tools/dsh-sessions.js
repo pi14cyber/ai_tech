@@ -561,12 +561,19 @@ export async function watch({ quietMs = 300000, tg = false, log = console.log, s
   return state;
 }
 
+export function parseQuietMs(args = []) {
+  const quietArg = args.find((a) => a.startsWith('--порог-тишины='));
+  if (!quietArg) return 300000;
+  const raw = quietArg.slice('--порог-тишины='.length).trim();
+  const seconds = raw === '' ? NaN : Number(raw);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : 300000;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const json = args.includes('--json');
   const tg = args.includes('--тг');
-  const quietArg = args.find((a) => a.startsWith('--порог-тишины='));
-  const quietMs = quietArg ? Math.max(5, Number(quietArg.split('=')[1]) || 300) * 1000 : 300000;
+  const quietMs = parseQuietMs(args);
 
   if (args.includes('--уведомить-телеграм')) {
     const text = process.env.DSH_TG_NOTIFY_TEXT || args.filter((a) => a !== '--уведомить-телеграм').join(' ');

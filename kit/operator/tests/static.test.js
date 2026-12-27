@@ -464,7 +464,12 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.match(script, /foreach \(\$targetSession in \$targetSessions\)/);
   assert.match(script, /открытие сессии подтверждено/);
   assert.match(script, /сессия не подтвердила открытие за 20 с/);
+  assert.match(script, /ok = \(\$summary\.idle -eq \$true\)/);
+  assert.doesNotMatch(script, /\$code -eq 0 -and \$summary\.idle -eq \$true/);
+  assert.match(script, /отправляю промпт напрямую через \/inject/);
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /latest\.id === running\.id \? latest : running/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /restart-request stale child exit ignored/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /\['done', 'failed', 'cancelled'\]/);
   assert.match(read('lib/index.js'), /autofocusView, viewSessionId \}\)/);
   assert.match(read('lib/client.js'), /viewSessionId: ownerSessionId\(\)/);
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /-ResolveSessionFromView/);
