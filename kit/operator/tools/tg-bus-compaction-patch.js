@@ -13,8 +13,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION_LINE = "const VERSION = '1.8.12';";
-export const MARKER = 'preset-compaction-v3';
+export const VERSION_LINE = "const VERSION = '1.8.13';";
+export const MARKER = 'preset-compaction-v4';
 export const COMPACT_MARKER = 'preset-compaction-v1';
 
 function indentOf(line) {
@@ -80,14 +80,16 @@ function patchSummaryBudget(source) {
   if (!oldBlock.includes('await compaction.compactNow(')) throw new Error('ветка compactNow не похожа на штатную — патч бюджета не применён');
   const block = [
     indent + 'if (typeof compaction.compactNow === \'function\') {',
-    indent + '  // preset-compaction-v3: 65k summary cap is too small for a 1M+ context.',
-    indent + '  // Raise only this one call; restore the shared preset service config in finally.',
+    indent + '  // preset-compaction-v4: reasoning model loops at 65k/131k on a 1M+ context.',
+    indent + '  // Use Kimi K3 as the summary model for this one call; restore shared config in finally.',
+    indent + '  const SUMMARY_PROVIDER = "opencode-go";',
+    indent + '  const SUMMARY_MODEL = "kimi-k3";',
     indent + '  const SUMMARY_MAX_TOKENS = 131072;',
     indent + '  const previousConfig = compaction.config;',
     indent + '  let raisedConfig = false;',
     indent + '  if (previousConfig && typeof previousConfig === \'object\' && Number.isFinite(Number(previousConfig.maxTokens)) && Number(previousConfig.maxTokens) > 0 && Number(previousConfig.maxTokens) < SUMMARY_MAX_TOKENS) {',
     indent + '    try {',
-    indent + '      compaction.config = { ...previousConfig, maxTokens: SUMMARY_MAX_TOKENS };',
+    indent + '      compaction.config = { ...previousConfig, summarizationProvider: SUMMARY_PROVIDER, summarizationModel: SUMMARY_MODEL, maxTokens: SUMMARY_MAX_TOKENS };',
     indent + '      raisedConfig = true;',
     indent + '      log(\'info\', \`compact: бюджет summary для \${shortId(sessionId)} временно поднят \${previousConfig.maxTokens} → \${SUMMARY_MAX_TOKENS} токенов\`);',
     indent + '    } catch (error) {',
@@ -198,7 +200,7 @@ export function applyCompactionPatch(text) {
   const version = result.match(versionRe);
   if (!version) throw new Error('не найдена строка VERSION в index.js dsh-telegram');
   const parts = String(version[1]).split('.').map(Number);
-  if (!(parts[0] > 1 || (parts[0] === 1 && (parts[1] > 8 || (parts[1] === 8 && parts[2] >= 12))))) {
+  if (!(parts[0] > 1 || (parts[0] === 1 && (parts[1] > 8 || (parts[1] === 8 && parts[2] >= 13))))) {
     result = result.replace(versionRe, VERSION_LINE);
   }
   result = patchHostAgent(result);
