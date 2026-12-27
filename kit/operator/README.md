@@ -90,8 +90,10 @@ node kit/operator/tools/tg-bus-running-patch.js --apply
 `ctx.get('agentPresets').serviceFor(agent, 'compaction')` (fallback на host — для
 обычной композиции). Затем вызывается `compactNow(agent, signal, sourceCommandId)`;
 `null` и `ManualCompactionError` безопасно превращаются в `compacted:false`, успешный
-результат — в `compacted:true`. Патч идемпотентен, поднимает версию tg-bus до 1.8.10 и не
-трогает model-lock `/model` → 403.
+результат — в `compacted:true`. Холодный `hostAgent` теперь делает `agents.resume` с
+`setup`, монтирующим записанный preset (или default), иначе возобновлённый без
+preset-контура агент не имел бы ни `compaction`, ни остальных preset-сервисов. Патч
+идемпотентен, поднимает версию tg-bus до 1.8.11 и не трогает model-lock `/model` → 403.
 
 ```powershell
 node kit/operator/tools/tg-bus-compaction-patch.js --check

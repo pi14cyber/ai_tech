@@ -7,6 +7,15 @@ const FIXTURE = [
   "export const inject = ['agents', 'llm', 'approval', 'commands'];",
   "// model lock and other routes stay untouched",
   "function apply(ctx) {",
+  "  const hostAgent = async (sessionId) => {",
+  "    const agents = ctx.get('agents');",
+  "    if (!agents) throw new Error('agents service is unavailable');",
+  "    const live = agents.get?.(sessionId);",
+  "    if (live) return live;",
+  "    if (typeof agents.resume !== 'function') throw new Error('agents.resume is unavailable');",
+  "    const handle = await agents.resume({ resumeSessionId: sessionId });",
+  "    return handle?.agent ?? handle;",
+  "  };",
   "  const compact = async (sessionId) => {",
   "    const compaction = ctx.get('compaction');",
   "    if (!compaction) return false;",
@@ -37,7 +46,10 @@ test('tg-bus compaction patch читает сервис из preset-контур
   assert.match(result.text, /const result = await compaction\.compactNow\(agent, controller\.signal/);
   assert.match(result.text, /if \(!result\)/);
   assert.match(result.text, /ManualCompactionError/);
-  assert.match(result.text, /const VERSION = '1\.8\.10';/);
+  assert.match(result.text, /const VERSION = '1\.8\.11';/);
+  assert.match(result.text, /presets\.presetForSession\?\.\(agent\.session\)/);
+  assert.match(result.text, /\.\.\.\(setup \? \{ setup \} : \{\}\)/);
+  assert.match(result.text, /await presets\.mount\(agentCtx, presetId\)/);
   assert.match(result.text, /const after = \(\) => 'untouched';/);
   assert.equal(applyCompactionPatch(result.text).changed, false, 'повторное применение идемпотентно');
   assert.equal(applyCompactionPatch(result.text).text, result.text);
@@ -46,4 +58,17 @@ test('tg-bus compaction patch читает сервис из preset-контур
 test('tg-bus compaction patch отказывается угадывать незнакомый исходник', () => {
   assert.throws(() => applyCompactionPatch("const VERSION = '1.8.9';\nexport function nope() {}"), /якорь compact/);
   assert.throws(() => applyCompactionPatch("const VERSION = '1.8.9';\n  const compact = async (sessionId) => {\n    return false;\n  };\n"), /не похож/);
+});
+
+test('tg-bus compaction patch не пропускает холодный resume без hostAgent-якоря', () => {
+  const noHost = [
+    "const VERSION = '1.8.9';",
+    "function apply(ctx) {",
+    "  const compact = async (sessionId) => {",
+    "    const compaction = ctx.get('compaction');",
+    "    await compaction.compactNow(agent, controller.signal);",
+    "  };",
+    "}",
+  ].join('\n');
+  assert.throws(() => applyCompactionPatch(noHost), /якорь hostAgent/);
 });

@@ -13,8 +13,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION_LINE = "const VERSION = '1.8.10';";
-export const MARKER = 'preset-compaction-v1';
+export const VERSION_LINE = "const VERSION = '1.8.11';";
+export const MARKER = 'preset-compaction-v2';
+export const COMPACT_MARKER = 'preset-compaction-v1';
 
 function indentOf(line) {
   return (String(line).match(/^\s*/) || [''])[0];
@@ -25,92 +26,135 @@ function indentOf(line) {
  * Идемпотентно; export inject и model-lock не меняет.
  * @returns {{changed:boolean,text:string}}
  */
+function patchHostAgent(source) {
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  const lines = source.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^  const hostAgent = async \(sessionId\) => \{$/.test(line));
+  if (start < 0) throw new Error('не найден якорь hostAgent в index.js dsh-telegram');
+  let end = -1;
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (lines[i] === '  };') { end = i; break; }
+  }
+  if (end < 0) throw new Error('не найден конец hostAgent в index.js dsh-telegram');
+  const oldBlock = lines.slice(start, end + 1).join('\n');
+  if (!oldBlock.includes('agents.resume({ resumeSessionId: sessionId })')) {
+    throw new Error('hostAgent не похож на штатный resume без preset-контура — патч не применён');
+  }
+  const block = [
+    '  // preset-compaction-v2: холодный resume обязан собрать preset-контур Agent.',
+    '  const hostAgent = async (sessionId) => {',
+    '    const agents = ctx.get(\'agents\');',
+    '    if (!agents) throw new Error(\'agents service is unavailable\');',
+    '    const live = agents.get?.(sessionId);',
+    '    if (live) return live;',
+    '    if (typeof agents.resume !== \'function\') throw new Error(\'agents.resume is unavailable\');',
+    '    const presets = ctx.get(\'agentPresets\');',
+    '    let setup;',
+    '    if (presets && typeof presets.mount === \'function\') {',
+    '      setup = async (agentCtx, agent) => {',
+    '        let presetId;',
+    '        try { presetId = presets.presetForSession?.(agent.session) || undefined; } catch { /* default preset */ }',
+    '        await presets.mount(agentCtx, presetId);',
+    '      };',
+    '    }',
+    '    const handle = await agents.resume({ resumeSessionId: sessionId, ...(setup ? { setup } : {}) });',
+    '    return handle?.agent ?? handle;',
+    '  };',
+  ];
+  lines.splice(start, end - start + 1, ...block);
+  return lines.join(eol);
+}
+
 export function applyCompactionPatch(text) {
   const source = String(text);
   if (source.includes(MARKER)) return { changed: false, text: source };
+  let result = source;
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
-  const lines = source.split(/\r?\n/);
-  const start = lines.findIndex((line) => /^\s*const compact = async \(sessionId\) => \{/.test(line));
-  if (start < 0) throw new Error('не найден якорь compact() в index.js dsh-telegram');
-  const indent = indentOf(lines[start]);
-  let end = -1;
-  for (let i = start + 1; i < lines.length; i += 1) {
-    if (lines[i] === `${indent}};`) { end = i; break; }
+  if (!source.includes(COMPACT_MARKER)) {
+    const lines = source.split(/\r?\n/);
+    const start = lines.findIndex((line) => /^\s*const compact = async \(sessionId\) => \{/.test(line));
+    if (start < 0) throw new Error('не найден якорь compact() в index.js dsh-telegram');
+    const indent = indentOf(lines[start]);
+    let end = -1;
+    for (let i = start + 1; i < lines.length; i += 1) {
+      if (lines[i] === `${indent}};`) { end = i; break; }
+    }
+    if (end < 0) throw new Error('не найден конец compact() в index.js dsh-telegram');
+    const oldBlock = lines.slice(start, end + 1).join('\n');
+    if (!/ctx\.get\('compaction'\)/.test(oldBlock) || !/compactNow\(agent, controller\.signal/.test(oldBlock)) {
+      throw new Error('compact() не похож на штатную версию 1.8.9 — патч не применён');
+    }
+    const block = [
+      `${indent}// ${MARKER}: compaction принадлежит изолированному preset-контуру Agent.`,
+      `${indent}// Host-плоскость Desktop не публикует compaction; serviceFor читает`,
+      `${indent}// реализацию именно того preset revision, который привязан к agent.ctx.`,
+      `${indent}const resolveCompaction = (agent) => {`,
+      `${indent}  const presets = ctx.get('agentPresets');`,
+      `${indent}  let service = null;`,
+      `${indent}  try {`,
+      `${indent}    service = presets?.serviceFor?.(agent, 'compaction') || null;`,
+      `${indent}  } catch (error) {`,
+      `${indent}    log('warn', \`compact: не удалось прочитать compaction из preset-контура: \${error?.message ?? error}\`);`,
+      `${indent}  }`,
+      `${indent}  // Совместимость с обычной (не preset) композицией, где сервис есть на host.`,
+      `${indent}  return service || ctx.get('compaction') || null;`,
+      `${indent}};`,
+      `${indent}`,
+      `${indent}const compact = async (sessionId) => {`,
+      `${indent}  let agent;`,
+      `${indent}  try {`,
+      `${indent}    agent = await hostAgent(sessionId);`,
+      `${indent}  } catch (error) {`,
+      `${indent}    log('warn', \`compact: агент недоступен: \${error?.message ?? error}\`);`,
+      `${indent}    return false;`,
+      `${indent}  }`,
+      `${indent}  if (!agent) {`,
+      `${indent}    log('warn', 'compact: живой агент сессии не найден');`,
+      `${indent}    return false;`,
+      `${indent}  }`,
+      `${indent}  const compaction = resolveCompaction(agent);`,
+      `${indent}  if (!compaction) {`,
+      `${indent}    log('warn', 'compact: сервис компакции недоступен');`,
+      `${indent}    return false;`,
+      `${indent}  }`,
+      `${indent}  const controller = new AbortController();`,
+      `${indent}  try {`,
+      `${indent}    // Реальные входы CompactionEngine: compactNow(agent, signal, sourceCommandId)`,
+      `${indent}    // и compactIfNeeded(agent, trigger, signal) — принимают АГЕНТА, не сессию.`,
+      `${indent}    if (typeof compaction.compactNow === 'function') {`,
+      `${indent}      const result = await compaction.compactNow(agent, controller.signal, \`bus-compact-\${Date.now()}\`);`,
+      `${indent}      if (!result) {`,
+      `${indent}        log('warn', \`compact: нечего безопасно сокращать для \${shortId(sessionId)} (compactNow вернул null)\`);`,
+      `${indent}        return false;`,
+      `${indent}      }`,
+      `${indent}      log('info', \`compact: compactNow для \${shortId(sessionId)} — заменено \${result.shadowedSeqs?.length ?? '?'} узлов, освобождено ~\${result.shadowedTokenCount ?? '?'} токенов\`);`,
+      `${indent}      return true;`,
+      `${indent}    }`,
+      `${indent}    if (typeof compaction.compactIfNeeded === 'function') {`,
+      `${indent}      const result = await compaction.compactIfNeeded(agent, 'pressure', controller.signal);`,
+      `${indent}      log('info', \`compact: compactIfNeeded для \${shortId(sessionId)}\`);`,
+      `${indent}      return result != null;`,
+      `${indent}    }`,
+      `${indent}    log('warn', 'compact: у сервиса нет compactNow/compactIfNeeded');`,
+      `${indent}    return false;`,
+      `${indent}  } catch (error) {`,
+      `${indent}    const code = error?.name === 'ManualCompactionError' ? \` [\${error.code}]\` : '';`,
+      `${indent}    log('warn', \`compact failed\${code}: \${error?.message ?? String(error)}\`);`,
+      `${indent}    return false;`,
+      `${indent}  }`,
+      `${indent}};`,
+    ];
+    lines.splice(start, end - start + 1, ...block);
+    result = lines.join(eol);
   }
-  if (end < 0) throw new Error('не найден конец compact() в index.js dsh-telegram');
-  const oldBlock = lines.slice(start, end + 1).join('\n');
-  if (!/ctx\.get\('compaction'\)/.test(oldBlock) || !/compactNow\(agent, controller\.signal/.test(oldBlock)) {
-    throw new Error('compact() не похож на штатную версию 1.8.9 — патч не применён');
-  }
-  const block = [
-    `${indent}// ${MARKER}: compaction принадлежит изолированному preset-контуру Agent.`,
-    `${indent}// Host-плоскость Desktop не публикует compaction; serviceFor читает`,
-    `${indent}// реализацию именно того preset revision, который привязан к agent.ctx.`,
-    `${indent}const resolveCompaction = (agent) => {`,
-    `${indent}  const presets = ctx.get('agentPresets');`,
-    `${indent}  let service = null;`,
-    `${indent}  try {`,
-    `${indent}    service = presets?.serviceFor?.(agent, 'compaction') || null;`,
-    `${indent}  } catch (error) {`,
-    `${indent}    log('warn', \`compact: не удалось прочитать compaction из preset-контура: \${error?.message ?? error}\`);`,
-    `${indent}  }`,
-    `${indent}  // Совместимость с обычной (не preset) композицией, где сервис есть на host.`,
-    `${indent}  return service || ctx.get('compaction') || null;`,
-    `${indent}};`,
-    `${indent}`,
-    `${indent}const compact = async (sessionId) => {`,
-    `${indent}  let agent;`,
-    `${indent}  try {`,
-    `${indent}    agent = await hostAgent(sessionId);`,
-    `${indent}  } catch (error) {`,
-    `${indent}    log('warn', \`compact: агент недоступен: \${error?.message ?? error}\`);`,
-    `${indent}    return false;`,
-    `${indent}  }`,
-    `${indent}  if (!agent) {`,
-    `${indent}    log('warn', 'compact: живой агент сессии не найден');`,
-    `${indent}    return false;`,
-    `${indent}  }`,
-    `${indent}  const compaction = resolveCompaction(agent);`,
-    `${indent}  if (!compaction) {`,
-    `${indent}    log('warn', 'compact: сервис компакции недоступен');`,
-    `${indent}    return false;`,
-    `${indent}  }`,
-    `${indent}  const controller = new AbortController();`,
-    `${indent}  try {`,
-    `${indent}    // Реальные входы CompactionEngine: compactNow(agent, signal, sourceCommandId)`,
-    `${indent}    // и compactIfNeeded(agent, trigger, signal) — принимают АГЕНТА, не сессию.`,
-    `${indent}    if (typeof compaction.compactNow === 'function') {`,
-    `${indent}      const result = await compaction.compactNow(agent, controller.signal, \`bus-compact-\${Date.now()}\`);`,
-    `${indent}      if (!result) {`,
-    `${indent}        log('warn', \`compact: нечего безопасно сокращать для \${shortId(sessionId)} (compactNow вернул null)\`);`,
-    `${indent}        return false;`,
-    `${indent}      }`,
-    `${indent}      log('info', \`compact: compactNow для \${shortId(sessionId)} — заменено \${result.shadowedSeqs?.length ?? '?'} узлов, освобождено ~\${result.shadowedTokenCount ?? '?'} токенов\`);`,
-    `${indent}      return true;`,
-    `${indent}    }`,
-    `${indent}    if (typeof compaction.compactIfNeeded === 'function') {`,
-    `${indent}      const result = await compaction.compactIfNeeded(agent, 'pressure', controller.signal);`,
-    `${indent}      log('info', \`compact: compactIfNeeded для \${shortId(sessionId)}\`);`,
-    `${indent}      return result != null;`,
-    `${indent}    }`,
-    `${indent}    log('warn', 'compact: у сервиса нет compactNow/compactIfNeeded');`,
-    `${indent}    return false;`,
-    `${indent}  } catch (error) {`,
-    `${indent}    const code = error?.name === 'ManualCompactionError' ? \` [\${error.code}]\` : '';`,
-    `${indent}    log('warn', \`compact failed\${code}: \${error?.message ?? String(error)}\`);`,
-    `${indent}    return false;`,
-    `${indent}  }`,
-    `${indent}};`,
-  ];
-  lines.splice(start, end - start + 1, ...block);
-  let result = lines.join(eol);
   const versionRe = /^const VERSION = '([^']+)';$/m;
   const version = result.match(versionRe);
   if (!version) throw new Error('не найдена строка VERSION в index.js dsh-telegram');
   const parts = String(version[1]).split('.').map(Number);
-  if (!(parts[0] > 1 || (parts[0] === 1 && (parts[1] > 8 || (parts[1] === 8 && parts[2] >= 10))))) {
+  if (!(parts[0] > 1 || (parts[0] === 1 && (parts[1] > 8 || (parts[1] === 8 && parts[2] >= 11))))) {
     result = result.replace(versionRe, VERSION_LINE);
   }
+  result = patchHostAgent(result);
   return { changed: true, text: result };
 }
 
