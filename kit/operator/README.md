@@ -92,8 +92,7 @@ node kit/operator/tools/tg-bus-running-patch.js --apply
 `null` и `ManualCompactionError` безопасно превращаются в `compacted:false`, успешный
 результат — в `compacted:true`. Холодный `hostAgent` теперь делает `agents.resume` с
 `setup`, монтирующим записанный preset (или default), иначе возобновлённый без
-preset-контура агент не имел бы ни `compaction`, ни остальных preset-сервисов. Патч
-идемпотентен, поднимает версию tg-bus до 1.8.11 и не трогает model-lock `/model` → 403.
+preset-контура агент не имел бы ни `compaction`, ни остальных preset-сервисов. Для очень большого контекста (1M+) штатный потолок summary 65 536 токенов может обрезать ответ; патч временно поднимает `compaction.config.maxTokens` до 131 072 только на один вызов `compactNow` и восстанавливает общий конфиг в `finally`. Патч идемпотентен, поднимает версию tg-bus до 1.8.12 и не трогает model-lock `/model` → 403.
 
 ```powershell
 node kit/operator/tools/tg-bus-compaction-patch.js --check

@@ -13,8 +13,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const VERSION_LINE = "const VERSION = '1.8.11';";
-export const MARKER = 'preset-compaction-v2';
+export const VERSION_LINE = "const VERSION = '1.8.12';";
+export const MARKER = 'preset-compaction-v3';
 export const COMPACT_MARKER = 'preset-compaction-v1';
 
 function indentOf(line) {
@@ -37,6 +37,7 @@ function patchHostAgent(source) {
   }
   if (end < 0) throw new Error('не найден конец hostAgent в index.js dsh-telegram');
   const oldBlock = lines.slice(start, end + 1).join('\n');
+  if (oldBlock.includes('presets.presetForSession')) return source;
   if (!oldBlock.includes('agents.resume({ resumeSessionId: sessionId })')) {
     throw new Error('hostAgent не похож на штатный resume без preset-контура — патч не применён');
   }
@@ -65,6 +66,52 @@ function patchHostAgent(source) {
   return lines.join(eol);
 }
 
+function patchSummaryBudget(source) {
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  const lines = source.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^\s*if \(typeof compaction\.compactNow === 'function'\) \{$/.test(line));
+  if (start < 0) throw new Error('не найден якорь compactNow в index.js dsh-telegram');
+  const nextAt = lines.findIndex((line, i) => i > start && line.trim() === "if (typeof compaction.compactIfNeeded === 'function') {");
+  const indent = start < 0 ? '' : indentOf(lines[start]);
+  if (start < 0) throw new Error('не найден якорь compactNow в index.js dsh-telegram');
+  if (nextAt < 0 || lines[nextAt - 1] !== `${indent}}`) throw new Error('не найден конец ветки compactNow в index.js dsh-telegram');
+  const end = nextAt - 1;
+  const oldBlock = lines.slice(start, end + 1).join('\n');
+  if (!oldBlock.includes('await compaction.compactNow(')) throw new Error('ветка compactNow не похожа на штатную — патч бюджета не применён');
+  const block = [
+    indent + 'if (typeof compaction.compactNow === \'function\') {',
+    indent + '  // preset-compaction-v3: 65k summary cap is too small for a 1M+ context.',
+    indent + '  // Raise only this one call; restore the shared preset service config in finally.',
+    indent + '  const SUMMARY_MAX_TOKENS = 131072;',
+    indent + '  const previousConfig = compaction.config;',
+    indent + '  let raisedConfig = false;',
+    indent + '  if (previousConfig && typeof previousConfig === \'object\' && Number.isFinite(Number(previousConfig.maxTokens)) && Number(previousConfig.maxTokens) > 0 && Number(previousConfig.maxTokens) < SUMMARY_MAX_TOKENS) {',
+    indent + '    try {',
+    indent + '      compaction.config = { ...previousConfig, maxTokens: SUMMARY_MAX_TOKENS };',
+    indent + '      raisedConfig = true;',
+    indent + '      log(\'info\', \`compact: бюджет summary для \${shortId(sessionId)} временно поднят \${previousConfig.maxTokens} → \${SUMMARY_MAX_TOKENS} токенов\`);',
+    indent + '    } catch (error) {',
+    indent + '      log(\'warn\', \`compact: не удалось поднять бюджет summary: \${error?.message ?? error}\`);',
+    indent + '    }',
+    indent + '  }',
+    indent + '  try {',
+    indent + '    const result = await compaction.compactNow(agent, controller.signal, \`bus-compact-\${Date.now()}\`);',
+    indent + '    if (!result) {',
+    indent + '      log(\'warn\', \`compact: нечего безопасно сокращать для \${shortId(sessionId)} (compactNow вернул null)\`);',
+    indent + '      return false;',
+    indent + '    }',
+    indent + '    log(\'info\', \`compact: compactNow для \${shortId(sessionId)} — заменено \${result.shadowedSeqs?.length ?? \'?\'} узлов, освобождено ~\${result.shadowedTokenCount ?? \'?\'} токенов\`);',
+    indent + '    return true;',
+    indent + '  } finally {',
+    indent + '    if (raisedConfig) {',
+    indent + '      try { compaction.config = previousConfig; } catch (error) { log(\'warn\', \`compact: не удалось вернуть бюджет summary: \${error?.message ?? error}\`); }',
+    indent + '    }',
+    indent + '  }',
+    indent + '}',
+  ];
+  lines.splice(start, end - start + 1, ...block);
+  return lines.join(eol);
+}
 export function applyCompactionPatch(text) {
   const source = String(text);
   if (source.includes(MARKER)) return { changed: false, text: source };
@@ -151,10 +198,11 @@ export function applyCompactionPatch(text) {
   const version = result.match(versionRe);
   if (!version) throw new Error('не найдена строка VERSION в index.js dsh-telegram');
   const parts = String(version[1]).split('.').map(Number);
-  if (!(parts[0] > 1 || (parts[0] === 1 && (parts[1] > 8 || (parts[1] === 8 && parts[2] >= 11))))) {
+  if (!(parts[0] > 1 || (parts[0] === 1 && (parts[1] > 8 || (parts[1] === 8 && parts[2] >= 12))))) {
     result = result.replace(versionRe, VERSION_LINE);
   }
   result = patchHostAgent(result);
+  result = patchSummaryBudget(result);
   return { changed: true, text: result };
 }
 

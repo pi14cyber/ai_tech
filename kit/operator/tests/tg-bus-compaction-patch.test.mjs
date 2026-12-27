@@ -46,10 +46,13 @@ test('tg-bus compaction patch читает сервис из preset-контур
   assert.match(result.text, /const result = await compaction\.compactNow\(agent, controller\.signal/);
   assert.match(result.text, /if \(!result\)/);
   assert.match(result.text, /ManualCompactionError/);
-  assert.match(result.text, /const VERSION = '1\.8\.11';/);
+  assert.match(result.text, /const VERSION = '1\.8\.12';/);
   assert.match(result.text, /presets\.presetForSession\?\.\(agent\.session\)/);
   assert.match(result.text, /\.\.\.\(setup \? \{ setup \} : \{\}\)/);
   assert.match(result.text, /await presets\.mount\(agentCtx, presetId\)/);
+  assert.match(result.text, /SUMMARY_MAX_TOKENS = 131072/);
+  assert.match(result.text, /compaction\.config = \{ \.\.\.previousConfig, maxTokens: SUMMARY_MAX_TOKENS \}/);
+  assert.match(result.text, /try \{ compaction\.config = previousConfig; \}/);
   assert.match(result.text, /const after = \(\) => 'untouched';/);
   assert.equal(applyCompactionPatch(result.text).changed, false, 'повторное применение идемпотентно');
   assert.equal(applyCompactionPatch(result.text).text, result.text);
