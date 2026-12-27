@@ -78,6 +78,31 @@ node kit/operator/tools/tg-bus-running-patch.js --apply
 `dsh-sessions.js --проверка-сессии` проверяет, что поле `running` реально
 есть в ответе шины.
 
+## Патч dsh-telegram: compaction для /compact
+
+В Desktop `compaction-basic` и `command-compact` намеренно выключены на host-плоскости:
+их сервис живёт в изолированном preset-контуре каждого Agent. Поэтому host-plugin
+`tg-bus` не видит `ctx.get('compaction')`, а добавление `compaction` в его `export inject`
+оставляет плагин навсегда в ожидании несуществующего host-сервиса и ломает загрузку шины.
+
+`tools/tg-bus-compaction-patch.js` не меняет `inject`: обработчик `/compact` получает
+живого агента и берёт его сервис через официальный
+`ctx.get('agentPresets').serviceFor(agent, 'compaction')` (fallback на host — для
+обычной композиции). Затем вызывается `compactNow(agent, signal, sourceCommandId)`;
+`null` и `ManualCompactionError` безопасно превращаются в `compacted:false`, успешный
+результат — в `compacted:true`. Патч идемпотентен, поднимает версию tg-bus до 1.8.10 и не
+трогает model-lock `/model` → 403.
+
+```powershell
+node kit/operator/tools/tg-bus-compaction-patch.js --check
+node kit/operator/tools/tg-bus-compaction-patch.js --apply
+```
+
+Без `--path` патчатся обе копии: `~/.dsh/profiles/desktop/node_modules/dsh-telegram/lib/index.js`
+и `~/Documents/deepseek-harness/default-workspace/tg-bus/index.js`. Резервная копия —
+`<файл>.bak-tg-bus-compaction`. После применения нужен только согласованный idle-рестарт
+DSH; жёсткий `-NoWaitIdle` запрещён.
+
 ## Перезапуск DSH
 
 `tools/dsh-restart.ps1` — перезапуск DSH с сохранением геометрии окна:

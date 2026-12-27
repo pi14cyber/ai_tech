@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+// Патч dsh-telegram: /compact получает compaction из preset-контура живого агента.
+//
+// В Desktop compaction-basic выключен на host-плоскости и живёт внутри
+// изолированного preset-контура каждого Agent. Поэтому ctx.get('compaction')
+// из host-plugin tg-bus всегда null, а добавление 'compaction' в export inject
+// заставляет плагин ждать несуществующий host-сервис и не загружаться.
+// Официальный доступ к сервису preset-контура: ctx.get('agentPresets').serviceFor(agent, name).
+// Патч сохраняет export inject без изменений; при обновлении dsh-telegram примените снова.
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const VERSION_LINE = "const VERSION = '1.8.10';";
+export const MARKER = 'preset-compaction-v1';
+
+function indentOf(line) {
+  return (String(line).match(/^\s*/) || [''])[0];
+}
+
+/**
+ * Применить патч к исходнику lib/index.js dsh-telegram.
+ * Идемпотентно; export inject и model-lock не меняет.
+ * @returns {{changed:boolean,text:string}}
+ */
+export function applyCompactionPatch(text) {
+  const source = String(text);
+  if (source.includes(MARKER)) return { changed: false, text: source };
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  const lines = source.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^\s*const compact = async \(sessionId\) => \{/.test(line));
+  if (start < 0) throw new Error('не найден якорь compact() в index.js dsh-telegram');
+  const indent = indentOf(lines[start]);
+  let end = -1;
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (lines[i] === `${indent}};`) { end = i; break; }
+  }
+  if (end < 0) throw new Error('не найден конец compact() в index.js dsh-telegram');
+  const oldBlock = lines.slice(start, end + 1).join('\n');
+  if (!/ctx\.get\('compaction'\)/.test(oldBlock) || !/compactNow\(agent, controller\.signal/.test(oldBlock)) {
+    throw new Error('compact() не похож на штатную версию 1.8.9 — патч не применён');
+  }
+  const block = [
+    `${indent}// ${MARKER}: compaction принадлежит изолированному preset-контуру Agent.`,
+    `${indent}// Host-плоскость Desktop не публикует compaction; serviceFor читает`,
+    `${indent}// реализацию именно того preset revision, который привязан к agent.ctx.`,
+    `${indent}const resolveCompaction = (agent) => {`,
+    `${indent}  const presets = ctx.get('agentPresets');`,
+    `${indent}  let service = null;`,
+    `${indent}  try {`,
+    `${indent}    service = presets?.serviceFor?.(agent, 'compaction') || null;`,
+    `${indent}  } catch (error) {`,
+    `${indent}    log('warn', \`compact: не удалось прочитать compaction из preset-контура: \${error?.message ?? error}\`);`,
+    `${indent}  }`,
+    `${indent}  // Совместимость с обычной (не preset) композицией, где сервис есть на host.`,
+    `${indent}  return service || ctx.get('compaction') || null;`,
+    `${indent}};`,
+    `${indent}`,
+    `${indent}const compact = async (sessionId) => {`,
+    `${indent}  let agent;`,
+    `${indent}  try {`,
+    `${indent}    agent = await hostAgent(sessionId);`,
+    `${indent}  } catch (error) {`,
+    `${indent}    log('warn', \`compact: агент недоступен: \${error?.message ?? error}\`);`,
+    `${indent}    return false;`,
+    `${indent}  }`,
+    `${indent}  if (!agent) {`,
+    `${indent}    log('warn', 'compact: живой агент сессии не найден');`,
+    `${indent}    return false;`,
+    `${indent}  }`,
+    `${indent}  const compaction = resolveCompaction(agent);`,
+    `${indent}  if (!compaction) {`,
+    `${indent}    log('warn', 'compact: сервис компакции недоступен');`,
+    `${indent}    return false;`,
+    `${indent}  }`,
+    `${indent}  const controller = new AbortController();`,
+    `${indent}  try {`,
+    `${indent}    // Реальные входы CompactionEngine: compactNow(agent, signal, sourceCommandId)`,
+    `${indent}    // и compactIfNeeded(agent, trigger, signal) — принимают АГЕНТА, не сессию.`,
+    `${indent}    if (typeof compaction.compactNow === 'function') {`,
+    `${indent}      const result = await compaction.compactNow(agent, controller.signal, \`bus-compact-\${Date.now()}\`);`,
+    `${indent}      if (!result) {`,
+    `${indent}        log('warn', \`compact: нечего безопасно сокращать для \${shortId(sessionId)} (compactNow вернул null)\`);`,
+    `${indent}        return false;`,
+    `${indent}      }`,
+    `${indent}      log('info', \`compact: compactNow для \${shortId(sessionId)} — заменено \${result.shadowedSeqs?.length ?? '?'} узлов, освобождено ~\${result.shadowedTokenCount ?? '?'} токенов\`);`,
+    `${indent}      return true;`,
+    `${indent}    }`,
+    `${indent}    if (typeof compaction.compactIfNeeded === 'function') {`,
+    `${indent}      const result = await compaction.compactIfNeeded(agent, 'pressure', controller.signal);`,
+    `${indent}      log('info', \`compact: compactIfNeeded для \${shortId(sessionId)}\`);`,
+    `${indent}      return result != null;`,
+    `${indent}    }`,
+    `${indent}    log('warn', 'compact: у сервиса нет compactNow/compactIfNeeded');`,
+    `${indent}    return false;`,
+    `${indent}  } catch (error) {`,
+    `${indent}    const code = error?.name === 'ManualCompactionError' ? \` [\${error.code}]\` : '';`,
+    `${indent}    log('warn', \`compact failed\${code}: \${error?.message ?? String(error)}\`);`,
+    `${indent}    return false;`,
+    `${indent}  }`,
+    `${indent}};`,
+  ];
+  lines.splice(start, end - start + 1, ...block);
+  let result = lines.join(eol);
+  const versionRe = /^const VERSION = '([^']+)';$/m;
+  const version = result.match(versionRe);
+  if (!version) throw new Error('не найдена строка VERSION в index.js dsh-telegram');
+  const parts = String(version[1]).split('.').map(Number);
+  if (!(parts[0] > 1 || (parts[0] === 1 && (parts[1] > 8 || (parts[1] === 8 && parts[2] >= 10))))) {
+    result = result.replace(versionRe, VERSION_LINE);
+  }
+  return { changed: true, text: result };
+}
+
+export function isCompactionPatched(text) {
+  return String(text).includes(MARKER);
+}
+
+export function defaultTargets() {
+  const home = os.homedir();
+  return [
+    path.join(home, '.dsh', 'profiles', 'desktop', 'node_modules', 'dsh-telegram', 'lib', 'index.js'),
+    path.join(home, 'Documents', 'deepseek-harness', 'default-workspace', 'tg-bus', 'index.js'),
+  ];
+}
+
+function main(argv) {
+  const apply = argv.includes('--apply');
+  const check = argv.includes('--check');
+  const paths = [];
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === '--path' && argv[i + 1]) { paths.push(argv[i + 1]); i += 1; }
+  }
+  const targets = paths.length ? paths : defaultTargets();
+  let bad = 0;
+  for (const file of targets) {
+    if (!fs.existsSync(file)) { console.log(`нет файла: ${file}`); bad += 1; continue; }
+    const before = fs.readFileSync(file, 'utf8');
+    if (isCompactionPatched(before)) { console.log(`уже пропатчен: ${file}`); continue; }
+    if (!apply) { console.log(`НЕ пропатчен: ${file}`); bad += 1; continue; }
+    try {
+      const result = applyCompactionPatch(before);
+      if (result.changed) {
+        const backup = file + '.bak-tg-bus-compaction';
+        if (!fs.existsSync(backup)) fs.copyFileSync(file, backup);
+        fs.writeFileSync(file, result.text, 'utf8');
+        console.log(`пропатчен: ${file} (резервная копия ${backup})`);
+      }
+    } catch (error) {
+      console.log(`ОШИБКА ${file}: ${error.message}`); bad += 1;
+    }
+  }
+  if (check) console.log(bad ? `проверка: не пропатчено или недоступно — ${bad}` : 'проверка: все цели пропатчены');
+  return bad ? 1 : 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2));
+}
