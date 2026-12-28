@@ -5,6 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 
 // Интеграционный регресс по РЕАЛЬНОМУ module.js Telegram-модуля:
 // max-tokens -> onTurnEnd -> /compact -> (только при compacted:true) /inject
@@ -95,6 +96,12 @@ test('реальный module.js: max-tokens → успешный /compact → /
   assert.match(logText, /max-tokens → запрашиваю \/compact/);
   assert.match(logText, /compact выполнен, повторяю последний запрос/);
   assert.match(logText, /повтор после compact отправлен/);
+  const witness = {
+    module: MODULE_JS, moduleSha256: createHash('sha256').update(source).digest('hex'),
+    sessionId: SID, lastUserText: USER_TEXT,
+    calls: after.map(({ order, method, path: url, body, at, bot }) => ({ order, method, path: url, body, at, bot: !!bot })),
+  };
+  console.log('WITNESS_AUTOCOMPACT ' + JSON.stringify(witness));
 });
 
 function commonBotRoute(url) { return typeof url === 'string' && /^\/bot[^/]+\/(sendMessage|editMessageText|answerCallbackQuery|setMyCommands)$/.test(url); }
