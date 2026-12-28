@@ -260,20 +260,54 @@ def cmd_request(args) -> int:
     if not answer.exists():
         print("ИТОГ: 2 — нет заготовки ответа: %s" % rel(answer))
         return 2
-    if find_row(request.name):
-        update_row(request.name, Что="внешний запрос: " + args.тема, Статус="ждёт-ответа")
-    else:
-        add_row([today(), request.name, "внешний запрос: " + args.тема, "", "", "", "ждёт-ответа"])
+    # Запрос без владельца не существует как рабочий запрос: иначе внешний
+    # watcher отработает его, а нотификатору некуда доставить готовый ответ.
+    # DSH передаёт id сессии инструментам pwsh; cua_run_code его не наследует,
+    # поэтому для такого вызова владелец задаётся явно: --session <id>.
+    sid = (getattr(args, "session_id", "") or os.environ.get("DSH_SESSION_ID", "")).strip()
+    if not sid:
+        print("ОШИБКА: запрос %s не зарегистрирован: нет владельца-сессии. "
+              "Запустите из инструмента с DSH_SESSION_ID или укажите --session <session-id>."
+              % args.id)
+        return 2
+    if str(HERE.parent) not in sys.path:
+        sys.path.insert(0, str(HERE.parent))
+    try:
+        from inbox_owner import claim_path, claim_request, load_claim
+        existed = load_claim(args.id) is not None
+        claim_request(args.id, sid)
+    except Exception as error:
+        print("ОШИБКА: запрос %s не зарегистрирован: не удалось закрепить за %s: %s"
+              % (args.id, sid, error))
+        return 2
+    registered = False
+    try:
+        if find_row(request.name):
+            registered = update_row(request.name, Что="внешний запрос: " + args.тема,
+                                    Статус="ждёт-ответа")
+        else:
+            add_row([today(), request.name, "внешний запрос: " + args.тема,
+                     "", "", "", "ждёт-ответа"])
+            registered = True
+    except Exception:
+        # Регистрация и закрепление — одна операция: не оставляем ни строку
+        # журнала без owner, ни новый claim от неудавшейся регистрации.
+        if not existed:
+            try:
+                claim_path(args.id).unlink(missing_ok=True)
+            except Exception:
+                pass
+        raise
+    if not registered:
+        if not existed:
+            try:
+                claim_path(args.id).unlink(missing_ok=True)
+            except Exception:
+                pass
+        print("ОШИБКА: запрос %s не зарегистрирован: строка журнала не обновлена" % args.id)
+        return 2
     print("запрос зарегистрирован: %s (ждёт-ответа)" % args.id)
-    sid = os.environ.get("DSH_SESSION_ID", "").strip()
-    if sid:
-        try:
-            sys.path.insert(0, str(HERE.parent))
-            from inbox_owner import claim_request
-            claim_request(args.id, sid)
-            print("владелец сессии: %s" % sid)
-        except Exception as error:
-            print("внимание: заявка не закреплена за сессией: %s" % error)
+    print("владелец сессии: %s" % sid)
     return 0
 
 
@@ -579,6 +613,8 @@ def main(argv=None) -> int:
     req = sub.add_parser("запрос")
     req.add_argument("id")
     req.add_argument("--тема", required=True)
+    req.add_argument("--session", dest="session_id", default="",
+                     help="id сессии-заказчика (по умолчанию DSH_SESSION_ID)")
     close = sub.add_parser("закрыть")
     close.add_argument("id")
     close.add_argument("--выехал", default="")

@@ -66,6 +66,9 @@ def write_claim(claim: dict) -> None:
 
 def claim_request(rid: str, session_id: str) -> dict:
     """Закрепить запрос за сессией. Идемпотентно; чужую заявку не перехватывает."""
+    session_id = str(session_id or "").strip()
+    if not session_id:
+        raise ValueError("пустой sessionId: закреплять запрос не за кем")
     req = REQUEST_DIR / (rid + ".md")
     if not req.exists():
         raise ValueError("нет файла запроса: %s" % req.relative_to(ROOT).as_posix())
