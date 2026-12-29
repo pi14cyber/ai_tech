@@ -4988,6 +4988,7 @@ export class VoiceOperatorService extends TypertRemoteService {
     this.pendingInterruption = '';
     this.loopbackProc = null;
     this.loadState = null;
+    this.lastLoadedModel = '';
     this.voiceRecoveryFor = '';
     this.voiceRecoveryTimer = null;
     this.sttWarmAt = 0;
@@ -6020,7 +6021,10 @@ export class VoiceOperatorService extends TypertRemoteService {
   scheduleLoadStateClear() {
     this.cancelLoadStateClear();
     const current = this.loadState;
-    if (!current || current.active) return;
+    // Success/cancel notices are transient. An error stays visible until the
+    // next load attempt explicitly replaces the state; five seconds was too
+    // short to read a backend failure and hid it before the owner could act.
+    if (!current || current.active || current.ok === false) return;
     this.loadStateClearTimer = setTimeout(() => {
       this.loadStateClearTimer = null;
       if (this.loadState === current && !this.loadState.active) {
@@ -6153,6 +6157,10 @@ export class VoiceOperatorService extends TypertRemoteService {
     const baseUrlRaw = this.config.operator.baseUrl;
     if (!name || !isLoopbackUrl(baseUrlRaw)) return { ok: false, error: 'недопустимая модель или адрес роутера' };
     const baseUrl = normalizeBaseUrl(baseUrlRaw);
+    // Router profiles may legitimately spend up to 600 s loading large model
+    // weights. Aborting earlier left the backend loading invisibly while the
+    // HUD reported a false timeout failure.
+    const loadTimeoutMs = Math.max(660000, Number(this.config.operator?.loadTimeoutMs) || 0);
     try {
       trace('host', 'model-load-start', { model: name });
       const router = await this.ensureRouterRunning(onRouterStatus, signal);
@@ -6176,7 +6184,7 @@ export class VoiceOperatorService extends TypertRemoteService {
       }
       const response = await (async () => {
         try {
-          const timeoutSignal = AbortSignal.timeout(Number(this.config.operator?.loadTimeoutMs) || 180000);
+          const timeoutSignal = AbortSignal.timeout(loadTimeoutMs);
           return await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local' },
@@ -6200,15 +6208,29 @@ export class VoiceOperatorService extends TypertRemoteService {
           detail = body?.error?.message || body?.error || detail;
         } catch { /* ignore */ }
         trace('host', 'model-load-error', { model: name, error: String(detail).slice(0, 300) });
-        return { ok: false, error: String(detail).slice(0, 300) };
+        return { ok: false, error: String(detail).slice(0, 900) };
       }
       await response.json().catch(() => null);
       trace('host', 'model-load-done', { model: name });
       return { ok: true, model: name, loaded: true };
     } catch (error) {
       if (signal && signal.aborted) return { ok: false, cancelled: true, error: 'Загрузка остановлена хозяином' };
-      trace('host', 'model-load-error', { model: name, error: error instanceof Error ? error.message : String(error) });
-      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      let detail = error instanceof Error ? error.message : String(error);
+      const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError' || /aborted due to timeout/i.test(detail);
+      if (timedOut) {
+        let routerState = '';
+        try {
+          const origin = new URL(baseUrl).origin;
+          const statusResponse = await fetch(`${origin}/status`, { signal: AbortSignal.timeout(1500) });
+          if (statusResponse.ok) {
+            const info = (await statusResponse.json())?.models?.[name];
+            if (info?.phase) routerState = ` Роутер: ${info.phase} — ${String(info.detail || '').slice(0, 500)}.`;
+          }
+        } catch { /* router may itself be unavailable */ }
+        detail = `Не дождались загрузки модели ${name} за ${Math.round(loadTimeoutMs / 1000)} с.${routerState}`;
+      }
+      trace('host', 'model-load-error', { model: name, error: detail.slice(0, 900) });
+      return { ok: false, error: detail.slice(0, 900) };
     }
   }
 
@@ -6275,6 +6297,8 @@ export class VoiceOperatorService extends TypertRemoteService {
   async loadModel(model, options = {}) {
     const name = String(model || this.config.operator.model || '').trim();
     if (!name) return { ok: false, error: 'не выбрана модель оператора' };
+    const activeRuntime = this.runtime(this.activeSessionId || '');
+    const previousModel = String(this.lastLoadedModel || activeRuntime?.state?.options?.operatorModel || this.config.operator?.model || '').trim();
     if (this.loadState && this.loadState.active) {
       return { ok: false, error: 'Загрузка уже идёт', model: name, load: this.publicLoadState() };
     }
@@ -6287,9 +6311,8 @@ export class VoiceOperatorService extends TypertRemoteService {
       return error;
     };
     const assertNotCancelled = () => { if (loadSignal.aborted) throw stopError(); };
-    // The loaded model is the operator model: persist the choice for every
-    // session runtime so the first utterance does not lazily load another model.
-    try { if (this.config.operator) this.config.operator.model = name; } catch { /* ignore */ }
+    // Publish the choice for this attempt; commit it permanently only after a
+    // successful load. Failures restore previousModel below.
     try {
       for (const runtime of this.runtimes.values()) {
         runtime.state.options.operatorModel = name;
@@ -6322,6 +6345,7 @@ export class VoiceOperatorService extends TypertRemoteService {
     };
     trace('host', 'load-all-start', { model: name, sttEngine });
     let currentStep = 'router';
+    let backendLoaded = false;
     const phaseText = {
       checking_memory: 'проверяю свободную видеопамять и RAM',
       unloading: 'освобождаю видеокарты под модель',
@@ -6338,8 +6362,10 @@ export class VoiceOperatorService extends TypertRemoteService {
       } else if (phase === 'router-waiting') {
         this.updateLoadState({ stage: 'router', message: `Запускаю локальный роутер… ${Math.ceil((Number(info.elapsedMs) || 0) / 1000)} с` }, { id: 'router', status: 'loading', detail: 'ожидание /health' });
       } else if (phase === 'router-ready') {
+        currentStep = 'model';
         this.updateLoadState({ stage: 'model', message: `Роутер готов. Загружаю модель ${name}…` }, { id: 'router', status: 'done', detail: '127.0.0.1:18080 отвечает' });
       } else if (phase.startsWith('model-')) {
+        currentStep = 'model';
         const modelPhase = phase.slice(6);
         const detail = String(info.detail || phaseText[modelPhase] || modelPhase);
         const measured = Number(info.percent);
@@ -6356,6 +6382,7 @@ export class VoiceOperatorService extends TypertRemoteService {
       this.updateLoadState({ stage: 'router', indeterminate: true, message: 'Проверяю локальный роутер…' }, { id: 'router', status: 'loading' });
       const modelRes = await this.startModelBackend(name, onRouterStatus, loadSignal);
       if (!modelRes.ok) throw new Error(modelRes.error || 'модель не загрузилась');
+      backendLoaded = true;
       assertNotCancelled();
       this.updateLoadState({ stage: 'model', indeterminate: true, message: `Модель ${name} ответила на тестовый запрос. Проверяю готовность…` }, { id: 'router', status: 'done', detail: '127.0.0.1:18080 отвечает' });
       this.updateLoadState({}, { id: 'model', status: 'loading', detail: 'модель загружена, проверяю ответ' });
@@ -6414,6 +6441,8 @@ export class VoiceOperatorService extends TypertRemoteService {
       } else {
         trace('host', 'model-voice-recovered-silently', { model: name });
       }
+      this.lastLoadedModel = name;
+      try { if (this.config.operator) this.config.operator.model = name; } catch { /* ignore */ }
       if (this.loadAbort === loadAbort) this.loadAbort = null;
       return { ok: true, model: name, loaded: true, allLoaded: true, load: this.publicLoadState(), greeting: options?.quiet ? '' : greetingText };
     } catch (error) {
@@ -6426,10 +6455,24 @@ export class VoiceOperatorService extends TypertRemoteService {
         trace('host', 'load-all-cancelled', { model: name, stage: currentStep });
         return { ok: false, cancelled: true, error: 'Загрузка остановлена хозяином', model: name, loaded: false, allLoaded: false, load: this.publicLoadState() };
       }
-      this.updateLoadState({ active: false, ok: false, finishedAt: nowIso(), indeterminate: false, message: `Ошибка загрузки: ${detail.slice(0, 240)}`, stage: currentStep }, { id: currentStep, status: 'error', detail: detail.slice(0, 200) });
+      let rollbackNote = '';
+      if (!backendLoaded && previousModel && previousModel !== name) {
+        try {
+          if (this.config.operator) this.config.operator.model = previousModel;
+          for (const runtime of this.runtimes.values()) {
+            runtime.state.options.operatorModel = previousModel;
+            runtime.state.operatorModel = previousModel;
+            runtime.touch(true);
+          }
+          this.rememberPreferences(this.runtime(this.activeSessionId || ''));
+          rollbackNote = ` Выбор оператора возвращён на ${previousModel}.`;
+          trace('host', 'load-choice-rolled-back', { failed: name, restored: previousModel });
+        } catch { /* rollback is best-effort; keep original error */ }
+      }
+      this.updateLoadState({ active: false, ok: false, finishedAt: nowIso(), indeterminate: false, message: `Ошибка загрузки: ${detail.slice(0, 800)}${rollbackNote}`, stage: currentStep }, { id: currentStep, status: 'error', detail: detail.slice(0, 500) });
       if (currentStep === 'voice') this.warmSpeechAt = 0;
       trace('host', 'load-all-error', { model: name, stage: currentStep, error: detail });
-      return { ok: false, error: detail, model: name, loaded: false, load: this.publicLoadState() };
+      return { ok: false, error: detail, model: name, loaded: false, ...(rollbackNote ? { rolledBackTo: previousModel } : {}), load: this.publicLoadState() };
     }
   }
 

@@ -56,6 +56,7 @@ RECIPES_FILE = os.environ.get("LOCAL_ROUTER_RECIPES", os.path.join(HERE, "instal
 AUTO_EXE = os.environ.get("LOCAL_ROUTER_AUTO_EXE", r"C:\llama-b13368-test\llama-server.exe")
 CATALOG_TTL_SEC = float(os.environ.get("LOCAL_ROUTER_CATALOG_TTL", "30"))
 _CATALOG_CACHE: dict = {"at": 0.0, "profiles": [], "invalid": []}
+PREVIOUS: dict[str, str] = {}       # alias being loaded -> model evicted for it
 
 from catalog_registry import build_catalog, load_json, roots_from_env  # noqa: E402
 
@@ -260,6 +261,10 @@ def unload(alias: str, reason: str) -> bool:
         proc.wait(timeout=20)
     except Exception:
         pass
+    # /status is a live view, not a history of past successes. Keeping a
+    # removed process as phase=ready made the HUD claim two models were loaded.
+    LOADING.pop(alias, None)
+    PREVIOUS.pop(alias, None)
     log("unload", alias=alias, reason=reason, pid=entry.get("pid"))
     return True
 
@@ -350,6 +355,17 @@ def join_job(proc) -> None:
         pass
 
 
+def backend_error_tail(path: str, max_lines: int = 5, max_chars: int = 900) -> str:
+    """Last meaningful lines of a failed backend's own log for the user/HUD."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            lines = [line.strip() for line in handle if line.strip()]
+        text = " | ".join(lines[-max_lines:])
+        return text[-max_chars:]
+    except OSError:
+        return ""
+
+
 def start(prof: dict) -> tuple[int | None, str]:
     alias = prof["alias"]
     exe = prof.get("exe") or EXE
@@ -390,7 +406,14 @@ def start(prof: dict) -> tuple[int | None, str]:
             note(alias, "cancelled", "Загрузка остановлена хозяином", pid=proc.pid, port=prof["port"])
             return None, "cancelled"
         if proc.poll() is not None:
-            return None, f"сервер {alias} завершился при запуске"
+            code = proc.poll()
+            tail = backend_error_tail(os.path.join(LOG_DIR, f"router-{alias}.log"))
+            message = f"сервер {alias} завершился при запуске (код {code})"
+            if tail:
+                message += ": " + tail
+            log("start_failed", alias=alias, exitCode=code, tail=tail)
+            note(alias, "error", message, pid=proc.pid, port=prof["port"], exitCode=code)
+            return None, message
         mem = process_memory_metrics(proc)
         vram_delta = max(0, vram_used_mb() - vram_before)
         # Композитный фактический след загрузки: резидентная память процесса
@@ -435,7 +458,15 @@ def start(prof: dict) -> tuple[int | None, str]:
             pass
         time.sleep(1)
     proc.kill()
+    try:
+        proc.wait(timeout=10)
+    except Exception:
+        pass
+    tail = backend_error_tail(os.path.join(LOG_DIR, f"router-{alias}.log"))
     message = f"сервер {alias} не поднялся за {timeout_sec} с"
+    if tail:
+        message += ": " + tail
+    log("start_timeout", alias=alias, timeoutSec=timeout_sec, tail=tail)
     note(alias, "error", message)
     return None, message
 
@@ -474,6 +505,7 @@ def ensure(alias: str) -> tuple[int | None, str]:
             return None, msg
         gone = unload_others(alias, min_idle=0)
         if gone:
+            PREVIOUS[alias] = gone[-1]
             log("unloaded_for", alias=alias, others=gone)
             note(alias, "unloading", "Выгружаю предыдущую модель: " + ", ".join(gone), port=prof["port"])
             time.sleep(2)
@@ -495,6 +527,7 @@ def ensure(alias: str) -> tuple[int | None, str]:
         port, err = start(prof)
         if port:
             LAST_ERROR.pop(alias, None)
+            PREVIOUS.pop(alias, None)
         elif err:
             note(alias, "error", err, port=prof["port"])
         return port, err
@@ -614,8 +647,19 @@ class Handler(BaseHTTPRequestHandler):
         if port is None:
             if err == "cancelled":
                 return self.send_json(499, {"error": {"message": "Загрузка модели отменена хозяином", "type": "cancelled", "model": alias}})
+            # The selected replacement failed. Keep the operator usable: bring
+            # back the model that was evicted for it wherever possible. The
+            # original error is preserved and returned even after restoration.
+            fallback = PREVIOUS.get(alias)
+            if fallback and fallback != alias and not err.startswith("Сначала завершается запрос"):
+                log("restore_previous", alias=alias, previous=fallback, afterError=err[:300])
+                restored, restore_error = ensure(fallback)
+                if restored:
+                    err += f". Предыдущая модель {fallback} восстановлена."
+                else:
+                    err += f". Не удалось восстановить предыдущую модель {fallback}: {restore_error}"
             return self.send_json(503, {"error": {"message": err,
-                                                 "type": "memory_guard",
+                                                 "type": "model_load_error",
                                                  "model": alias}})
         ACTIVE[alias] = ACTIVE.get(alias, 0) + 1
         try:

@@ -527,3 +527,15 @@ test('каталог моделей оператора обновляется п
   assert.ok(snapshotStart > index.indexOf('  async loadCatalog() {'));
   assert.match(index.slice(snapshotStart, snapshotStart + 600), /this\.maybeRefreshCatalog\(\)/);
 });
+
+test('ошибка загрузки модели остаётся видимой, не обрывается раньше роутера и откатывает выбор', () => {
+  const index = read('lib/index.js');
+  assert.match(index, /const loadTimeoutMs = Math\.max\(660000, Number\(this\.config\.operator\?\.loadTimeoutMs\) \|\| 0\)/);
+  assert.match(index, /if \(!current \|\| current\.active \|\| current\.ok === false\) return;/);
+  assert.match(index, /Не дождались загрузки модели \$\{name\} за \$\{Math\.round\(loadTimeoutMs \/ 1000\)\} с/);
+  assert.match(index, /trace\('host', 'model-load-error', \{ model: name, error: detail\.slice\(0, 900\) \}\)/);
+  assert.match(index, /if \(!backendLoaded && previousModel && previousModel !== name\)/);
+  assert.match(index, /runtime\.state\.options\.operatorModel = previousModel/);
+  assert.match(index, /trace\('host', 'load-choice-rolled-back', \{ failed: name, restored: previousModel \}\)/);
+  assert.match(index, /this\.lastLoadedModel = name/);
+});

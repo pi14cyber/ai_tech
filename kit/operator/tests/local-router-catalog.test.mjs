@@ -107,3 +107,17 @@ test('selecting another model evicts the idle previous model before loading the 
   assert.match(ensure, /return None, msg/, 'an active previous request is never killed');
   assert.doesNotMatch(ensure, /if allow_spill:\s*\n\s*# большая модель/, 'eviction no longer depends on allow_spill');
 });
+
+test('failed model start reports backend reason, clears live status and restores previous model', () => {
+  const source = fs.readFileSync(path.join(MODULE_DIR, 'model-router.py'), 'utf8');
+  assert.match(source, /def backend_error_tail\(/);
+  assert.match(source, /завершился при запуске \(код \{code\}\)/);
+  assert.match(source, /log\("start_failed".*exitCode=code/);
+  assert.match(source, /log\("start_timeout".*timeoutSec=timeout_sec/);
+  assert.match(source, /LOADING\.pop\(alias, None\)/, 'unloaded model is not reported as ready');
+  const handler = source.slice(source.indexOf('port, err = ensure(alias)'), source.indexOf('ACTIVE[alias] = ACTIVE.get(alias, 0) + 1'));
+  assert.match(handler, /fallback = PREVIOUS\.get\(alias\)/);
+  assert.match(handler, /restored, restore_error = ensure\(fallback\)/);
+  assert.match(handler, /Предыдущая модель \{fallback\} восстановлена/);
+  assert.match(handler, /"type": "model_load_error"/);
+});
