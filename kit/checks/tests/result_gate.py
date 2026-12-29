@@ -435,6 +435,11 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "отменить":
             g = load_gate(ROOT, a.сессия)
             if not g: print("ворот нет"); return 1
+            acc_status = (g.get("acceptance") or {}).get("status")
+            if g.get("status") == "waiting_acceptance" or acc_status in {"pending", "dispatching", "judging", "dispatch_retry"}:
+                journal(ROOT, "gate_cancel_refused", sessionId=a.сессия, acceptanceStatus=acc_status)
+                print("ОТКАЗ: ворота ждут вердикт независимого судьи; отменять или заменять их до применения вердикта нельзя", file=sys.stderr)
+                return 1
             g["status"] = "cancelled"; g["cancelReason"] = a.причина; save_gate(ROOT, g)
             journal(ROOT, "gate_cancelled", sessionId=a.сессия, reason=a.причина)
             print("ворота отменены"); return 0

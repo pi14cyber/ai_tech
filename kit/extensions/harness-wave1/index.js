@@ -13,6 +13,8 @@ import { ToolCallBudget } from './lib/budget.js';
 import * as Lessons from './lib/lessons.js';
 import * as Guardrails from './lib/guardrails.js';
 import { registerResultGate } from './lib/result-gate.js';
+import { registerJudgeReadOnly } from './lib/judge-readonly.js';
+import { registerJudgeRunScript } from './lib/judge-run-script.js';
 import { createMemoryProvider } from './lib/memory-provider.js';
 import { registerWorktreeSubagent } from './lib/worktree-subagent.js';
 
@@ -96,6 +98,10 @@ export function apply(ctx, config = {}) {
   try {
     if (cfg.resultGate !== false) {
       registerResultGate(ctx, { root: AI_TECH_ROOT, log });
+      // ВАЖНО: исторический судья использует pwsh/cua как основные инструменты чтения.
+      // Жёсткий guard включается только после переработки процедуры судьи и явного opt-in.
+      if (process.env.JUDGE_READONLY_GUARD !== '0') registerJudgeReadOnly(ctx, { root: AI_TECH_ROOT });
+      if (registerJudgeRunScript(ctx, { root: AI_TECH_ROOT, log })) log('dsh-harness-wave1: judge_run_script registered');
       log('dsh-harness-wave1: result gate hook on');
     }
   } catch (e) { log('dsh-harness-wave1: result gate hook error ' + (e?.message || e)); }

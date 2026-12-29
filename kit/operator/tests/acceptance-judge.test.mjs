@@ -65,6 +65,11 @@ test('finished result goes to independent judge: accept closes, return reopens a
     gate = read(gateFile);
     assert.equal(created, 1, 'создан субагент-судья, а не top-level сессия');
     assert.equal(gate.acceptance.status, 'judging');
+    const cancelDuringJudge = run(root, ['отменить', '--сессия', sid, '--причина', 'новая заявка во время активного судьи']);
+    assert.notEqual(cancelDuringJudge.status, 0, 'отмена ворот во время активного судьи должна быть отклонена');
+    assert.match(cancelDuringJudge.stderr, /ждут вердикт независимого судьи/);
+    assert.equal(read(gateFile).status, 'waiting_acceptance');
+    assert.equal(read(gateFile).acceptance.status, 'judging');
     const firstJudge = gate.acceptance.judgeSessionId;
     assert.match(firstJudge, /^session-/); assert.notEqual(firstJudge, sid);
     const judgeMsg = sent.find((x) => x.kind === 'judge');
@@ -86,7 +91,7 @@ test('finished result goes to independent judge: accept closes, return reopens a
     for (const registry of ['agent-laws.md', 'laws.json', 'standards.json', 'principles.md', 'practices/registry.json', 'RESULT-GATE.md']) assert.ok(judgeMsg.text.includes(registry), 'судье передана ссылка на реестр ' + registry);
     assert.ok(judgeMsg.text.includes('L-14'), 'в списке законов есть новый L-14');
     assert.ok(!judgeMsg.text.includes('{{'), 'в промпте не осталось незаполненных placeholder');
-    assert.ok(judgeMsg.text.length < 5000, 'промпт судьи сокращён, детали читаются из реестров');
+    assert.ok(judgeMsg.text.length < 5500, 'промпт судьи сокращён, детали читаются из реестров');
     assert.ok(judgeMsg.text.includes('submissionHash:'), 'в пакете есть submissionHash');
     assert.ok(judgeMsg.text.includes('rubricHash:'), 'в пакете есть rubricHash');
     assert.match(judgeMsg.text, /result-gate[\\/]+acceptance[\\/]+session-acceptance-test\.[^\\/]+\.r1\.verdict\.json/);

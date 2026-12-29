@@ -88,7 +88,7 @@ export function buildJudgePrompt(root, gate, ownerSessionId, judgeSessionId = ow
     'Ты — только оценивающий субагент; отдельная top-level сессия и отдельные ворота не создаются.',
     `Файл вердикта, который должен создать ты: ${outFileCmd}`,
     'Работай самостоятельно: не спрашивай у автора разрешения и не проси его переформулировать критерии.',
-    'Никаких команд, тестов, субагентов, собственных ворот и правок рабочей области: только чтение переданных файлов и запись вердикта в указанный путь.',
+    'Не запускай команды вручную: read/grep/glob, read-only pwsh и judge_run_script (короткий скрипт в scratch судьи, workspace-write только на scratch) — можно; cua_run_code, субагенты, сеть, правка репо/сервисов/секретов запрещены.',
     'Создай JSON-файл вердикта ровно в указанном месте; requirements должен покрывать все существенные требования человека. Если доказательств недостаточно — это missing/unclear, а не повод идти выполнять задачу.',
     'Совместимость с прежним хуком: если DSH сам пришлёт предупреждение «⛔ DSH-ХУК ВОРОТ РЕЗУЛЬТАТА», разрешено выполнить только его служебные команды открытия/проверки/закрытия собственных ворот как книгу учёта — это не часть оценки и не разрешает менять результат, запускать тесты или решать задачу.',
   ].join('\n');
@@ -111,7 +111,7 @@ export async function dispatchAcceptanceJudge(root, gate, sessionId, deps = {}) 
   const prompt = buildJudgePrompt(root, gate, sessionId, judgeSessionId, { session: sessionInfo || {} });
   let started = null;
   if (typeof deps.startJudgeSubagent === 'function') {
-    try { started = await deps.startJudgeSubagent({ parentSessionId: sessionId, childId: judgeSessionId, prompt, label: 'Независимый судья приёмки', provider: 'spawn' }); }
+    try { started = await deps.startJudgeSubagent({ parentSessionId: sessionId, childId: judgeSessionId, prompt, label: 'Независимый судья приёмки', provider: 'spawn', readOnly: true }); }
     catch (e) { started = { ok: false, error: String(e?.message || e) }; }
   } else if (typeof deps.sendJudge === 'function') {
     // Совместимость с тестовыми/кастомными транспортами; production сюда не идёт.
@@ -119,7 +119,7 @@ export async function dispatchAcceptanceJudge(root, gate, sessionId, deps = {}) 
     catch (e) { started = { ok: false, error: String(e?.message || e) }; }
   } else {
     try {
-      const r = await N.запросJson(`${N.ПО_УМОЛЧАНИЮ.busUrl}/subagent/start`, { метод: 'POST', тело: { parentSessionId: sessionId, childId: judgeSessionId, prompt, label: 'Независимый судья приёмки', provider: 'spawn' }, токен: N.токенШины(), timeoutMs: 30000 });
+      const r = await N.запросJson(`${N.ПО_УМОЛЧАНИЮ.busUrl}/subagent/start`, { метод: 'POST', тело: { parentSessionId: sessionId, childId: judgeSessionId, prompt, label: 'Независимый судья приёмки', provider: 'spawn', readOnly: true }, токен: N.токенШины(), timeoutMs: 30000 });
       if (r?.ok && r?.данные?.ok) started = { ok: true, childId: String(r.данные.childId || ''), name: r.данные.name || '', messageId: r.данные.messageId || null };
       else started = { ok: false, error: r?.ошибка || r?.данные?.error || `HTTP ${r?.status ?? '?'}` };
     } catch (e) { started = { ok: false, error: String(e?.message || e) }; }
