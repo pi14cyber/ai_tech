@@ -459,21 +459,25 @@ def ensure(alias: str) -> tuple[int | None, str]:
         note(alias, "checking_memory", "Проверяю свободную видеопамять и RAM", port=prof["port"])
         need, free_v, free_r = budget(prof)
         allow_spill = bool(prof.get("allow_spill"))
-        if allow_spill:
-            # большая модель забирает карты целиком: сначала убираем своих
-            gone = unload_others(alias)
-            if gone:
-                log("unloaded_for", alias=alias, others=gone)
-                note(alias, "unloading", "Освобождаю видеокарты под модель: " + ", ".join(gone), port=prof["port"])
-                time.sleep(2)
-                need, free_v, free_r = budget(prof)
-        if not fits(need, free_v, free_r, allow_spill):
-            gone = unload_idle(except_alias=alias)
-            if gone:
-                log("unloaded_for", alias=alias, others=gone)
-                note(alias, "unloading", "Освобождаю видеокарты под модель: " + ", ".join(gone), port=prof["port"])
-                time.sleep(2)
-                need, free_v, free_r = budget(prof)
+        # The router owns local inference for the voice operator: one selected
+        # model replaces the previously selected one. Do not keep two models
+        # resident just because the TTL has not expired — that exhausted both
+        # GPUs and made the second model thrash or fail to load. Never kill an
+        # in-flight model request; refuse clearly and let the caller retry.
+        busy_others = [other for other in OWNED if other != alias and ACTIVE.get(other)]
+        if busy_others:
+            msg = ("Сначала завершается запрос к уже выбранной модели: "
+                   + ", ".join(busy_others) + ". Повторите выбор после его завершения.")
+            LAST_ERROR[alias] = msg
+            log("replace_busy", alias=alias, others=busy_others)
+            note(alias, "error", msg, port=prof["port"])
+            return None, msg
+        gone = unload_others(alias, min_idle=0)
+        if gone:
+            log("unloaded_for", alias=alias, others=gone)
+            note(alias, "unloading", "Выгружаю предыдущую модель: " + ", ".join(gone), port=prof["port"])
+            time.sleep(2)
+            need, free_v, free_r = budget(prof)
         if not fits(need, free_v, free_r, allow_spill):
             busy = ", ".join("%s (%s)" % (a, e["port"]) for a, e in OWNED.items())
             msg = (f"для {alias} нужно {need // 1024} ГБ видеопамяти целиком, "

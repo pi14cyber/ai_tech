@@ -95,3 +95,15 @@ print(json.dumps({"profiles": profiles, "invalid": m._CATALOG_CACHE["invalid"]},
     assert.ok(!/mmproj|dflash|ngram|lilicorr|gemma-mtp/i.test(profile.alias), `${profile.alias}: auxiliary file leaked`);
   }
 });
+
+test('selecting another model evicts the idle previous model before loading the next one', () => {
+  const source = fs.readFileSync(path.join(MODULE_DIR, 'model-router.py'), 'utf8');
+  const ensure = source.slice(source.indexOf('def ensure('), source.indexOf('def ram_guard('));
+  const evict = ensure.indexOf('unload_others(alias, min_idle=0)');
+  const fit = ensure.indexOf('if not fits(need, free_v, free_r, allow_spill)');
+  assert.ok(evict > 0 && fit > evict, 'idle previous models are evicted before the memory check');
+  assert.match(ensure, /busy_others = \[other for other in OWNED if other != alias and ACTIVE\.get\(other\)\]/);
+  assert.match(ensure, /if busy_others:/);
+  assert.match(ensure, /return None, msg/, 'an active previous request is never killed');
+  assert.doesNotMatch(ensure, /if allow_spill:\s*\n\s*# большая модель/, 'eviction no longer depends on allow_spill');
+});
