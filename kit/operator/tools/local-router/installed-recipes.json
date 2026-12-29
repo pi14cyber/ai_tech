@@ -1,0 +1,58 @@
+[
+  {
+    "alias": "qwen35-mtp",
+    "model": "F:\\magnitude-models\\hub\\models--unsloth--Qwen3.5-4B-MTP-GGUF\\snapshots\\86835bf9949e4d14d6860f7910b1340ad4f271a9\\Qwen3.5-4B-UD-Q4_K_XL.gguf",
+    "ctx": 32768,
+    "port": 8110,
+    "peak_mb": 12000,
+    "allow_spill": true,
+    "exe": "F:\\llama-pr32767-build-cuda-ninja\\bin\\llama-server.exe",
+    "timeoutSec": 180,
+    "args": [
+      "-ngl", "99", "-sm", "layer", "-np", "1", "-fa", "on",
+      "-ctk", "q8_0", "-ctv", "q8_0", "--reasoning-format", "deepseek",
+      "--reasoning", "off", "--reasoning-budget", "0", "--no-reasoning-preserve",
+      "--spec-type", "draft-mtp", "--spec-draft-n-max", "3"
+    ],
+    "source": "recipe",
+    "displayName": "Qwen3.5-4B / MTP3 (PR32767)",
+    "note": "Единственный лидер пилота 24.12: E1 24/26, медиана 400 мс. Один прогон; нужны повторы и E2."
+  },
+  {
+    "alias": "qwen36-35b-mtp",
+    "model": "F:\\magnitude-models\\hub\\models--unsloth--Qwen3.6-35B-A3B-MTP-GGUF\\snapshots\\5bc3e238d916f48a861bac2f8a1990a0e9b7e98d\\Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf",
+    "ctx": 32768,
+    "port": 8111,
+    "peak_mb": 30000,
+    "allow_spill": true,
+    "exe": "F:\\llama-pr32767-build-cuda-ninja\\bin\\llama-server.exe",
+    "timeoutSec": 300,
+    "args": [
+      "-ngl", "99", "-sm", "layer", "-np", "1", "-fa", "on",
+      "-ctk", "q8_0", "-ctv", "q8_0", "--reasoning-format", "deepseek",
+      "--reasoning", "off", "--reasoning-budget", "0", "--no-reasoning-preserve",
+      "--spec-type", "draft-mtp", "--spec-draft-n-max", "3"
+    ],
+    "source": "recipe",
+    "displayName": "Qwen3.6-35B-A3B Q2_K_XL / MTP3 (PR32767)",
+    "note": "Пилот 24.12: E1 20/26, MTP не ускорил относительно off; оставлен как установленный эксперимент, не голосовой победитель."
+  },
+  {
+    "alias": "gigachat4-37b-mtp3",
+    "model": "F:\\Models\\тест-связок\\GigaChat4-37B-A4B-GGUF\\GigaChat4-37B-A4B-Q4_K_M\\GigaChat4-37B-A4B-Q4_K_M.gguf",
+    "ctx": 32768,
+    "port": 8112,
+    "peak_mb": 36000,
+    "allow_spill": true,
+    "exe": "F:\\llama-pr32767-build-cuda-ninja\\bin\\llama-server.exe",
+    "timeoutSec": 300,
+    "args": [
+      "-ngl", "99", "-sm", "layer", "-np", "1", "-fa", "on",
+      "-ctk", "q8_0", "-ctv", "q8_0", "--spec-type", "draft-mtp",
+      "--spec-draft-n-max", "3"
+    ],
+    "source": "recipe",
+    "displayName": "GigaChat4-37B-A4B Q4_K_M / MTP3 (PR32767)",
+    "note": "Проверен 23.12 на PR32767: E1 19/26 instant, 20/26 reasoning. Лицензия Noncommercial 1.0; не основной кандидат."
+  }
+]

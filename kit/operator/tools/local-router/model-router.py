@@ -50,6 +50,14 @@ LAST_ERROR: dict[str, str] = {}
 LOADING: dict[str, dict] = {}
 CANCEL: dict[str, threading.Event] = {}
 CALIBRATION_FILE = os.environ.get("LOCAL_ROUTER_CALIBRATION", os.path.join(os.path.dirname(os.path.abspath(__file__)), "calibration.json"))
+# Explicit recipes override auto-discovered files when a model needs another
+# binary or extra flags; catalog_registry.py filters auxiliary weights.
+RECIPES_FILE = os.environ.get("LOCAL_ROUTER_RECIPES", os.path.join(HERE, "installed-recipes.json"))
+AUTO_EXE = os.environ.get("LOCAL_ROUTER_AUTO_EXE", r"C:\llama-b13368-test\llama-server.exe")
+CATALOG_TTL_SEC = float(os.environ.get("LOCAL_ROUTER_CATALOG_TTL", "30"))
+_CATALOG_CACHE: dict = {"at": 0.0, "profiles": [], "invalid": []}
+
+from catalog_registry import build_catalog, load_json, roots_from_env  # noqa: E402
 
 
 def calibrated_target_mb(alias: str, fallback: float) -> float:
@@ -100,9 +108,24 @@ def log(event: str, **data) -> None:
         pass
 
 
+def reload_catalog() -> list[dict]:
+    """Merge tuned profiles, special-runtime recipes and installed weights."""
+    base = load_json(CONFIG, [])
+    recipes = load_json(RECIPES_FILE, [])
+    merged, invalid = build_catalog(
+        base if isinstance(base, list) else [],
+        recipes if isinstance(recipes, list) else [],
+        roots=roots_from_env(),
+        special_exe=AUTO_EXE,
+    )
+    _CATALOG_CACHE.update(at=time.time(), profiles=merged, invalid=invalid)
+    return merged
+
+
 def profiles() -> list[dict]:
-    with open(CONFIG, encoding="utf-8") as fh:
-        return json.load(fh)
+    if not _CATALOG_CACHE["profiles"] or time.time() - _CATALOG_CACHE["at"] >= CATALOG_TTL_SEC:
+        reload_catalog()
+    return _CATALOG_CACHE["profiles"]
 
 
 def by_alias(alias: str) -> dict | None:
@@ -329,7 +352,8 @@ def join_job(proc) -> None:
 
 def start(prof: dict) -> tuple[int | None, str]:
     alias = prof["alias"]
-    cmd = [EXE, "-m", prof["model"], "--alias", alias, "--jinja",
+    exe = prof.get("exe") or EXE
+    cmd = [exe, "-m", prof["model"], "--alias", alias, "--jinja",
            "-c", str(prof["ctx"]), "--host", "127.0.0.1",
            "--port", str(prof["port"])] + list(prof.get("args") or [])
     if prof.get("mmproj"):
@@ -342,19 +366,22 @@ def start(prof: dict) -> tuple[int | None, str]:
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
     child_env = {**os.environ, **(prof.get("env") or {})}
     child_env.pop("LLAMA_API_KEY", None)
+    exe_dir = os.path.dirname(os.path.abspath(exe))
+    child_env["PATH"] = exe_dir + os.pathsep + child_env.get("PATH", "")
     vram_before = vram_used_mb()
-    proc = subprocess.Popen(cmd, cwd=WORK, stdout=logfile,
+    proc = subprocess.Popen(cmd, cwd=prof.get("cwd") or exe_dir or WORK, stdout=logfile,
                             stderr=subprocess.STDOUT, creationflags=flags,
                             env=child_env)
     join_job(proc)
-    log("start", alias=alias, pid=proc.pid, port=prof["port"])
+    log("start", alias=alias, pid=proc.pid, port=prof["port"], exe=exe)
     note(alias, "waiting_ready", "llama-server запущен, жду готовности модели",
          pid=proc.pid, port=prof["port"])
     cancel_ev = CANCEL.get(alias)
     started = time.time()
+    timeout_sec = int(prof.get("timeoutSec") or 300)
     target_mb = max(1.0, calibrated_target_mb(alias, float(prof.get("peak_mb") or 0)))
     last_measured = -1.0
-    while time.time() - started < 300:
+    while time.time() - started < timeout_sec:
         if cancel_ev is not None and cancel_ev.is_set():
             try:
                 proc.kill()
@@ -408,8 +435,9 @@ def start(prof: dict) -> tuple[int | None, str]:
             pass
         time.sleep(1)
     proc.kill()
-    note(alias, "error", f"сервер {alias} не поднялся за 5 минут")
-    return None, f"сервер {alias} не поднялся за 5 минут"
+    message = f"сервер {alias} не поднялся за {timeout_sec} с"
+    note(alias, "error", message)
+    return None, message
 
 
 def ensure(alias: str) -> tuple[int | None, str]:
@@ -518,6 +546,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {
                 "ok": True, "running": sorted(OWNED),
                 "models": {alias: dict(info) for alias, info in LOADING.items()},
+                "catalog": {
+                    "total": len(profiles()),
+                    "discovered": [p["alias"] for p in profiles() if p.get("source") == "discovered"],
+                    "special": [p["alias"] for p in profiles() if p.get("source") == "recipe"],
+                    "invalid": list(_CATALOG_CACHE["invalid"]),
+                },
             })
         if path == "/backends":
             return self.send_json(200, {"ports": [p["port"] for p in profiles()]})
@@ -531,7 +565,10 @@ class Handler(BaseHTTPRequestHandler):
                              "context_length": ctx,
                              "max_model_len": ctx,
                              "meta": {"n_ctx": ctx,
-                                      "n_ctx_train": p.get("ctx_train", ctx)}})
+                                      "n_ctx_train": p.get("ctx_train", ctx),
+                                      "display_name": p.get("displayName") or p["alias"],
+                                      "runtime": os.path.basename(p.get("exe") or EXE),
+                                      "source": p.get("source") or "tuned"}})
             return self.send_json(200, {"object": "list", "data": data})
         if path == "/props":
             ctx = max(p["ctx"] for p in profiles())

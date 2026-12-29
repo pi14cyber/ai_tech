@@ -512,3 +512,18 @@ test('журнал статусов собирается для отладки �
   assert.match(index, /recordDisplayStatuses\(this\.statusHistory, raw\.displayStatuses, now\)/);
   assert.match(index, /statusLogs: statusLogsForOverview\(this\.statusHistory, recentNow\)/);
 });
+
+test('каталог моделей оператора обновляется после позднего старта роутера', () => {
+  const index = read('lib/index.js');
+  // Startup can happen before the router. A failed/single-model initial fetch
+  // must not freeze the operator model selector for the rest of the DSH run.
+  assert.match(index, /this\.catalogRefreshPromise = null/);
+  assert.match(index, /this\.catalogRefreshAt = 0/);
+  assert.match(index, /if \(this\.catalogRefreshPromise\) return this\.catalogRefreshPromise/);
+  assert.match(index, /this\.loadCatalog\(\)\.finally/);
+  assert.match(index, /this\.catalogRefreshAt = Date\.now\(\)/);
+  assert.match(index, /maybeRefreshCatalog\(maxAgeMs = 15000\)/);
+  const snapshotStart = index.indexOf('  snapshot() {');
+  assert.ok(snapshotStart > index.indexOf('  async loadCatalog() {'));
+  assert.match(index.slice(snapshotStart, snapshotStart + 600), /this\.maybeRefreshCatalog\(\)/);
+});

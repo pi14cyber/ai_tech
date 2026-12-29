@@ -451,6 +451,10 @@ class VoiceConductor {
     // One-turn advisory produced by the deterministic streaming preflight.
     // It is never permission for a mutating tool.
     this.speculativeHint = '';
+    // The router may come up after DSH. Keep its catalog refreshable instead of
+    // freezing the startup fallback (only the persisted current model) forever.
+    this.catalogRefreshPromise = null;
+    this.catalogRefreshAt = 0;
     this.pendingQueueRemoval = null;
     this.completing = false;
     this.resultRetryTimer = null;
@@ -1228,7 +1232,22 @@ class VoiceConductor {
 
   // ---- Catalog and executor discovery ------------------------------------
 
-  async refreshCatalog() {
+  refreshCatalog() {
+    if (this.catalogRefreshPromise) return this.catalogRefreshPromise;
+    this.catalogRefreshPromise = this.loadCatalog().finally(() => {
+      this.catalogRefreshPromise = null;
+      this.catalogRefreshAt = Date.now();
+    });
+    return this.catalogRefreshPromise;
+  }
+
+  maybeRefreshCatalog(maxAgeMs = 15000) {
+    if (this.catalogRefreshPromise) return;
+    if (Date.now() - this.catalogRefreshAt < maxAgeMs) return;
+    void this.refreshCatalog().catch(() => {});
+  }
+
+  async loadCatalog() {
     const operatorModels = [];
     const operatorModelContexts = {};
     try {
@@ -1311,6 +1330,9 @@ class VoiceConductor {
   }
 
   snapshot() {
+    // A snapshot is polled by the HUD/settings. It also gives a late-started
+    // router a bounded retry path without repeatedly hammering an absent one.
+    this.maybeRefreshCatalog();
     const plain = JSON.parse(JSON.stringify(this.state));
     if (plain.draft && typeof plain.draft === 'object' && !plain.draft.title) {
       plain.draft.title = shortBriefTitle(plain.draft.ownerRequest || plain.draft.brief?.owner_request || plain.draft.briefText || '');
