@@ -44,6 +44,23 @@ export function cleanModelFacingText(value) {
     .trim();
 }
 
+/**
+ * Recognize deterministic service fallbacks. These are UI/voice safety
+ * notices, not model-authored assistant turns. Feeding them back as few-shot
+ * examples teaches imitation ("Мой ответ пошёл в повтор…") and keeps the loop
+ * alive on the next turn, so they must never enter model-facing history.
+ */
+export function serviceFallbackKind(value) {
+  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  if (text === DEGENERATE_FALLBACK_TEXT) return 'degenerate-fallback';
+  if (text === LENGTH_FALLBACK_TEXT) return 'length-fallback';
+  if (/^Останавливаюсь: (?:инструмент|последовательность) /.test(text)
+    && /повторять вызов дальше не буду|Продолжать цикл не буду/i.test(text)) return 'tool-stall-fallback';
+  if (/^Не смогла прийти к ответу за отведённые \d+ шагов /.test(text)) return 'step-limit-fallback';
+  return '';
+}
+
 function dialogueEntrySize(entry) {
   const content = String(entry?.content ?? '').length;
   const calls = Array.isArray(entry?.tool_calls) ? JSON.stringify(entry.tool_calls).length : 0;
@@ -61,6 +78,20 @@ function modelEntry(raw) {
   if (raw.internal === true) {
     item.internal = true;
     if (raw.internalKind) item.internalKind = String(raw.internalKind);
+  }
+  // Repair history saved by older builds: canned fallback replies and
+  // already-degenerate long outputs stay in UI history but are never shown
+  // to a model as examples of its own speech. This runs both at load
+  // sanitization (where the new internal flag is persisted) and on selection.
+  if (item.role === 'assistant' && !(Array.isArray(item.tool_calls) && item.tool_calls.length) && !item.internal) {
+    const fallbackKind = serviceFallbackKind(item.content);
+    if (fallbackKind) {
+      item.internal = true;
+      item.internalKind = fallbackKind;
+    } else if (String(item.content || '').length >= 180 && findTextDegeneration(item.content).degenerate) {
+      item.internal = true;
+      item.internalKind = 'degenerate-history';
+    }
   }
   return item;
 }
@@ -153,6 +184,12 @@ export function selectDialogueWindow(rawDialogue, { maxChars = 18000, maxItems =
   const older = [];
   let keptGroups = 0;
   for (let i = groups.length - 1; i >= 0; i -= 1) {
+    // A failed turn whose assistant reply was internal (degenerate fallback,
+    // length, tool stall, load greeting) would otherwise leave a dangling
+    // historical user message. Replaying several identical unanswered user
+    // turns is itself a repetitive few-shot pattern; only the current turn
+    // below is mandatory.
+    if (!groups[i].some((item) => item.role === 'assistant' || item.role === 'tool')) continue;
     const size = sizeOf(groups[i]);
     if (size > remaining) break;
     older.unshift(...groups[i]);

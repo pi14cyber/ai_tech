@@ -3527,7 +3527,7 @@ class VoiceConductor {
         if (fallback) {
           trace('host', 'turn-model-error-fallback', { scope: this.scopeLabel(), turnId, step, error: result.error || '' });
           this.operatorSay(fallback, { speak: true });
-          host.appendDialogue({ role: 'assistant', content: fallback });
+          host.appendDialogue({ role: 'assistant', content: fallback, internal: true, internalKind: 'model-error-fallback' });
           try { if (typeof host.persistDialogue === 'function') host.persistDialogue(); } catch { /* ignore */ }
           this.touch(true);
           return;
@@ -3551,7 +3551,7 @@ class VoiceConductor {
           uniqueRatio: result.degeneration?.uniqueRatio ?? null,
           finishReason: result.finishReason || '',
         });
-        host.appendDialogue({ role: 'assistant', content: text });
+        host.appendDialogue({ role: 'assistant', content: text, internal: true, internalKind: result.degeneration?.degenerate ? 'degenerate-fallback' : 'length-fallback' });
         this.operatorSay(text, { speak: true });
         this.touch(true);
         return;
@@ -3749,7 +3749,7 @@ class VoiceConductor {
             stallReason: toolGuard.stall?.reason || '',
             cycleTools: toolGuard.stall?.cycleTools || [],
           });
-          host.appendDialogue({ role: 'assistant', content: stopText });
+          host.appendDialogue({ role: 'assistant', content: stopText, internal: true, internalKind: 'tool-stall-fallback' });
           this.operatorSay(stopText, { speak: true });
           this.touch(true);
           return;
@@ -3796,7 +3796,7 @@ class VoiceConductor {
       scope: this.scopeLabel(), turnId, steps: maxOperatorSteps,
       lastTool: lastTool?.name || '', toolCalls: toolGuard.totalCalls,
     });
-    host.appendDialogue({ role: 'assistant', content: limitText });
+    host.appendDialogue({ role: 'assistant', content: limitText, internal: true, internalKind: 'step-limit-fallback' });
     this.operatorSay(limitText, { speak: true });
     this.touch(true);
   }

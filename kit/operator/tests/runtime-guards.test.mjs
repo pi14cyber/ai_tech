@@ -6,10 +6,12 @@ import {
   canonicalJson,
   cleanModelFacingText,
   DEGENERATE_FALLBACK_TEXT,
+  LENGTH_FALLBACK_TEXT,
   findInterruptedDialogueEntryIndex,
   findTextDegeneration,
   sanitizeToolPairs,
   selectDialogueWindow,
+  serviceFallbackKind,
   stepLimitMessage,
   toolFingerprint,
   toolStallMessage,
@@ -168,6 +170,57 @@ test('service load greeting stays out of model-facing history even when it follo
   const keptForPersistence = sanitizeToolPairs(raw);
   assert.equal(keptForPersistence.messages.length, raw.length, 'UI history retains the tagged service greeting');
   assert.equal(keptForPersistence.messages[2].internal, true);
+});
+
+test('service fallbacks and already-degenerate replies never become model-authored history', () => {
+  assert.equal(serviceFallbackKind(` ${DEGENERATE_FALLBACK_TEXT}\n`), 'degenerate-fallback');
+  assert.equal(serviceFallbackKind(LENGTH_FALLBACK_TEXT), 'length-fallback');
+  const stall = toolStallMessage({ repeats: 3, tool: 'list_sessions', reason: 'identical_result' });
+  const limit = stepLimitMessage(16, 'list_sessions');
+  assert.equal(serviceFallbackKind(stall), 'tool-stall-fallback');
+  assert.equal(serviceFallbackKind(limit), 'step-limit-fallback');
+  assert.equal(serviceFallbackKind('Останавливаюсь, чтобы проверить факты, и вернусь с ответом.'), '');
+
+  const runaway = Array.from({ length: 9 }, () => 'Приветствую вас, хозяин! Готова к работе. Что будем делать сегодня?').join(' ');
+  const raw = [
+    { role: 'user', content: 'старый вопрос' },
+    { role: 'assistant', content: 'Короткий нормальный ответ.' },
+    { role: 'assistant', content: DEGENERATE_FALLBACK_TEXT },
+    { role: 'assistant', content: LENGTH_FALLBACK_TEXT },
+    { role: 'assistant', content: stall },
+    { role: 'assistant', content: limit },
+    { role: 'assistant', content: runaway },
+    { role: 'user', content: 'новый вопрос' },
+    { role: 'assistant', content: 'Новый нормальный ответ.' },
+  ];
+  const sanitized = sanitizeToolPairs(raw);
+  assert.equal(sanitized.messages.length, raw.length, 'UI history keeps every notice');
+  assert.deepEqual(
+    sanitized.messages.map((item) => item.internalKind || ''),
+    ['', '', 'degenerate-fallback', 'length-fallback', 'tool-stall-fallback', 'step-limit-fallback', 'degenerate-history', '', ''],
+  );
+  assert.equal(sanitized.messages.every((item) => item.internal === true || item.internal === undefined), true);
+  const model = selectDialogueWindow(raw, { maxChars: 100000 });
+  assert.deepEqual(model.messages.map((item) => item.content), [
+    'старый вопрос', 'Короткий нормальный ответ.', 'новый вопрос', 'Новый нормальный ответ.',
+  ]);
+  assert.equal(model.messages.some((item) => item.internal), false);
+  assert.equal(JSON.stringify(model.messages).includes('Мой ответ пошёл в повтор'), false);
+  assert.equal(JSON.stringify(model.messages).includes('Готова к работе'), false);
+
+  const retry = [
+    { role: 'user', content: 'Приём, ты тут?' },
+    { role: 'assistant', content: DEGENERATE_FALLBACK_TEXT },
+    { role: 'user', content: 'Приём, ты тут?' },
+    { role: 'assistant', content: runaway },
+    { role: 'user', content: 'Приём, ты тут?' },
+    { role: 'assistant', content: 'Да, я тут.' },
+  ];
+  assert.deepEqual(
+    selectDialogueWindow(retry, { maxChars: 100000 }).messages.map((item) => item.content),
+    ['Приём, ты тут?', 'Да, я тут.'],
+    'unanswered failed attempts must not remain as repetitive user-only few-shot turns',
+  );
 });
 
 test('interrupted spoken prefix is reconciled by speech id even when display is ahead of TTS', () => {
