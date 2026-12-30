@@ -1972,7 +1972,6 @@ class VoiceConductor {
       const timeoutMs = Math.max(45000, Number(this.config.operator.timeoutMs) || 45000);
       const timeoutSignal = AbortSignal.timeout(timeoutMs);
       const requestSignal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
-      trace('host', 'model-call-start', { scope, model, toolChoice, msgCount: Array.isArray(messages) ? messages.length : 0, msgChars: JSON.stringify(messages || []).length });
       let response = null;
       const rawMaxTokens = Number(this.config.operator?.maxTokens);
       const maxTokens = Number.isFinite(rawMaxTokens) && rawMaxTokens > 0 ? Math.floor(rawMaxTokens) : 0;
@@ -1982,6 +1981,13 @@ class VoiceConductor {
       const thinkingOptions = enableThinking
         ? { chat_template_kwargs: { enable_thinking: true } }
         : { reasoning_effort: 'off', chat_template_kwargs: { enable_thinking: false, reasoning_effort: 'off' } };
+      trace('host', 'model-call-start', {
+        scope, model, toolChoice,
+        msgCount: Array.isArray(messages) ? messages.length : 0,
+        msgChars: JSON.stringify(messages || []).length,
+        maxTokens, enableThinking,
+        frequencyPenalty: 0.6, presencePenalty: 0.4,
+      });
       for (let attempt = 0; attempt < 2; attempt += 1) {
         response = await fetch(`${baseUrl}/chat/completions`, {
           method: 'POST',

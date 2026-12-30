@@ -599,3 +599,13 @@ test('Stream Watchdog отменяет деградировавший вывод
   assert.match(stop, /runtime\.operatorAbort\.abort\(\)/);
   assert.match(stop, /trace\('host', 'model-abort-speech-stop'/);
 });
+
+test('обычный голосовой ответ ограничен по генерации, но допускает явное переопределение', () => {
+  const core = read('lib/core.js');
+  const index = read('lib/index.js');
+  assert.match(core, /maxTokens: 2048,/);
+  assert.match(index, /max_tokens: maxTokens/);
+  assert.match(index, /trace\('host', 'model-call-start'/);
+  assert.match(index, /maxTokens, enableThinking,/);
+  assert.match(index, /frequencyPenalty: 0\.6, presencePenalty: 0\.4/);
+});

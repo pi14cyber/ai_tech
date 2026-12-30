@@ -67,8 +67,10 @@ export const DEFAULT_CONFIG = Object.freeze({
     baseUrl: 'http://127.0.0.1:18080/v1',
     timeoutMs: 90000,
     maxInputChars: 8000,
-    // 0 = do not send max_tokens; the model decides answer length itself.
-    maxTokens: 0,
+    // Bounded voice baseline: a normal reply cannot generate unbounded text.
+    // Profiles that need longer answers/tool arguments can override this;
+    // an explicit 0 keeps the legacy "do not send max_tokens" behaviour.
+    maxTokens: 2048,
     dialogueMaxChars: 60000,
     dialogueSummaryMaxChars: 4800,
     toolResultMaxChars: 16000,
