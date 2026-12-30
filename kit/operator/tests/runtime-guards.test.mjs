@@ -8,6 +8,7 @@ import {
   DEGENERATE_FALLBACK_TEXT,
   LENGTH_FALLBACK_TEXT,
   findInterruptedDialogueEntryIndex,
+  isUnfulfilledActionPromise,
   findTextDegeneration,
   sanitizeToolPairs,
   selectDialogueWindow,
@@ -222,6 +223,15 @@ test('service fallbacks and already-degenerate replies never become model-author
     ['Приём, ты тут?', 'Да, я тут.'],
     'unanswered failed attempts must not remain as repetitive user-only few-shot turns',
   );
+});
+
+test('short action promises without a tool call are not committed as final answers', () => {
+  assert.equal(isUnfulfilledActionPromise('Сейчас проверю.'), true);
+  assert.equal(isUnfulfilledActionPromise('Я сейчас посмотрю доступные модели, хозяин.'), true);
+  assert.equal(isUnfulfilledActionPromise('Хорошо, сейчас проверю и скажу.'), true);
+  assert.equal(isUnfulfilledActionPromise('Сейчас проверила: всё хорошо.'), false);
+  assert.equal(isUnfulfilledActionPromise('Да, хозяин, я вас слышу.'), false);
+  assert.equal(isUnfulfilledActionPromise('Бриф готов. Подтверждаете запуск?'), false);
 });
 
 test('interrupted spoken prefix is reconciled by speech id even when display is ahead of TTS', () => {

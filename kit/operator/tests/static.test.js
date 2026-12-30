@@ -463,8 +463,8 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.match(script, /if \(\$NoWaitIdle\) \{\s+Log 'ОТКАЗ:/);
   assert.doesNotMatch(script, /if \(\$NoWaitIdle -and -not \$OwnerConfirmed\)/);
   assert.match(script, /exit 4/);
-  assert.match(prompt, /сам вызови `request_dsh_restart`/);
-  assert.match(prompt, /отдельное разрешение хозяина на неё не требуется/);
+  assert.match(prompt, /только когда владелец прямо просит перезапустить DSH/);
+  assert.match(prompt, /никогда не вызывай его для простого доклада о готовности/);
   assert.match(hostIndex, /request_dsh_restart.*отдельного разрешения хозяина на штатную заявку не требуется/s);
   assert.doesNotMatch(prompt, /Если хозяин прямо просит перезапустить DSH/);
   assert.doesNotMatch(read('docs/EXTERNAL-SUPERVISOR.md'), /-NoWaitIdle` разрешён/);
@@ -703,6 +703,10 @@ test('авто-приветствие прогрева сохраняется к
 });
 test('запрос перезапуска из оператора уважает stateDir изолированного профиля', () => {
   const index = read('lib/index.js');
-  assert.match(index, /if \(toolName === 'request_dsh_restart'\) \{[\s\S]{0,420}const dir = this\.stateDir\(\);/);
-  assert.doesNotMatch(index.slice(index.indexOf("if (toolName === 'request_dsh_restart')"), index.indexOf("if (toolName === 'request_dsh_restart')") + 900), /homedir\(\)/);
+  assert.match(index, /if \(toolName === 'request_dsh_restart'\) \{[\s\S]{0,900}const dir = this\.stateDir\(\);/);
+  assert.doesNotMatch(index.slice(index.indexOf("if (toolName === 'request_dsh_restart')"), index.indexOf("if (toolName === 'request_dsh_restart')") + 1200), /homedir\(\)/);
+  assert.match(index, /перезапус\|рестарт\|перезагруз\|restart/);
+  assert.match(index, /if \(toolName === 'write_file'\) \{\s+return \{\s+ok: false,\s+error: 'Оператор не меняет файлы напрямую/);
+  assert.match(index, /const retry503Ms = \[1200, 3000, 6000\]/);
+  assert.match(index, /model-call-busy-retry/);
 });

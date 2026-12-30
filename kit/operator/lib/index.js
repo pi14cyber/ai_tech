@@ -71,6 +71,7 @@ import {
   StreamDegenerationGuard,
   ToolLoopGuard,
   findInterruptedDialogueEntryIndex,
+  isUnfulfilledActionPromise,
   sanitizeToolPairs,
   selectDialogueWindow,
   stepLimitMessage,
@@ -2017,7 +2018,8 @@ class VoiceConductor {
         timeoutMs, responseTimeoutMs, warmAllowance: !modelWarmed,
         frequencyPenalty: 0.6, presencePenalty: 0.4,
       });
-      for (let attempt = 0; attempt < 2; attempt += 1) {
+      const retry503Ms = [1200, 3000, 6000];
+      for (let attempt = 0; attempt <= retry503Ms.length; attempt += 1) {
         response = await fetch(`${baseUrl}/chat/completions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local' },
@@ -2035,8 +2037,11 @@ class VoiceConductor {
             stream: true,
           }),
         });
-        if (response.status !== 503 || attempt === 1) break;
-        await sleep(4000);
+        if (response.status !== 503 || attempt === retry503Ms.length) break;
+        const retryDelay = retry503Ms[attempt];
+        trace('host', 'model-call-busy-retry', { scope, model, attempt: attempt + 1, retryDelay });
+        try { await response.body?.cancel(); } catch { /* body already closed */ }
+        await sleep(retryDelay);
       }
       if (response.ok) {
         clearTimeout(responseTimer);
@@ -3048,6 +3053,12 @@ class VoiceConductor {
       return [];
     };
     try {
+      if (toolName === 'write_file') {
+        return {
+          ok: false,
+          error: 'Оператор не меняет файлы напрямую. Передай задачу исполнителю: вызови propose_task с целью, результатом, ограничениями и проверкой, а после подтверждения владельца — start_task.',
+        };
+      }
       if (toolName === 'operator_base') {
         return this.readOperatorBaseArtifact(input);
       }
@@ -3134,6 +3145,12 @@ class VoiceConductor {
         return { ok: true, action, applied: true };
       }
       if (toolName === 'request_dsh_restart') {
+        if (!/(?:перезапус|рестарт|перезагруз|restart)/i.test(String(this.lastOwnerUtterance || ''))) {
+          return {
+            ok: false,
+            error: 'Владелец сейчас не просил перезапускать DSH. Не создавай заявку: ответь на его последнюю просьбу через reply.',
+          };
+        }
         // Restart requests must stay in the same state directory as this
         // runtime. A hard-coded ~/.dsh path escaped an isolated evaluation
         // sandbox and asked the live supervisor to restart the desktop host.
@@ -3477,6 +3494,8 @@ class VoiceConductor {
     let lastAnnouncementText = '';
     let lastAnnouncementNorm = '';
     let lastTool = null;
+    let promiseCorrection = '';
+    let promiseRetries = 0;
     const maxOperatorSteps = Math.max(1, Math.min(32, Number(this.config.operator?.maxSteps) || 16));
     const toolGuard = new ToolLoopGuard({
       maxIdenticalResults: Number(this.config.operator?.maxIdenticalToolResults) || 2,
@@ -3493,7 +3512,8 @@ class VoiceConductor {
       if (isStale()) return;
       const systemPrompt = this.buildOperatorSystemPrompt(interruptionNote)
         + (internalNote ? `\n\n${internalNote}` : '')
-        + (speculativeHint ? `\n\n${speculativeHint}` : '');
+        + (speculativeHint ? `\n\n${speculativeHint}` : '')
+        + (promiseCorrection ? `\n\n${promiseCorrection}` : '');
       interruptionNote = '';
       const history = host.recentDialogue(this.dialogueBudget());
       if (!internal && !history.some((item) => item && item.role === 'user')) {
@@ -3783,6 +3803,13 @@ class VoiceConductor {
           commitReply(finalText, actionsToRun);
           callList = actionsToRun;
         } else {
+          if (isUnfulfilledActionPromise(finalText) && promiseRetries < 2) {
+            promiseRetries += 1;
+            trace('host', 'turn-unfulfilled-promise-retry', { scope: this.scopeLabel(), turnId, step, attempt: promiseRetries, text: finalText.slice(0, 180) });
+            promiseCorrection = 'Ты уже сказала «' + finalText.slice(0, 180) + '», но не вызвала инструмент и не дала результата. Это обещание нельзя отправлять как финальный ответ. Сейчас в этом же ответе либо вызови нужный инструмент вместе с коротким reply, либо дай окончательный ответ по существу.';
+            cleanupStreamed();
+            continue;
+          }
           commitReply(finalText, null);
           return;
         }

@@ -84,6 +84,7 @@ const selected = models.length ? models : defaultModels;
 const from = Math.max(0, Number(FLAGS.from || 0));
 const to = Math.min(SCENARIOS.length, Number(FLAGS.to || SCENARIOS.length));
 const hangMs = Math.max(15000, Number(FLAGS.hangMs || 90000));
+const waitTaskMs = Math.max(0, Number(FLAGS.waitTaskMs || 0));
 
 function prepareModelRoot(modelName) {
   const operatorState = path.join(root, 'operator-state');
@@ -174,6 +175,8 @@ function compact(snapshot) {
     draftId: snapshot.draft?.id || snapshot.draft?.task_id || '',
     draftTitle: snapshot.draft?.title || '',
     draftGoal: String(snapshot.draft?.goal || snapshot.draft?.owner_request || '').slice(0, 1200),
+    draftVersion: snapshot.draftVersion || snapshot.draft?.version || 0,
+    draft: snapshot.draft || null,
     approvedHash: snapshot.approvedHash || '',
     executorSessionId: snapshot.executorSessionId || '',
     lastAssistantMessage: String(snapshot.lastAssistantMessage || ''),
@@ -249,7 +252,7 @@ for (const model of selected) {
       const events = result.events;
       const response = events.filter((e) => e.event === 'model-response').at(-1);
       const calls = events.filter((e) => e.event === 'tool-call').map((e) => ({ name: e.name, args: e.args }));
-      const toolResults = events.filter((e) => e.event === 'tool-result').map((e) => ({ name: e.name, ok: e.result?.ok, error: e.result?.error || '' }));
+      const toolResults = events.filter((e) => e.event === 'tool-result').map((e) => ({ name: e.name, ok: e.result?.ok, error: e.result?.error || '', result: e.result }));
       const record = {
         model, contextTokens, turn: i + 1, text, runStartedAt,
         elapsedMs: result.elapsedMs,
@@ -269,6 +272,16 @@ for (const model of selected) {
       };
       fs.appendFileSync(outFile, `${JSON.stringify(record)}\n`, 'utf8');
       log(`turn ${model} #${i + 1} ms=${result.elapsedMs} state=${after.state} tools=${calls.map((c) => c.name).join(',') || '-'} err=${after.lastError ? after.lastError.slice(0, 100) : '-'}`);
+      if (waitTaskMs > 0 && ['running', 'dispatching', 'waiting'].includes(after.state)) {
+        const waitStarted = Date.now();
+        let waited = after;
+        while (Date.now() - waitStarted < waitTaskMs) {
+          await sleep(1500);
+          waited = compact(await dsh.rpc('voiceOperator/snapshot', { scopeId: '' }));
+          if (!['running', 'dispatching', 'waiting'].includes(waited.state)) break;
+        }
+        log(`turn ${model} #${i + 1} task-wait ms=${Date.now() - waitStarted} state=${waited.state}`);
+      }
     }
   } catch (error) {
     const record = { model, contextTokens, fatal: true, runStartedAt, error: error.stack || String(error) };

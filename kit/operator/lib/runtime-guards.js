@@ -62,6 +62,18 @@ export function serviceFallbackKind(value) {
   return '';
 }
 
+/**
+ * A short future-tense acknowledgement with no tool call is not an answer.
+ * Models often emit "Сейчас проверю." and stop; committing that makes the
+ * voice operator promise an action it never performs. The caller retries
+ * with a correction instead of speaking/storing this as the final reply.
+ */
+export function isUnfulfilledActionPromise(value) {
+  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (!text || text.length > 280 || /[?]\s*$/.test(text)) return false;
+  return /^(?:(?:хорошо|ладно)[,.! ]+)?(?:я\s+)?(?:сейчас|сразу|минутку|подожди(?:те)?|дай(?:те)?\s+(?:мне\s+)?(?:секунду|минутку)|проверяю)[^]{0,60}(?:проверю|посмотрю|узнаю|выясню|уточню|загляну|прочитаю|открою|сверю|гляну|проверяю)/i.test(text);
+}
+
 function dialogueEntrySize(entry) {
   const content = String(entry?.content ?? '').length;
   const calls = Array.isArray(entry?.tool_calls) ? JSON.stringify(entry.tool_calls).length : 0;
