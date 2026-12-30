@@ -129,3 +129,41 @@ test('aborting during a partial callback stops parsing buffered SSE and disconne
     await server.dispose();
   }
 });
+
+test('a stalled visible generation is cut by the diagnostic timeout and disconnects upstream', async () => {
+  let timer = null;
+  let resolveClosed;
+  const closed = new Promise((resolve) => { resolveClosed = resolve; });
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
+    res.flushHeaders?.();
+    res.write(sse({ content: 'Здравствуйте, хозяин. ' }));
+    // Deliberately never end: this is the hang a debug timeout must expose.
+    timer = setInterval(() => { if (!res.destroyed) res.write(': keepalive\n\n'); }, 30);
+    res.once('close', () => resolveClosed({ ended: !!res.writableEnded }));
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  try {
+    const port = server.address().port;
+    const signal = AbortSignal.timeout(120);
+    const started = Date.now();
+    const response = await fetch(`http://127.0.0.1:${port}/stalled`, { signal });
+    let partials = 0;
+    await assert.rejects(
+      parseOperatorSseResponse(response, undefined, () => { partials += 1; }, { signal }),
+      (error) => ['TimeoutError', 'AbortError'].includes(error?.name),
+      'stalled stream rejects with the timeout abort instead of hanging forever',
+    );
+    assert.ok(Date.now() - started < 1500, 'diagnostic timeout returned promptly');
+    assert.ok(partials >= 1, 'the visible beginning was observed before the hang');
+    const result = await withTimeout(closed, 1500, 'socket closed after diagnostic timeout');
+    assert.equal(result.ended, false, 'upstream did not finish its own stream');
+  } finally {
+    if (timer) clearInterval(timer);
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(() => resolve()));
+  }
+});

@@ -658,8 +658,14 @@ test('обычный голосовой ответ ограничен по ге�
   const index = read('lib/index.js');
   assert.match(core, /maxTokens: 2048,/);
   assert.match(core, /model: 'gemma-4-e4b-it-ud-q4-k-xl'/);
+  assert.match(core, /timeoutMs: 90000,/);
   assert.match(index, /max_tokens: maxTokens/);
   assert.match(index, /trace\('host', 'model-call-start'/);
+  assert.match(index, /timeoutMs,\s*frequencyPenalty: 0\.6, presencePenalty: 0\.4/);
+  assert.match(index, /const timedOut = timeoutSignal\.aborted && !callerAborted/);
+  assert.match(index, /trace\('host', timedOut \? 'model-call-timeout' : 'model-call-error'/);
+  assert.match(index, /if \(result\.timeout\) \{\s+cleanupStreamed\(\)/);
+  assert.match(index, /appendDialogue\(\{ role: 'assistant', content: text, internal: true, internalKind: 'timeout-fallback' \}\)/);
   assert.match(index, /maxTokens, enableThinking,/);
   assert.match(index, /frequencyPenalty: 0\.6, presencePenalty: 0\.4/);
 });

@@ -1969,9 +1969,10 @@ class VoiceConductor {
     const model = this.state.options.operatorModel || this.config.operator.model;
     const startedAt = Date.now();
     const scope = this.scopeLabel();
+    const rawTimeout = Number(this.config.operator?.timeoutMs);
+    const timeoutMs = Math.max(5000, Number.isFinite(rawTimeout) && rawTimeout > 0 ? Math.floor(rawTimeout) : 90000);
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
     try {
-      const timeoutMs = Math.max(45000, Number(this.config.operator.timeoutMs) || 45000);
-      const timeoutSignal = AbortSignal.timeout(timeoutMs);
       const requestSignal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
       let response = null;
       const rawMaxTokens = Number(this.config.operator?.maxTokens);
@@ -1987,6 +1988,7 @@ class VoiceConductor {
         msgCount: Array.isArray(messages) ? messages.length : 0,
         msgChars: JSON.stringify(messages || []).length,
         maxTokens, enableThinking,
+        timeoutMs,
         frequencyPenalty: 0.6, presencePenalty: 0.4,
       });
       for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -2075,8 +2077,22 @@ class VoiceConductor {
       this.persistNow();
       return { ok: true, model, message, streamKind, finishReason, degeneration: generationGuard.result || null };
     } catch (error) {
-      trace('host', 'model-call-error', { scope, ms: Date.now() - startedAt, aborted: !!(options.signal && options.signal.aborted), error: error instanceof Error ? error.message : String(error) });
-      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      const callerAborted = !!(options.signal && options.signal.aborted);
+      const timedOut = timeoutSignal.aborted && !callerAborted;
+      trace('host', timedOut ? 'model-call-timeout' : 'model-call-error', {
+        scope, model, timeoutMs,
+        ms: Date.now() - startedAt,
+        aborted: callerAborted,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return {
+        ok: false,
+        timeout: timedOut,
+        timeoutMs,
+        error: timedOut
+          ? `таймаут генерации ${Math.round(timeoutMs / 1000)} с`
+          : error instanceof Error ? error.message : String(error),
+      };
     }
   }
 
@@ -3511,6 +3527,16 @@ class VoiceConductor {
         return;
       }
       if (!result.ok) {
+        if (result.timeout) {
+          cleanupStreamed();
+          const seconds = Math.max(1, Math.round(Number(result.timeoutMs || timeoutMs || 60000) / 1000));
+          const text = `Модель не ответила за ${seconds} секунд, я остановила генерацию. Попробуйте ещё раз.`;
+          trace('host', 'turn-model-timeout', { scope: this.scopeLabel(), turnId, step, timeoutMs: Number(result.timeoutMs) || timeoutMs || 0, seconds });
+          host.appendDialogue({ role: 'assistant', content: text, internal: true, internalKind: 'timeout-fallback' });
+          this.operatorSay(text, { speak: true });
+          this.touch(true);
+          return;
+        }
         trace('host', 'turn-model-error', { scope: this.scopeLabel(), turnId, step, error: result.error || '' });
         if (streamed.itemId) { this.finishStreamingSpeech(streamed.itemId); streamed.itemId = null; }
         if (streamed.dialogueEntry || streamed.transcriptItem) {

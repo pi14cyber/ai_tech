@@ -58,6 +58,7 @@ export function serviceFallbackKind(value) {
   if (/^Останавливаюсь: (?:инструмент|последовательность) /.test(text)
     && /повторять вызов дальше не буду|Продолжать цикл не буду/i.test(text)) return 'tool-stall-fallback';
   if (/^Не смогла прийти к ответу за отведённые \d+ шагов /.test(text)) return 'step-limit-fallback';
+  if (/^Модель не ответила за \d+ секунд, я остановила генерацию\./.test(text)) return 'timeout-fallback';
   return '';
 }
 

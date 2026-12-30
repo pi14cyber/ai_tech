@@ -179,6 +179,7 @@ test('service fallbacks and already-degenerate replies never become model-author
   const limit = stepLimitMessage(16, 'list_sessions');
   assert.equal(serviceFallbackKind(stall), 'tool-stall-fallback');
   assert.equal(serviceFallbackKind(limit), 'step-limit-fallback');
+  assert.equal(serviceFallbackKind('Модель не ответила за 17 секунд, я остановила генерацию. Попробуйте ещё раз.'), 'timeout-fallback');
   assert.equal(serviceFallbackKind('Останавливаюсь, чтобы проверить факты, и вернусь с ответом.'), '');
 
   const runaway = Array.from({ length: 9 }, () => 'Приветствую вас, хозяин! Готова к работе. Что будем делать сегодня?').join(' ');

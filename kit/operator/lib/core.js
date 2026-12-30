@@ -68,6 +68,9 @@ export const DEFAULT_CONFIG = Object.freeze({
     model: 'gemma-4-e4b-it-ud-q4-k-xl',
     reasoningEffort: '',
     baseUrl: 'http://127.0.0.1:18080/v1',
+    // Hard safety ceiling for one visible operator generation (including
+    // response headers). Benchmarks/debug runs pass a shorter timeout to
+    // detect loops; production must still allow a valid long-context reply.
     timeoutMs: 90000,
     maxInputChars: 8000,
     // Bounded voice baseline: a normal reply cannot generate unbounded text.
