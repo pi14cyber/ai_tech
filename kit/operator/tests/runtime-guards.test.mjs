@@ -240,3 +240,46 @@ test('stream guard separates hidden reasoning from visible reply channels and tr
   assert.equal(visible.push('content', 'Привет, хозяин! Чем могу помочь?'), null);
   assert.equal(visible.result, null);
 });
+
+test('stream guard stops a rotating sentence cycle early but accepts repetitive high-vocabulary prose', () => {
+  // Exact healthy sentences from the live 30.12 Ornith runaway. Each phrase is
+  // distinct, so the old six-repeat rule fired only at character 1632/1647.
+  const phrase = [
+    'Да, хозяин, я тут.', 'Чем могу помочь?', 'Готовы к работе — что прикажете сделать?',
+    'Да, на связи и слушаю внимательно.', 'Какой задачи ждёте от меня в первую очередь?',
+    'Да, здесь для вас.', 'Что хотите поручить мне сегодня?', 'Готова слушать и помогать.',
+    'Что нужно сделать прямо сейчас?', 'Да, я тут и жду ваших указаний.', 'С чего начнём работу?',
+    'Готова к любому заданию.', 'Что будем делать прямо сейчас?',
+  ].join(' ');
+  const moderate = `${phrase} ${phrase}`.slice(0, 700);
+  const early = findTextDegeneration(moderate);
+  assert.equal(early.degenerate, true);
+  assert.equal(early.reason, 'repeated_ngram_vocabulary_collapse');
+  assert.ok(early.repeatedNgrams >= 2);
+  assert.ok(early.uniqueRatio <= 0.5);
+  assert.ok(early.repeats >= 2 && early.repeats < 6, 'early cycle evidence is weaker than late six-repeat evidence');
+
+  const sentences = [
+    'Сегодня инженеры проверили локальный роутер моделей и исправили обработку ошибок загрузки.',
+    'Следующий эксперимент оценивает устойчивость голосового тракта к внезапному прерыванию длинного ответа.',
+    'Во время калибровки сохранялись временные метки, потребление памяти, скорость генерации и итоговый статус запроса.',
+    'Разные архитектуры отличаются словарём, требованиями к видеопамяти, качеством следования инструкциям и поведением при переполнении контекста.',
+    'После обновления прошивки журнал показал стабильные показатели, отсутствие утечек и корректную очистку очереди речи.',
+    'Оператор сравнила несколько конфигураций, затем зафиксировала результаты в таблице наблюдений для повторного анализа.',
+  ];
+  // Three whole sentences recur, but most vocabulary remains distinct. Exact
+  // phrase repetition alone must not trip the early periodic-loop threshold.
+  const repetitiveButVaried = `${sentences.join(' ')} ${sentences.slice(0, 3).join(' ')}`;
+  const normal = findTextDegeneration(repetitiveButVaried);
+  assert.ok(normal.tokens >= 90);
+  assert.ok(normal.repeats >= 2 && normal.repeatedNgrams >= 2);
+  assert.ok(normal.uniqueRatio > 0.5);
+  assert.equal(normal.degenerate, false, 'repeated phrases in text that still has high vocabulary diversity are not a loop');
+
+  const guard = new StreamDegenerationGuard({ checkEveryChars: 20 });
+  for (let end = 20; end <= moderate.length && !guard.result; end += 20) {
+    guard.push('content', moderate.slice(0, end));
+  }
+  assert.equal(guard.result?.degenerate, true);
+  assert.equal(guard.result?.channel, 'content');
+});

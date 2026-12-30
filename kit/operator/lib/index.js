@@ -2021,7 +2021,13 @@ class VoiceConductor {
       const generationGuard = new StreamDegenerationGuard(this.config.operator?.degenerationGuard || {});
       const estimatedPromptTokens = Math.max(1, Math.ceil(JSON.stringify(messages || []).length / 4));
       if (contentType.includes('text/event-stream') && response.body) {
-        const parsed = await parseOperatorSseResponse(response, options.onReplySentence, options.onReplyPartial, {
+        // Stream text into the display, but never into TTS before the guard and
+        // finish_reason have accepted the whole generation. A local model can
+        // produce a healthy first sentence and repeat it many times later;
+        // streaming sentence callbacks would already have synthesized or even
+        // spoken that unverified audio before degeneration is detectable.
+        // runOperatorTurn queues one final speech item only after verification.
+        const parsed = await parseOperatorSseResponse(response, null, options.onReplyPartial, {
           degenerationGuard: generationGuard,
           signal: options.signal,
         });

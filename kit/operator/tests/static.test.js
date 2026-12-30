@@ -610,6 +610,10 @@ test('Stream Watchdog отменяет деградировавший вывод
   assert.match(parse, /degeneration: generationGuard\.result \|\| null/);
   assert.match(index, /import \{ cleanReplyText, parseOperatorSseResponse \} from '\.\/runtime-stream\.js'/);
   assert.match(index, /degenerationGuard: generationGuard,\s+signal: options\.signal/);
+  const callModel = index.slice(index.indexOf('  async callOperatorModel('), index.indexOf('  async warmOperatorModel('));
+  assert.match(callModel, /parseOperatorSseResponse\(response, null, options\.onReplyPartial,/);
+  assert.doesNotMatch(callModel, /parseOperatorSseResponse\(response, options\.onReplySentence/);
+  assert.match(callModel, /never into TTS before the guard/);
   assert.match(index, /if \(result\.degeneration\?\.degenerate \|\| result\.finishReason === 'length'\)/);
   assert.match(index, /trace\('host', 'turn-response-degenerate'/);
   assert.match(index, /cleanupStreamed\(\);\s+const text = result\.degeneration\?\.degenerate \? DEGENERATE_FALLBACK_TEXT : LENGTH_FALLBACK_TEXT/);

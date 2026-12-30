@@ -304,6 +304,14 @@ export const DEGENERATION_DEFAULTS = Object.freeze({
   maxUniqueRatio: 0.45,
   maxSameCharRun: 160,
   checkEveryChars: 48,
+  // A local model can repeat a rotation of distinct greetings: no single
+  // n-gram repeats six times yet, so the mature threshold above notices only
+  // near the end. Two repeated long n-grams plus collapsed vocabulary over a
+  // longer sample is already strong periodic-loop evidence. The structured
+  // list exemption above runs first, so legitimate enumerations still pass.
+  minRepeatedNgramsForPeriodic: 2,
+  minTokensForPeriodic: 90,
+  maxUniqueRatioForPeriodic: 0.5,
 });
 
 /**
@@ -360,6 +368,7 @@ export function findTextDegeneration(rawText, overrides = {}) {
   const counts = new Map();
   let maxRepeats = 0;
   let top = '';
+  let repeatedNgrams = 0;
   for (let i = 0; i + n <= tokens.length; i += 1) {
     const phrase = tokens.slice(i, i + n).join(' ');
     if (phrase.replace(/ /g, '').length < Number(opts.minNgramChars || 24)) continue;
@@ -367,14 +376,19 @@ export function findTextDegeneration(rawText, overrides = {}) {
     counts.set(phrase, next);
     if (next > maxRepeats) { maxRepeats = next; top = phrase; }
   }
+  for (const count of counts.values()) if (count >= 2) repeatedNgrams += 1;
   const uniqueRatio = tokens.length ? new Set(tokens).size / tokens.length : 1;
   const collapsed = tokens.length >= Number(opts.minTokensForRatio || 30) && uniqueRatio <= Number(opts.maxUniqueRatio || 0.45);
-  const degenerate = maxRepeats >= Number(opts.maxNgramRepeats || 6) && collapsed;
+  const periodicCollapse = tokens.length >= Number(opts.minTokensForPeriodic || 90)
+    && uniqueRatio <= Number(opts.maxUniqueRatioForPeriodic ?? 0.5)
+    && repeatedNgrams >= Number(opts.minRepeatedNgramsForPeriodic || 2);
+  const degenerate = (maxRepeats >= Number(opts.maxNgramRepeats || 6) && collapsed) || periodicCollapse;
   return {
     degenerate,
     reason: degenerate ? 'repeated_ngram_vocabulary_collapse' : '',
     sample: degenerate ? top.slice(0, 160) : '',
     repeats: maxRepeats,
+    repeatedNgrams,
     uniqueRatio: Number(uniqueRatio.toFixed(3)),
     tokens: tokens.length,
     checkedChars: Math.min(full.length, text.length),
