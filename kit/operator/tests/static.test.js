@@ -542,11 +542,14 @@ test('ошибка загрузки модели остаётся видимой
 
 test('прогрев модели ограничен по токенам и явно выключает reasoning на верхнем уровне', () => {
   const index = read('lib/index.js');
+  const core = read('lib/core.js');
   const start = index.indexOf('async warmOperatorModel(modelName');
   assert.ok(start > 0);
   const end = index.indexOf('async readSessionHistory', start);
   const warmup = index.slice(start, end);
-  assert.match(warmup, /max_tokens: 256/);
+  assert.match(warmup, /const warmupMaxTokens = Math\.max\(64, Math\.min\(4096, Number\(this\.config\.operator\?\.warmupMaxTokens\) \|\| 512\)\)/);
+  assert.match(warmup, /max_tokens: warmupMaxTokens/);
+  assert.match(core, /warmupMaxTokens: 512,/);
   assert.match(warmup, /reasoning_effort: 'off'/);
   assert.match(warmup, /chat_template_kwargs: \{ enable_thinking: false, reasoning_effort: 'off' \}/);
   assert.match(warmup, /stream: true/);

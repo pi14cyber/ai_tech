@@ -7,7 +7,9 @@ test('model smoke CLI requires explicit selection and doesn’t silently run all
   assert.deepEqual(parseArgs(['--models=a,b', '--max-tokens=128']).models, ['a', 'b']);
   assert.equal(parseArgs(['--models=a', '--max-tokens=128']).maxTokens, 128);
   assert.equal(parseArgs(['--all']).all, true);
+  assert.equal(parseArgs(['--models=a']).maxTokens, 512, 'default smoke matches warmup budget for reasoning-heavy models');
   assert.throws(() => parseArgs(['--unknown']), /неизвестный аргумент/);
+  assert.equal(buildProbeBody('m').max_tokens, 512);
   const body = buildProbeBody('m', 128);
   assert.equal(body.max_tokens, 128);
   assert.equal(body.reasoning_effort, 'off');

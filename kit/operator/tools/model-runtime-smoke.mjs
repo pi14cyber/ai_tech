@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { parseOperatorSseResponse } from '../lib/runtime-stream.js';
 
 export function parseArgs(argv) {
-  const out = { router: 'http://127.0.0.1:18080', models: [], all: false, maxTokens: 128, timeoutMs: 240000, out: '' };
+  const out = { router: 'http://127.0.0.1:18080', models: [], all: false, maxTokens: 512, timeoutMs: 240000, out: '' };
   for (const arg of argv) {
     if (arg === '--all') out.all = true;
     else if (arg.startsWith('--models=')) out.models = arg.slice(9).split(',').map((s) => s.trim()).filter(Boolean);
@@ -25,7 +25,7 @@ export function parseArgs(argv) {
   return out;
 }
 
-export function buildProbeBody(alias, maxTokens = 128) {
+export function buildProbeBody(alias, maxTokens = 512) {
   return {
     model: alias,
     stream: true,
@@ -54,7 +54,7 @@ async function unload(router, alias) {
   }
 }
 
-export async function probeModel(router, alias, { maxTokens = 128, timeoutMs = 240000 } = {}) {
+export async function probeModel(router, alias, { maxTokens = 512, timeoutMs = 240000 } = {}) {
   const started = Date.now();
   let headersAt = null;
   let partials = 0;

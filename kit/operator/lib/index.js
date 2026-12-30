@@ -2087,8 +2087,9 @@ class VoiceConductor {
       { role: 'user', content: 'Поприветствуй хозяина одной короткой фразой и коротко подтверди, что ты готова к работе.' },
     ];
     const warmTimeoutMs = Math.max(30000, Number(this.config.operator?.loadTimeoutMs) || 180000);
+    const warmupMaxTokens = Math.max(64, Math.min(4096, Number(this.config.operator?.warmupMaxTokens) || 512));
     try {
-      trace('host', 'model-warmup-start', { model: name });
+      trace('host', 'model-warmup-start', { model: name, maxTokens: warmupMaxTokens });
       let response = null;
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const warmTimeout = AbortSignal.timeout(warmTimeoutMs);
@@ -2108,7 +2109,7 @@ class VoiceConductor {
             // Some models ignore the nested template switch; top-level effort
             // plus a hard token cap prevents multi-thousand-token runaways
             // that outlive the HTTP timeout and keep llama-server occupied.
-            max_tokens: 256,
+            max_tokens: warmupMaxTokens,
             reasoning_effort: 'off',
             chat_template_kwargs: { enable_thinking: false, reasoning_effort: 'off' },
             stream: true,
@@ -2144,8 +2145,11 @@ class VoiceConductor {
       }
       if (!text) text = String(parsed.content || '').trim();
       if (!text && !toolCalls.length) {
-        trace('host', 'model-warmup-error', { model: name, ms: Date.now() - startedAt, error: 'пустой ответ на вводный промпт' });
-        return { ok: false, error: 'модель не дала ответ на вводный промпт' };
+        const error = parsed.finishReason === 'length'
+          ? `прогрев исчерпал лимит ${warmupMaxTokens} токенов и не дал видимого ответа; увеличьте operator.warmupMaxTokens или отключите reasoning для этой модели`
+          : 'модель не дала ответ на вводный промпт';
+        trace('host', 'model-warmup-error', { model: name, ms: Date.now() - startedAt, error, finishReason: parsed.finishReason || '', reasoningChars: parsed.reasoningChars || 0 });
+        return { ok: false, error };
       }
       if (!text) text = 'Готова к работе, хозяин.';
       text = limitReplyText(text) || 'Готова к работе, хозяин.';
@@ -6154,6 +6158,7 @@ export class VoiceOperatorService extends TypertRemoteService {
     if (!isLoopbackUrl(baseUrlRaw)) return { ok: false, error: 'локальный оператор должен указывать только на loopback-адрес' };
     const baseUrl = normalizeBaseUrl(baseUrlRaw);
     const startedAt = Date.now();
+    const warmupMaxTokens = Math.max(64, Math.min(4096, Number(this.config.operator?.warmupMaxTokens) || 512));
     let systemPrompt = '';
     try { systemPrompt = loadOperatorPrompt(); } catch { systemPrompt = ''; }
     const messages = [
@@ -6164,7 +6169,7 @@ export class VoiceOperatorService extends TypertRemoteService {
       { role: 'user', content: 'Ты готова?' },
     ];
     try {
-      trace('host', 'model-warmup-start', { model: name });
+      trace('host', 'model-warmup-start', { model: name, maxTokens: warmupMaxTokens });
       const response = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local' },
@@ -6173,7 +6178,7 @@ export class VoiceOperatorService extends TypertRemoteService {
           model: name,
           messages,
           temperature: 0,
-          max_tokens: 128,
+          max_tokens: warmupMaxTokens,
           reasoning_effort: 'off',
           chat_template_kwargs: { enable_thinking: false, reasoning_effort: 'off' },
           stream: false,
