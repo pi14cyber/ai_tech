@@ -327,6 +327,33 @@ export function findTextDegeneration(rawText, overrides = {}) {
       checkedChars: Math.min(full.length, text.length),
     };
   }
+  // A numbered/bulleted/table/JSON-lines answer naturally repeats the same
+  // short prefix. If its lines are numerous and their meaningful bodies are
+  // mostly distinct, that is structured enumeration rather than degeneration.
+  // Identical repeated lines fail the distinct ratio and remain eligible for
+  // the n-gram guard below.
+  const rawLines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const structuredMarker = /^(?:(?:[-*•–—]|\d+[.)])\s+|(?:пункт|шаг|этап|позиция|item|step)\s+\d+\s*[:.)-]?\s*|\s*[|[{])/iu;
+  const structuredLines = rawLines.filter((line) => structuredMarker.test(line));
+  if (rawLines.length >= 4 && structuredLines.length / rawLines.length >= 0.8) {
+    const bodies = new Set(structuredLines.map((line) => line
+      .replace(structuredMarker, '')
+      .toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').replace(/[|,\[\]{}]+$/g, '').trim()));
+    const uniqueLineRatio = bodies.size / structuredLines.length;
+    if (uniqueLineRatio >= 0.6) {
+      return {
+        degenerate: false,
+        reason: '',
+        sample: '',
+        repeats: 0,
+        uniqueRatio: 1,
+        tokens: 0,
+        checkedChars: Math.min(full.length, text.length),
+        structured: true,
+        uniqueLineRatio: Number(uniqueLineRatio.toFixed(3)),
+      };
+    }
+  }
   const normalized = text.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const tokens = normalized ? normalized.split(' ') : [];
   const n = Math.max(2, Math.min(12, Number(opts.ngramWords) || 4));

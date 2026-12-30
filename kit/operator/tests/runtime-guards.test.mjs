@@ -211,6 +211,17 @@ test('stream guard catches the observed repeated-greeting degeneration but not d
     + 'Следующий шаг — оценить надёжность на повторных сценариях и отдельно проверить голосовой тракт. '
     + 'Каждая модель отличается скоростью, памятью и качеством следования инструкциям.';
   assert.equal(findTextDegeneration(diverse).degenerate, false);
+  const legitimateList = Array.from({ length: 40 }, (_, i) => (
+    `Пункт ${i + 1}: проверьте журнал состояния, компонент ${i + 1} подтвердил уникальные показатели ${i + 1}, отчёт ${String.fromCharCode(1040 + (i % 32))}${i} принят.`
+  )).join('\n');
+  const listCheck = findTextDegeneration(legitimateList);
+  assert.equal(listCheck.degenerate, false, 'long structured list with repeated template and distinct rows is allowed');
+  assert.equal(listCheck.structured, true);
+  assert.ok(listCheck.uniqueLineRatio >= 0.6);
+  const pathologicalList = Array.from({ length: 12 }, (_, i) => (
+    `${i + 1}. Приветствую вас, хозяин! Готова к работе. Что будем делать сегодня?`
+  )).join('\n');
+  assert.equal(findTextDegeneration(pathologicalList).degenerate, true, 'identical repeated list bodies are still degeneration');
   assert.equal(findTextDegeneration('а'.repeat(200)).reason, 'same_char_run');
   assert.equal(findTextDegeneration('короткий ответ').degenerate, false);
 });
