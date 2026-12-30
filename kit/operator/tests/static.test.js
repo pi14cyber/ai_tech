@@ -657,6 +657,7 @@ test('обычный голосовой ответ ограничен по ге�
   const core = read('lib/core.js');
   const index = read('lib/index.js');
   assert.match(core, /maxTokens: 2048,/);
+  assert.match(core, /model: 'gemma-4-e4b-it-ud-q4-k-xl'/);
   assert.match(index, /max_tokens: maxTokens/);
   assert.match(index, /trace\('host', 'model-call-start'/);
   assert.match(index, /maxTokens, enableThinking,/);

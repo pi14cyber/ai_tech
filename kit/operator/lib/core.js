@@ -62,7 +62,10 @@ export const DEFAULT_OPTIONS = Object.freeze({
 export const DEFAULT_CONFIG = Object.freeze({
   operator: {
     provider: 'router-local',
-    model: 'qwen3.8-9b',
+    // Voice-role default: short healthy live turns without degeneration,
+    // fallback or TTS leak. Other local models remain available explicitly,
+    // but their ordinary text/tool smoke success does not prove voice safety.
+    model: 'gemma-4-e4b-it-ud-q4-k-xl',
     reasoningEffort: '',
     baseUrl: 'http://127.0.0.1:18080/v1',
     timeoutMs: 90000,
