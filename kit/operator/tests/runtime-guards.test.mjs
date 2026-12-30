@@ -60,6 +60,39 @@ test('tool loop guard catches changed arguments returning the same non-progress 
   assert.equal(afterBoundary.repeats, 1);
 });
 
+test('tool loop guard detects ping-pong and three-tool cycles without flagging changed progress', () => {
+  const ping = new ToolLoopGuard();
+  for (let i = 0; i < 3; i += 1) {
+    const a = ping.record('list_sessions', {}, { ok: true, rows: ['same'] });
+    assert.equal(a.stalled, false);
+    const b = ping.record('task_status', { id: 'x' }, { ok: true, progress: 10 });
+    if (i < 2) assert.equal(b.stalled, false);
+  }
+  assert.equal(ping.stall.reason, 'ping_pong_cycle');
+  assert.equal(ping.stall.repeats, 3);
+  assert.deepEqual(ping.stall.cycleTools, ['list_sessions', 'task_status']);
+  assert.match(toolStallMessage(ping.stall), /list_sessions/);
+  assert.match(toolStallMessage(ping.stall), /task_status/);
+  assert.match(toolStallMessage(ping.stall), /3 раза/);
+
+  const progressing = new ToolLoopGuard();
+  progressing.record('a', {}, { v: 1 });
+  progressing.record('b', {}, { v: 2 });
+  progressing.record('a', {}, { v: 1 });
+  assert.equal(progressing.record('b', {}, { v: 3 }).stalled, false, 'changed result breaks the ABAB cycle');
+
+  const triple = new ToolLoopGuard({ maxCycleRepeats: 2 });
+  for (let i = 0; i < 2; i += 1) {
+    assert.equal(triple.record('a', {}, { v: 1 }).stalled, false);
+    assert.equal(triple.record('b', {}, { v: 2 }).stalled, false);
+    const end = triple.record('c', {}, { v: 3 });
+    if (i === 0) assert.equal(end.stalled, false);
+  }
+  assert.equal(triple.stall.reason, 'three_tool_cycle');
+  assert.deepEqual(triple.stall.cycleTools, ['a', 'b', 'c']);
+  assert.match(toolStallMessage(triple.stall), /a.*b.*c/);
+});
+
 test('message sanitizer removes internal interruption marker but preserves valid tool pairs', () => {
   assert.equal(cleanModelFacingText('Ответ [interrupted] продолжение'), 'Ответ продолжение');
   const valid = [

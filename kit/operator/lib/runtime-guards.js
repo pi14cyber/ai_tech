@@ -177,11 +177,13 @@ export function selectDialogueWindow(rawDialogue, { maxChars = 18000, maxItems =
  * live task is allowed. Thresholds are configurable and conservative.
  */
 export class ToolLoopGuard {
-  constructor({ maxIdenticalResults = 2, maxIdenticalResultDifferentArgs = 3 } = {}) {
+  constructor({ maxIdenticalResults = 2, maxIdenticalResultDifferentArgs = 3, maxCycleRepeats = 3 } = {}) {
     this.maxIdenticalResults = Math.max(2, Number(maxIdenticalResults) || 2);
     this.maxIdenticalResultDifferentArgs = Math.max(2, Number(maxIdenticalResultDifferentArgs) || 3);
+    this.maxCycleRepeats = Math.max(2, Number(maxCycleRepeats) || 3);
     this.totalCalls = 0;
     this.last = null;
+    this.history = [];
     this.stall = null;
   }
 
@@ -195,20 +197,38 @@ export class ToolLoopGuard {
     const repeats = same ? this.last.repeats + 1 : 1;
     const sameResultRepeats = sameResult ? this.last.sameResultRepeats + 1 : 1;
     this.last = { fingerprint, resultDigest, repeats, sameResultRepeats, tool };
+    this.history.push({ tool, key: `${fingerprint}:${resultDigest}` });
+    if (this.history.length > 12) this.history.splice(0, this.history.length - 12);
     let reason = '';
     if (repeats >= this.maxIdenticalResults) {
       reason = 'same_call_same_result';
     } else if (sameResultRepeats >= this.maxIdenticalResultDifferentArgs) {
       reason = 'different_args_same_result';
     }
+    let cycleTools = [];
+    if (!reason) {
+      for (const cycleLength of [2, 3]) {
+        const span = cycleLength * this.maxCycleRepeats;
+        if (this.history.length < span) continue;
+        const tail = this.history.slice(-span);
+        const period = tail.slice(0, cycleLength);
+        if (new Set(period.map((item) => item.key)).size < 2) continue;
+        const repeated = tail.every((item, index) => item.key === tail[index % cycleLength].key);
+        if (!repeated) continue;
+        reason = cycleLength === 2 ? 'ping_pong_cycle' : 'three_tool_cycle';
+        cycleTools = period.map((item) => item.tool);
+        break;
+      }
+    }
     if (reason) {
       this.stall = {
         tool,
         reason,
-        repeats: reason === 'different_args_same_result' ? sameResultRepeats : repeats,
+        repeats: reason === 'different_args_same_result' ? sameResultRepeats : (cycleTools.length ? this.maxCycleRepeats : repeats),
         sameResultRepeats,
         fingerprint,
         resultDigest,
+        cycleTools,
       };
     }
     return {
@@ -226,6 +246,10 @@ export function toolStallMessage(stall) {
   const count = stall?.repeats || 2;
   const tool = stall?.tool || 'инструмент';
   const times = count >= 2 && count <= 4 ? `${count} раза` : `${count} раз`;
+  if (stall?.reason === 'ping_pong_cycle' || stall?.reason === 'three_tool_cycle') {
+    const chain = (stall.cycleTools || []).map((name) => `«${name || 'инструмент'}»`).join(' → ');
+    return `Останавливаюсь: последовательность ${chain} ${times} подряд повторила одни и те же вызовы и результаты без прогресса. Продолжать цикл не буду; уточните задачу или скажите, какой другой путь проверить.`;
+  }
   if (stall?.reason === 'different_args_same_result') {
     return `Останавливаюсь: инструмент «${tool}» ${times} подряд вернул один и тот же результат, хотя аргументы менялись. Прогресса нет, повторять вызов дальше не буду; уточните задачу или скажите, какой другой путь проверить.`;
   }

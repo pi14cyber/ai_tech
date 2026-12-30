@@ -3389,6 +3389,7 @@ class VoiceConductor {
     const toolGuard = new ToolLoopGuard({
       maxIdenticalResults: Number(this.config.operator?.maxIdenticalToolResults) || 2,
       maxIdenticalResultDifferentArgs: Number(this.config.operator?.maxRepeatedOutputsDifferentArgs) || 3,
+      maxCycleRepeats: Number(this.config.operator?.maxRepeatedToolCycles) || 3,
     });
     const researchFallback = () => {
       if (!lastTool || lastTool.name !== 'research' || !lastTool.result?.ok) return '';
@@ -3731,6 +3732,7 @@ class VoiceConductor {
             resultDigest: guardResult.resultDigest,
             sameResultRepeats: guardResult.sameResultRepeats,
             stallReason: toolGuard.stall?.reason || '',
+            cycleTools: toolGuard.stall?.cycleTools || [],
           });
           host.appendDialogue({ role: 'assistant', content: stopText });
           this.operatorSay(stopText, { speak: true });
