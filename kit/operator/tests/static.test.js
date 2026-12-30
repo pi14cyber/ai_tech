@@ -575,13 +575,19 @@ test('Turn Kernel удерживает якорь пользователя, ло
 test('Stream Watchdog отменяет деградировавший вывод и barge-in отменяет саму генерацию', () => {
   const index = read('lib/index.js');
   const guards = read('lib/runtime-guards.js');
+  const stream = read('lib/runtime-stream.js');
   assert.match(guards, /export function findTextDegeneration/);
   assert.match(guards, /export class StreamDegenerationGuard/);
-  const parse = index.slice(index.indexOf('async function parseOperatorSseResponse'), index.indexOf('function extractMessageText'));
+  const parse = stream.slice(stream.indexOf('export async function parseOperatorSseResponse'));
   assert.match(parse, /generationGuard\.push\('reasoning', reasoningText\)/);
+  assert.match(parse, /const throwIfAborted = \(\) =>/);
+  assert.match(parse, /throwIfAborted\(\);\s+if \(generationGuard\.result\)/);
+  assert.ok(parse.indexOf('generationGuard.push(kind, text)') < parse.indexOf('if (!onReplySentence && !onReplyPartial) return'), 'guard also runs without UI callbacks');
   assert.match(parse, /if \(stoppedByGuard\) break/);
   assert.match(parse, /await reader\.cancel\(\)/);
   assert.match(parse, /degeneration: generationGuard\.result \|\| null/);
+  assert.match(index, /import \{ cleanReplyText, parseOperatorSseResponse \} from '\.\/runtime-stream\.js'/);
+  assert.match(index, /degenerationGuard: generationGuard,\s+signal: options\.signal/);
   assert.match(index, /if \(result\.degeneration\?\.degenerate \|\| result\.finishReason === 'length'\)/);
   assert.match(index, /trace\('host', 'turn-response-degenerate'/);
   assert.match(index, /cleanupStreamed\(\);\s+const text = result\.degeneration\?\.degenerate \? DEGENERATE_FALLBACK_TEXT : LENGTH_FALLBACK_TEXT/);
