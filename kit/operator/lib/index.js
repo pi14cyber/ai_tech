@@ -644,6 +644,7 @@ class VoiceConductor {
     const item = enqueueSpeech(this.state, text, kind, this.config.timings.maxSpeechQueue);
     if (item) {
       this.state.lastSpokenText = item.text;
+      this.conversationLog('speech-enqueue', { queueId: item.id, kind, text: item.text, priority: item.priority });
       this.touch();
       trace('host', 'speech-enqueue', { scope: this.scopeLabel(), id: item.id, kind, text: item.text });
     }
@@ -698,6 +699,7 @@ class VoiceConductor {
   operatorSay(text, { speak = true, kind = 'operator' } = {}) {
     const clean = String(text ?? '').trim();
     if (!clean) return null;
+    this.conversationLog('operator-say', { text: clean, speak: !!speak, kind });
     const item = pushTranscript(this.state, { role: 'operator', text: clean, time: nowIso(), kind: 'reply' }, this.config.timings.maxTranscript);
     if (speak) this.speakQueued(clean, kind);
     this.touch();
@@ -1971,9 +1973,27 @@ class VoiceConductor {
     const scope = this.scopeLabel();
     const rawTimeout = Number(this.config.operator?.timeoutMs);
     const timeoutMs = Math.max(5000, Number.isFinite(rawTimeout) && rawTimeout > 0 ? Math.floor(rawTimeout) : 90000);
-    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const rawResponseTimeout = Number(this.config.operator?.responseTimeoutMs);
+    const responseTimeoutMs = Math.max(1000, Number.isFinite(rawResponseTimeout) && rawResponseTimeout > 0 ? Math.floor(rawResponseTimeout) : 10000);
+    // The first completed reply after selecting/loading a model pays cold
+    // model load + first generation. The 10s response deadline applies only
+    // to subsequent warm replies; the overall timeoutMs still bounds cold.
+    const modelWarmed = this.warmedOperatorModel === model;
+    const abortController = new AbortController();
+    let timeoutStage = '';
+    let responseTimer = null;
+    let generationTimer = null;
+    const abortByTimeout = (stage, ms) => {
+      if (abortController.signal.aborted) return;
+      timeoutStage = stage;
+      abortController.abort(new DOMException(`operator ${stage} timeout ${ms}ms`, 'TimeoutError'));
+    };
+    const onCallerAbort = () => { if (!abortController.signal.aborted) abortController.abort(options.signal?.reason); };
+    if (options.signal?.aborted) onCallerAbort();
+    else options.signal?.addEventListener('abort', onCallerAbort, { once: true });
+    responseTimer = setTimeout(() => abortByTimeout('response-wait', timeoutMs), timeoutMs);
     try {
-      const requestSignal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
+      const requestSignal = abortController.signal;
       let response = null;
       const rawMaxTokens = Number(this.config.operator?.maxTokens);
       const maxTokens = Number.isFinite(rawMaxTokens) && rawMaxTokens > 0 ? Math.floor(rawMaxTokens) : 0;
@@ -1983,12 +2003,18 @@ class VoiceConductor {
       const thinkingOptions = enableThinking
         ? { chat_template_kwargs: { enable_thinking: true } }
         : { reasoning_effort: 'off', chat_template_kwargs: { enable_thinking: false, reasoning_effort: 'off' } };
+      const toolDefinitions = this.operatorToolDefinitions();
+      this.conversationLog('model-request', {
+        turnId: options.turnId ?? null, step: options.step ?? null,
+        model, toolChoice, maxTokens, enableThinking, timeoutMs, responseTimeoutMs,
+        warmAllowance: !modelWarmed, messages, tools: toolDefinitions,
+      });
       trace('host', 'model-call-start', {
         scope, model, toolChoice,
         msgCount: Array.isArray(messages) ? messages.length : 0,
         msgChars: JSON.stringify(messages || []).length,
         maxTokens, enableThinking,
-        timeoutMs,
+        timeoutMs, responseTimeoutMs, warmAllowance: !modelWarmed,
         frequencyPenalty: 0.6, presencePenalty: 0.4,
       });
       for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -1999,7 +2025,7 @@ class VoiceConductor {
           body: JSON.stringify({
             model,
             messages,
-            tools: this.operatorToolDefinitions(),
+            tools: toolDefinitions,
             tool_choice: toolChoice,
             temperature: 0.1,
             frequency_penalty: 0.6,
@@ -2012,6 +2038,10 @@ class VoiceConductor {
         if (response.status !== 503 || attempt === 1) break;
         await sleep(4000);
       }
+      if (response.ok) {
+        clearTimeout(responseTimer);
+        if (modelWarmed) generationTimer = setTimeout(() => abortByTimeout('generation', responseTimeoutMs), responseTimeoutMs);
+      }
       trace('host', 'model-call-response', { scope, status: response && response.status, contentType: String(response && response.headers.get('content-type') || ''), ms: Date.now() - startedAt });
       if (!response.ok) return { ok: false, error: `локальная модель: HTTP ${response.status}` };
       const contentType = String(response.headers.get('content-type') || '').toLowerCase();
@@ -2020,6 +2050,7 @@ class VoiceConductor {
       let finishReason = '';
       let streamKind = '';
       let usage = null;
+      let rawReasoningText = '';
       const generationGuard = new StreamDegenerationGuard(this.config.operator?.degenerationGuard || {});
       const estimatedPromptTokens = Math.max(1, Math.ceil(JSON.stringify(messages || []).length / 4));
       if (contentType.includes('text/event-stream') && response.body) {
@@ -2031,9 +2062,10 @@ class VoiceConductor {
         // runOperatorTurn queues one final speech item only after verification.
         const parsed = await parseOperatorSseResponse(response, null, options.onReplyPartial, {
           degenerationGuard: generationGuard,
-          signal: options.signal,
+          signal: requestSignal,
         });
         reasoningChars = Number(parsed.reasoningChars) || 0;
+        rawReasoningText = String(parsed.reasoningText || '');
         finishReason = String(parsed.finishReason || '');
         streamKind = String(parsed.streamKind || '');
         usage = parsed.usage || null;
@@ -2047,6 +2079,7 @@ class VoiceConductor {
         usage = body?.usage && typeof body.usage === 'object' ? body.usage : null;
         const raw = body?.choices?.[0]?.message || {};
         reasoningChars = typeof raw.reasoning_content === 'string' ? raw.reasoning_content.length : 0;
+        rawReasoningText = typeof raw.reasoning_content === 'string' ? raw.reasoning_content : '';
         if (typeof raw.reasoning_content === 'string') generationGuard.push('reasoning', raw.reasoning_content);
         finishReason = String(body?.choices?.[0]?.finish_reason || '');
         message = {
@@ -2063,8 +2096,19 @@ class VoiceConductor {
         content: String(message.content || '').slice(0, 300),
         reasoningChars,
         finishReason,
+        warmedBefore: modelWarmed,
         degenerate: generationGuard.result?.reason || '',
         degenerateChannel: generationGuard.result?.channel || '',
+      });
+      this.conversationLog('model-response', {
+        turnId: options.turnId ?? null, step: options.step ?? null,
+        model, ms: Date.now() - startedAt, streamKind, finishReason, usage,
+        message: {
+          role: 'assistant', content: String(message.content || ''),
+          ...(message.tool_calls ? { tool_calls: message.tool_calls } : {}),
+          ...(rawReasoningText ? { reasoning_content: rawReasoningText } : {}),
+        },
+        degeneration: generationGuard.result || null,
       });
       this.lastModelUsage = {
         model,
@@ -2074,25 +2118,39 @@ class VoiceConductor {
         actual: !!(usage && Number.isFinite(Number(usage.prompt_tokens ?? usage.input_tokens))),
       };
       this.state.lastModelUsage = this.lastModelUsage;
+      if (this.state.lastError) this.state.lastError = '';
       this.persistNow();
+      this.warmedOperatorModel = model;
       return { ok: true, model, message, streamKind, finishReason, degeneration: generationGuard.result || null };
     } catch (error) {
       const callerAborted = !!(options.signal && options.signal.aborted);
-      const timedOut = timeoutSignal.aborted && !callerAborted;
+      const timedOut = !!timeoutStage && abortController.signal.aborted && !callerAborted;
+      const effectiveTimeoutMs = timeoutStage === 'generation' ? responseTimeoutMs : timeoutMs;
       trace('host', timedOut ? 'model-call-timeout' : 'model-call-error', {
-        scope, model, timeoutMs,
+        scope, model, timeoutMs: effectiveTimeoutMs, timeoutStage: timeoutStage || '', responseTimeoutMs,
         ms: Date.now() - startedAt,
         aborted: callerAborted,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      this.conversationLog(timedOut ? 'model-timeout' : 'model-error', {
+        turnId: options.turnId ?? null, step: options.step ?? null,
+        model, ms: Date.now() - startedAt, timeout: timedOut,
+        timeoutStage: timeoutStage || '', timeoutMs: effectiveTimeoutMs,
+        aborted: callerAborted, errorName: error?.name || '',
         error: error instanceof Error ? error.message : String(error),
       });
       return {
         ok: false,
         timeout: timedOut,
-        timeoutMs,
+        timeoutMs: effectiveTimeoutMs,
         error: timedOut
-          ? `таймаут генерации ${Math.round(timeoutMs / 1000)} с`
+          ? `таймаут ${timeoutStage === 'generation' ? 'генерации' : 'ожидания ответа'} ${Math.round(effectiveTimeoutMs / 1000)} с`
           : error instanceof Error ? error.message : String(error),
       };
+    } finally {
+      clearTimeout(responseTimer);
+      if (generationTimer) clearTimeout(generationTimer);
+      if (options.signal) options.signal.removeEventListener('abort', onCallerAbort);
     }
   }
 
@@ -3390,6 +3448,10 @@ class VoiceConductor {
     if (!msg && !internal) return;
     const turnId = context.turnId ?? null;
     const signal = context.signal || null;
+    this.conversationLog('user-message', {
+      turnId, text: msg,
+      internal: internal ? { kind: internal.kind || '', answer: internal.answer || '', question: internal.question || '' } : null,
+    });
     const isStale = () => (turnId !== null && this.ownerTurnSeq !== turnId) || !!(signal && signal.aborted);
     const normalizeAnnouncement = (value) => String(value ?? '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').replace(/[.!?…]+$/g, '').trim();
     trace('host', internal ? 'internal-turn-start' : 'turn-start', { scope: this.scopeLabel(), turnId, text: internal ? String(internal.kind || '') : msg, ...(internal ? { answerLen: String(internal.answer || '').length } : {}) });
@@ -3509,7 +3571,7 @@ class VoiceConductor {
         }
         this.touch();
       };
-      const result = await this.callOperatorModel(messages, step === 0 ? 'required' : 'auto', { onReplySentence, onReplyPartial, signal });
+      const result = await this.callOperatorModel(messages, step === 0 ? 'required' : 'auto', { onReplySentence, onReplyPartial, signal, turnId, step });
       if (isStale()) {
         trace('host', 'turn-stale-after-model', { scope: this.scopeLabel(), turnId, step, itemId: streamed.itemId, sentences: streamed.sentences.length });
         const spoken = this.state.streamingInterruption;
@@ -3662,6 +3724,10 @@ class VoiceConductor {
           host.appendDialogue({ role: 'assistant', content: finalText });
         }
         trace('host', 'turn-reply-commit', { scope: this.scopeLabel(), turnId, step, text: finalText, hasActions: !!(attachActions && attachActions.length), actionNames: (attachActions || []).map((call) => String(call?.function?.name || call?.name || '')) });
+        this.conversationLog('assistant-final', {
+          turnId, step, text: finalText, streamedEntry: !!dialogueEntry,
+          actionNames: (attachActions || []).map((call) => String(call?.function?.name || call?.name || '')),
+        });
         if (attachActions && attachActions.length && finalText) {
           lastAnnouncementText = finalText;
           lastAnnouncementNorm = normFinal;
@@ -3751,7 +3817,14 @@ class VoiceConductor {
         } catch { toolArgs = {}; }
         const toolStartedAt = Date.now();
         trace('host', 'turn-tool-call', { scope: this.scopeLabel(), turnId, step, tool: toolName, args: toolArgs });
+        this.conversationLog('tool-call', {
+          turnId, step, name: toolName, args: toolArgs,
+          rawArguments: call?.function?.arguments ?? call?.arguments ?? null,
+        });
         const toolResult = await this.executeOperatorTool(toolName, toolArgs);
+        this.conversationLog('tool-result', {
+          turnId, step, name: toolName, ms: Date.now() - toolStartedAt, result: toolResult,
+        });
         trace('host', 'turn-tool-result', { scope: this.scopeLabel(), turnId, step, tool: toolName, ms: Date.now() - toolStartedAt, ok: !!(toolResult && toolResult.ok), result: toolResult });
         if (isStale()) {
           trace('host', 'turn-stale-after-tool', { scope: this.scopeLabel(), turnId, step, tool: toolName, ok: !!(toolResult && toolResult.ok) });
@@ -4888,6 +4961,26 @@ class VoiceConductor {
     return { ok: true };
   }
 
+  conversationLog(event, data = {}) {
+    try {
+      if (!this.conversationLogDir) {
+        const stateDir = this.config.stateDir || join(homedir(), '.dsh', 'voice-operator');
+        this.conversationLogDir = join(stateDir, 'conversation-logs');
+      }
+      mkdirSync(this.conversationLogDir, { recursive: true });
+      const now = new Date();
+      this.conversationLogSeq = (Number(this.conversationLogSeq) || 0) + 1;
+      const record = {
+        seq: this.conversationLogSeq,
+        ts: now.toISOString(),
+        scope: this.scopeLabel(),
+        event,
+        ...data,
+      };
+      appendFileSync(join(this.conversationLogDir, `${now.toISOString().slice(0, 10)}.jsonl`), `${JSON.stringify(record)}\n`, 'utf8');
+    } catch { /* debug journal must never break a voice turn */ }
+  }
+
   executorStatus() {
     return {
       ok: true,
@@ -5004,6 +5097,17 @@ export class VoiceOperatorService extends TypertRemoteService {
     return this.config.stateDir || join(homedir(), '.dsh', 'voice-operator');
   }
 
+  conversationLog(event, data = {}) {
+    try {
+      if (!this.conversationLogDir) this.conversationLogDir = join(this.stateDir(), 'conversation-logs');
+      mkdirSync(this.conversationLogDir, { recursive: true });
+      const now = new Date();
+      this.conversationLogSeq = (Number(this.conversationLogSeq) || 0) + 1;
+      const record = { seq: this.conversationLogSeq, ts: now.toISOString(), scope: this.scopeLabel(), event, ...data };
+      appendFileSync(join(this.conversationLogDir, `${now.toISOString().slice(0, 10)}.jsonl`), `${JSON.stringify(record)}\n`, 'utf8');
+    } catch { /* debug journal must never break a voice turn */ }
+  }
+
   dialogueEntrySize(entry) {
     const content = String(entry?.content ?? '').length;
     const calls = Array.isArray(entry?.tool_calls) ? JSON.stringify(entry.tool_calls).length : 0;
@@ -5058,6 +5162,7 @@ export class VoiceOperatorService extends TypertRemoteService {
       clean.internal = true;
       if (entry.internalKind) clean.internalKind = String(entry.internalKind);
     }
+    this.conversationLog('dialogue-append', { entry: clean });
     this.dialogue.push(clean);
     if (this.dialogue.length > 80) {
       let drop = this.dialogue.length - 80;
@@ -5804,6 +5909,7 @@ export class VoiceOperatorService extends TypertRemoteService {
   }
 
   warmSpeech() {
+    if (this.config.voice?.enabled === false) return;
     if (this.warmSpeechAt && Date.now() - this.warmSpeechAt < 10 * 60 * 1000) return;
     this.warmSpeechAt = Date.now();
     trace('host', 'tts-warmup-start', {});
@@ -5813,6 +5919,7 @@ export class VoiceOperatorService extends TypertRemoteService {
   }
 
   ensureLoopback() {
+    if (this.config.voice?.enabled === false) return { ok: false, error: 'голосовой контур отключён в конфигурации' };
     this.warmSpeech();
     const loop = this.config.voice?.loopback || {};
     if (loop.enabled === false) return { ok: false, error: 'loopback отключён в конфигурации' };

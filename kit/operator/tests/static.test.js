@@ -627,7 +627,7 @@ test('Stream Watchdog отменяет деградировавший вывод
   assert.match(parse, /await reader\.cancel\(\)/);
   assert.match(parse, /degeneration: generationGuard\.result \|\| null/);
   assert.match(index, /import \{ cleanReplyText, parseOperatorSseResponse \} from '\.\/runtime-stream\.js'/);
-  assert.match(index, /degenerationGuard: generationGuard,\s+signal: options\.signal/);
+  assert.match(index, /degenerationGuard: generationGuard,\s+signal: requestSignal/);
   const callModel = index.slice(index.indexOf('  async callOperatorModel('), index.indexOf('  async warmOperatorModel('));
   assert.match(callModel, /parseOperatorSseResponse\(response, null, options\.onReplyPartial,/);
   assert.doesNotMatch(callModel, /parseOperatorSseResponse\(response, options\.onReplySentence/);
@@ -659,15 +659,38 @@ test('обычный голосовой ответ ограничен по ге�
   assert.match(core, /maxTokens: 2048,/);
   assert.match(core, /model: 'gemma-4-e4b-it-ud-q4-k-xl'/);
   assert.match(core, /timeoutMs: 90000,/);
+  assert.match(core, /responseTimeoutMs: 10000,/);
   assert.match(index, /max_tokens: maxTokens/);
   assert.match(index, /trace\('host', 'model-call-start'/);
-  assert.match(index, /timeoutMs,\s*frequencyPenalty: 0\.6, presencePenalty: 0\.4/);
-  assert.match(index, /const timedOut = timeoutSignal\.aborted && !callerAborted/);
+  assert.match(index, /timeoutMs, responseTimeoutMs,/);
+  assert.match(index, /const timedOut = !!timeoutStage && abortController\.signal\.aborted && !callerAborted/);
+  assert.match(index, /responseTimer = setTimeout\(\(\) => abortByTimeout\('response-wait', timeoutMs\), timeoutMs\)/);
+  assert.match(index, /const modelWarmed = this\.warmedOperatorModel === model/);
+  assert.match(index, /if \(modelWarmed\) generationTimer = setTimeout\(\(\) => abortByTimeout\('generation', responseTimeoutMs\), responseTimeoutMs\)/);
+  assert.match(index, /this\.warmedOperatorModel = model/);
   assert.match(index, /trace\('host', timedOut \? 'model-call-timeout' : 'model-call-error'/);
   assert.match(index, /if \(result\.timeout\) \{\s+cleanupStreamed\(\)/);
   assert.match(index, /appendDialogue\(\{ role: 'assistant', content: text, internal: true, internalKind: 'timeout-fallback' \}\)/);
   assert.match(index, /maxTokens, enableThinking,/);
   assert.match(index, /frequencyPenalty: 0\.6, presencePenalty: 0\.4/);
+});
+
+test('полный текст разговоров пишется в приватный журнал без обрезки', () => {
+  const index = read('lib/index.js');
+  const stream = read('lib/runtime-stream.js');
+  assert.match(index, /conversationLog\('user-message'/);
+  assert.match(index, /conversationLog\('model-request',[\s\S]{0,220}messages, tools: toolDefinitions/);
+  assert.match(index, /conversationLog\('model-response',[\s\S]{0,360}content: String\(message\.content \|\| ''\)/);
+  assert.match(index, /rawReasoningText = String\(parsed\.reasoningText \|\| ''\)/);
+  assert.match(stream, /content, tool_calls: toolCalls, reasoningChars, reasoningText, finishReason/);
+  assert.match(index, /conversationLog\('tool-call',[\s\S]{0,120}rawArguments:/);
+  assert.match(index, /conversationLog\('tool-result',[\s\S]{0,120}result: toolResult/);
+  assert.match(index, /conversationLog\('operator-say', \{ text: clean/);
+  assert.match(index, /conversationLog\('dialogue-append', \{ entry: clean \}\)/);
+  assert.match(index, /appendFileSync\(join\(this\.conversationLogDir, `\$\{now\.toISOString\(\)\.slice\(0, 10\)\}\.jsonl`\), `\$\{JSON\.stringify\(record\)\}\\n`, 'utf8'\)/);
+  assert.match(index, /conversationLog\(event, data = \{\}\)[\s\S]{0,700}\.\.\.data/);
+  assert.match(index.slice(index.indexOf('  conversationLog(event, data = {})'), index.indexOf('  dialogueEntrySize(entry)')), /JSON\.stringify\(record\)/);
+  assert.match(index, /if \(this\.config\.voice\?\.enabled === false\) return \{ ok: false, error: 'голосовой контур отключён в конфигурации' \}/);
 });
 
 test('авто-приветствие прогрева сохраняется как служебное и не подаётся модели как её реплика', () => {

@@ -92,6 +92,8 @@ test('stream guard still works in no-callback mode and separates hidden reasonin
   assert.equal(hiddenResult.degeneration?.degenerate, true);
   assert.equal(hiddenResult.degeneration.channel, 'reasoning');
   assert.ok(hiddenResult.reasoningChars > 0);
+  assert.equal(hiddenResult.reasoningText.length, hiddenResult.reasoningChars);
+  assert.equal(hiddenResult.reasoningText.includes('Привет'), true, 'the complete hidden text is retained for the private conversation journal');
 });
 
 test('finish_reason=length remains visible to the caller and is not mislabeled as repetition', async () => {

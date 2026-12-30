@@ -72,6 +72,10 @@ export const DEFAULT_CONFIG = Object.freeze({
     // response headers). Benchmarks/debug runs pass a shorter timeout to
     // detect loops; production must still allow a valid long-context reply.
     timeoutMs: 90000,
+    // Once the HTTP response headers arrive the model is loaded and actually
+    // generating. Bound that visible answer separately so a hung decode/stream
+    // cannot hold the voice turn indefinitely without penalising cold load.
+    responseTimeoutMs: 10000,
     maxInputChars: 8000,
     // Bounded voice baseline: a normal reply cannot generate unbounded text.
     // Profiles that need longer answers/tool arguments can override this;
@@ -118,6 +122,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     },
   },
   voice: {
+    enabled: true,
     language: 'ru',
     stt: {
       engine: 'gigaam',

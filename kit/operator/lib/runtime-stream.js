@@ -212,7 +212,7 @@ export async function parseOperatorSseResponse(response, onReplySentence, onRepl
   const toolCalls = [...toolMap.entries()].sort((a, b) => a[0] - b[0]).map(([, entry]) => entry)
     .filter((entry) => entry.function.name || entry.function.arguments);
   return {
-    content, tool_calls: toolCalls, reasoningChars, finishReason, streamKind: progressKind, usage,
+    content, tool_calls: toolCalls, reasoningChars, reasoningText, finishReason, streamKind: progressKind, usage,
     degeneration: generationGuard.result || null,
   };
 }
