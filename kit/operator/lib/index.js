@@ -65,7 +65,16 @@ import { applyCompactionEvent, compactionPresence, serializeCompactions } from '
 import { restartPresence } from './restart-progress.js';
 import { normalizeStatusHistory, recordDisplayStatuses, statusLogsForOverview } from './status-log.js';
 import { SpeculativeController, disposeShadowWorktree, normalizeSpeculativeText, prepareShadowWorktree } from './speculative.js';
-import { ToolLoopGuard, sanitizeToolPairs, selectDialogueWindow, stepLimitMessage, toolStallMessage } from './runtime-guards.js';
+import {
+  DEGENERATE_FALLBACK_TEXT,
+  LENGTH_FALLBACK_TEXT,
+  StreamDegenerationGuard,
+  ToolLoopGuard,
+  sanitizeToolPairs,
+  selectDialogueWindow,
+  stepLimitMessage,
+  toolStallMessage,
+} from './runtime-guards.js';
 
 export const name = 'voice-operator';
 export const inject = ['tools', 'agents', 'sessionController', 'approval', 'userQuestions'];
@@ -283,12 +292,16 @@ function extractPartialJsonStringField(raw, field) {
   return out;
 }
 
-async function parseOperatorSseResponse(response, onReplySentence, onReplyPartial) {
+async function parseOperatorSseResponse(response, onReplySentence, onReplyPartial, options = {}) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
+  const generationGuard = options.degenerationGuard instanceof StreamDegenerationGuard
+    ? options.degenerationGuard
+    : new StreamDegenerationGuard(options.streamGuardOptions || {});
   let buffer = '';
   let content = '';
   let reasoningChars = 0;
+  let reasoningText = '';
   let finishReason = '';
   let usage = null;
   const toolMap = new Map();
@@ -303,6 +316,7 @@ async function parseOperatorSseResponse(response, onReplySentence, onReplyPartia
     const text = String(fullText || '');
     if (!text || text.length <= state.raw.length) return;
     state.raw = text;
+    if (generationGuard.push(kind, text)) return;
     // Some local models stream both `content` and a `reply` tool call for the
     // same answer. Use only the first channel that produces text so speech
     // and display never duplicate or interleave two paraphrases.
@@ -381,12 +395,21 @@ async function parseOperatorSseResponse(response, onReplySentence, onReplyPartia
       if (parsed?.usage && typeof parsed.usage === 'object') usage = parsed.usage;
       const choice = parsed?.choices?.[0];
       if (choice?.finish_reason) finishReason = String(choice.finish_reason);
-      if (typeof choice?.delta?.reasoning_content === 'string') reasoningChars += choice.delta.reasoning_content.length;
-      else if (typeof choice?.message?.reasoning_content === 'string') reasoningChars += choice.message.reasoning_content.length;
+      const reasoningDelta = typeof choice?.delta?.reasoning_content === 'string'
+        ? choice.delta.reasoning_content
+        : (typeof choice?.message?.reasoning_content === 'string' ? choice.message.reasoning_content : '');
+      if (reasoningDelta) {
+        reasoningChars += reasoningDelta.length;
+        reasoningText += reasoningDelta;
+        // Hidden reasoning is not spoken, but a loop inside it still wastes
+        // the GPU slot and ends in finish_reason=length without useful text.
+        generationGuard.push('reasoning', reasoningText);
+      }
       if (choice?.delta) handleDelta(choice.delta);
       else if (choice?.message) handleDelta(choice.message);
     } catch { /* ignore malformed SSE line */ }
   };
+  let stoppedByGuard = false;
   try {
     while (true) {
       const { value, done } = await reader.read();
@@ -397,16 +420,21 @@ async function parseOperatorSseResponse(response, onReplySentence, onReplyPartia
         const line = buffer.slice(0, idx).trim();
         buffer = buffer.slice(idx + 1);
         handleLine(line);
+        if (generationGuard.result) { stoppedByGuard = true; break; }
       }
+      if (stoppedByGuard) break;
     }
-    buffer += decoder.decode();
-    if (buffer.trim()) handleLine(buffer.trim());
+    if (!stoppedByGuard) {
+      buffer += decoder.decode();
+      if (buffer.trim()) handleLine(buffer.trim());
+    }
   } finally {
     try { await reader.cancel(); } catch { /* ignore */ }
   }
   const toolCalls = [...toolMap.entries()].sort((a, b) => a[0] - b[0]).map(([, entry]) => entry)
     .filter((entry) => entry.function.name || entry.function.arguments);
-  return { content, tool_calls: toolCalls, reasoningChars, finishReason, streamKind: progressKind, usage };
+  return { content, tool_calls: toolCalls, reasoningChars, finishReason, streamKind: progressKind, usage,
+    degeneration: generationGuard.result || null };
 }
 
 function extractMessageText(message) {
@@ -2179,9 +2207,10 @@ class VoiceConductor {
       let finishReason = '';
       let streamKind = '';
       let usage = null;
+      const generationGuard = new StreamDegenerationGuard(this.config.operator?.degenerationGuard || {});
       const estimatedPromptTokens = Math.max(1, Math.ceil(JSON.stringify(messages || []).length / 4));
       if (contentType.includes('text/event-stream') && response.body) {
-        const parsed = await parseOperatorSseResponse(response, options.onReplySentence, options.onReplyPartial);
+        const parsed = await parseOperatorSseResponse(response, options.onReplySentence, options.onReplyPartial, { degenerationGuard: generationGuard });
         reasoningChars = Number(parsed.reasoningChars) || 0;
         finishReason = String(parsed.finishReason || '');
         streamKind = String(parsed.streamKind || '');
@@ -2196,12 +2225,14 @@ class VoiceConductor {
         usage = body?.usage && typeof body.usage === 'object' ? body.usage : null;
         const raw = body?.choices?.[0]?.message || {};
         reasoningChars = typeof raw.reasoning_content === 'string' ? raw.reasoning_content.length : 0;
+        if (typeof raw.reasoning_content === 'string') generationGuard.push('reasoning', raw.reasoning_content);
         finishReason = String(body?.choices?.[0]?.finish_reason || '');
         message = {
           role: 'assistant',
           content: String(raw.content || ''),
           ...(Array.isArray(raw.tool_calls) && raw.tool_calls.length ? { tool_calls: raw.tool_calls } : {}),
         };
+        generationGuard.push('content', message.content);
       }
       trace('host', 'model-call-done', {
         scope,
@@ -2210,6 +2241,8 @@ class VoiceConductor {
         content: String(message.content || '').slice(0, 300),
         reasoningChars,
         finishReason,
+        degenerate: generationGuard.result?.reason || '',
+        degenerateChannel: generationGuard.result?.channel || '',
       });
       this.lastModelUsage = {
         model,
@@ -2220,7 +2253,7 @@ class VoiceConductor {
       };
       this.state.lastModelUsage = this.lastModelUsage;
       this.persistNow();
-      return { ok: true, model, message, streamKind };
+      return { ok: true, model, message, streamKind, finishReason, degeneration: generationGuard.result || null };
     } catch (error) {
       trace('host', 'model-call-error', { scope, ms: Date.now() - startedAt, aborted: !!(options.signal && options.signal.aborted), error: error instanceof Error ? error.message : String(error) });
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -2280,6 +2313,11 @@ class VoiceConductor {
         return { ok: false, error: String(detail).slice(0, 300) };
       }
       const parsed = await parseOperatorSseResponse(response);
+      if (parsed.degeneration?.degenerate) {
+        const error = `прогрев остановлен: модель начала повторяться (${parsed.degeneration.reason})`;
+        trace('host', 'model-warmup-error', { model: name, ms: Date.now() - startedAt, error });
+        return { ok: false, error };
+      }
       const toolCalls = Array.isArray(parsed.tool_calls) ? parsed.tool_calls : [];
       const replyCall = toolCalls.find((call) => String(call?.function?.name || call?.name || '') === 'reply');
       let text = '';
@@ -3628,7 +3666,18 @@ class VoiceConductor {
       const result = await this.callOperatorModel(messages, step === 0 ? 'required' : 'auto', { onReplySentence, onReplyPartial, signal });
       if (isStale()) {
         trace('host', 'turn-stale-after-model', { scope: this.scopeLabel(), turnId, step, itemId: streamed.itemId, sentences: streamed.sentences.length });
-        cleanupStreamed();
+        const spoken = this.state.streamingInterruption;
+        const preserveSpoken = !!(spoken && streamed.originalItemId && spoken.itemId === streamed.originalItemId
+          && streamed.dialogueEntry && String(streamed.dialogueEntry.content || '').includes('[interrupted]'));
+        if (preserveSpoken) {
+          // Keep only the actually spoken prefix (already marked by
+          // interruptSpeech). Late model tokens must not overwrite it.
+          streamed.dialogueEntry = null;
+          streamed.transcriptItem = null;
+          try { if (typeof host.persistDialogue === 'function') host.persistDialogue(); } catch { /* ignore */ }
+        } else {
+          cleanupStreamed();
+        }
         return;
       }
       if (!result.ok) {
@@ -3655,6 +3704,25 @@ class VoiceConductor {
         }
         this.state.streamingInterruption = null;
         this.operatorSay(`Не удалось связаться с локальной моделью оператора: ${result.error || 'неизвестная ошибка'}.`, { speak: true });
+        this.touch(true);
+        return;
+      }
+      if (result.degeneration?.degenerate || result.finishReason === 'length') {
+        // A truncated or self-repeating stream is a degraded answer, not a
+        // normal final reply. Drop every uncommitted partial and say what
+        // happened instead of persisting the garbage as assistant history.
+        cleanupStreamed();
+        const text = result.degeneration?.degenerate ? DEGENERATE_FALLBACK_TEXT : LENGTH_FALLBACK_TEXT;
+        trace('host', 'turn-response-degenerate', {
+          scope: this.scopeLabel(), turnId, step,
+          reason: result.degeneration?.reason || 'finish_reason_length',
+          channel: result.degeneration?.channel || '',
+          repeats: result.degeneration?.repeats || 0,
+          uniqueRatio: result.degeneration?.uniqueRatio ?? null,
+          finishReason: result.finishReason || '',
+        });
+        host.appendDialogue({ role: 'assistant', content: text });
+        this.operatorSay(text, { speak: true });
         this.touch(true);
         return;
       }
@@ -4895,6 +4963,12 @@ class VoiceConductor {
     const index = queue.findIndex((item) => item.id === speechId);
     if (index < 0) return { ok: true, removed: false, interrupted: false };
     const item = queue[index];
+    if (item.streaming && this.operatorAbort && !this.operatorAbort.signal.aborted) {
+      // Barge-in cancels the producer, not only queued audio. Otherwise the
+      // local model keeps decoding into the void while the next utterance waits.
+      this.operatorAbort.abort();
+      trace('host', 'model-abort-barge-in', { scope: this.scopeLabel(), speechId, itemId: item.id });
+    }
     queue.splice(index, 1);
     const ratio = Math.max(0, Math.min(1, Number(fraction) || 0));
     const spoken = spokenPrefix(item.text, ratio);
@@ -5751,6 +5825,12 @@ export class VoiceOperatorService extends TypertRemoteService {
       try {
         if (runtime.detailFlushTimer) { clearTimeout(runtime.detailFlushTimer); runtime.detailFlushTimer = null; }
         runtime.pendingDetailHighlights = [];
+      } catch { /* ignore */ }
+      try {
+        if (runtime.operatorAbort && !runtime.operatorAbort.signal.aborted) {
+          runtime.operatorAbort.abort();
+          trace('host', 'model-abort-speech-stop', { scope: runtime.scopeLabel() });
+        }
       } catch { /* ignore */ }
       const before = runtime.state.speechQueue ? runtime.state.speechQueue.length : 0;
       if (before) {

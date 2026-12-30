@@ -2,8 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ToolLoopGuard,
+  StreamDegenerationGuard,
   canonicalJson,
   cleanModelFacingText,
+  DEGENERATE_FALLBACK_TEXT,
+  findTextDegeneration,
   sanitizeToolPairs,
   selectDialogueWindow,
   stepLimitMessage,
@@ -100,4 +103,36 @@ test('honest terminal messages describe stall and exhausted step budget', () => 
   assert.doesNotMatch(stalled, /раз раз/);
   assert.match(stepLimitMessage(16, 'list_sessions'), /16 шагов/);
   assert.match(stepLimitMessage(16, 'list_sessions'), /list_sessions/);
+});
+
+test('stream guard catches the observed repeated-greeting degeneration but not diverse text', () => {
+  const runaway = Array.from({ length: 9 }, (_, i) => (
+    `Приветствую вас, хозяин! Готова к работе. Что нужно сделать в первую очередь? Вариант ${i}.`
+  )).join(' ');
+  const got = findTextDegeneration(runaway);
+  assert.equal(got.degenerate, true);
+  assert.equal(got.reason, 'repeated_ngram_vocabulary_collapse');
+  assert.ok(got.repeats >= 6);
+  assert.ok(got.uniqueRatio < 0.45);
+  const diverse = 'Сегодня мы проверили роутер моделей, затем исправили прогрев и обработку ошибок. '
+    + 'Следующий шаг — оценить надёжность на повторных сценариях и отдельно проверить голосовой тракт. '
+    + 'Каждая модель отличается скоростью, памятью и качеством следования инструкциям.';
+  assert.equal(findTextDegeneration(diverse).degenerate, false);
+  assert.equal(findTextDegeneration('а'.repeat(200)).reason, 'same_char_run');
+  assert.equal(findTextDegeneration('короткий ответ').degenerate, false);
+});
+
+test('stream guard separates hidden reasoning from visible reply channels and trips incrementally', () => {
+  const line = 'Приветствую вас, хозяин! Готова к работе. Что будем делать сегодня? ';
+  const fakeReasoning = line.repeat(9);
+  const guard = new StreamDegenerationGuard({ checkEveryChars: 20 });
+  let last = null;
+  for (let i = 20; i <= fakeReasoning.length; i += 20) last = guard.push('reasoning', fakeReasoning.slice(0, i));
+  assert.equal(guard.result?.degenerate, true);
+  assert.equal(guard.result.channel, 'reasoning');
+  assert.equal(last.channel, 'reasoning');
+  assert.match(DEGENERATE_FALLBACK_TEXT, /повтор/);
+  const visible = new StreamDegenerationGuard({ checkEveryChars: 20 });
+  assert.equal(visible.push('content', 'Привет, хозяин! Чем могу помочь?'), null);
+  assert.equal(visible.result, null);
 });

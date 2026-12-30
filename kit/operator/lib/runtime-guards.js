@@ -212,3 +212,90 @@ export function stepLimitMessage(maxSteps, lastTool = '') {
   const tail = lastTool ? ` Последним выполнялся инструмент «${lastTool}».` : '';
   return `Не смогла прийти к ответу за отведённые ${maxSteps} шагов и остановилась, чтобы не уйти в цикл.${tail} Сузьте вопрос или скажите, что проверить первым.`;
 }
+
+/** Heuristic defaults, intentionally conservative; calibrate on our traces. */
+export const DEGENERATION_DEFAULTS = Object.freeze({
+  windowChars: 12000,
+  ngramWords: 4,
+  minNgramChars: 24,
+  maxNgramRepeats: 6,
+  minTokensForRatio: 30,
+  maxUniqueRatio: 0.45,
+  maxSameCharRun: 160,
+  checkEveryChars: 48,
+});
+
+/**
+ * Detect only obvious degeneration: a repeated character run, or the same
+ * word n-gram repeated many times while vocabulary diversity has collapsed.
+ * It is not a truthfulness judge and ordinary structured lists remain allowed.
+ */
+export function findTextDegeneration(rawText, overrides = {}) {
+  const opts = { ...DEGENERATION_DEFAULTS, ...(overrides || {}) };
+  const full = String(rawText ?? '');
+  const text = full.slice(-Math.max(512, Number(opts.windowChars) || DEGENERATION_DEFAULTS.windowChars));
+  const runMatch = new RegExp(`(.)\\1{${Math.max(16, Number(opts.maxSameCharRun) || 160) - 1},}`, 'su').exec(text);
+  if (runMatch) {
+    return {
+      degenerate: true,
+      reason: 'same_char_run',
+      channel: '',
+      sample: runMatch[0].slice(0, 12),
+      repeats: runMatch[0].length,
+      uniqueRatio: 1,
+      checkedChars: Math.min(full.length, text.length),
+    };
+  }
+  const normalized = text.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const tokens = normalized ? normalized.split(' ') : [];
+  const n = Math.max(2, Math.min(12, Number(opts.ngramWords) || 4));
+  const counts = new Map();
+  let maxRepeats = 0;
+  let top = '';
+  for (let i = 0; i + n <= tokens.length; i += 1) {
+    const phrase = tokens.slice(i, i + n).join(' ');
+    if (phrase.replace(/ /g, '').length < Number(opts.minNgramChars || 24)) continue;
+    const next = (counts.get(phrase) || 0) + 1;
+    counts.set(phrase, next);
+    if (next > maxRepeats) { maxRepeats = next; top = phrase; }
+  }
+  const uniqueRatio = tokens.length ? new Set(tokens).size / tokens.length : 1;
+  const collapsed = tokens.length >= Number(opts.minTokensForRatio || 30) && uniqueRatio <= Number(opts.maxUniqueRatio || 0.45);
+  const degenerate = maxRepeats >= Number(opts.maxNgramRepeats || 6) && collapsed;
+  return {
+    degenerate,
+    reason: degenerate ? 'repeated_ngram_vocabulary_collapse' : '',
+    sample: degenerate ? top.slice(0, 160) : '',
+    repeats: maxRepeats,
+    uniqueRatio: Number(uniqueRatio.toFixed(3)),
+    tokens: tokens.length,
+    checkedChars: Math.min(full.length, text.length),
+  };
+}
+
+/** Incremental adapter fed separately by reasoning and visible output streams. */
+export class StreamDegenerationGuard {
+  constructor(options = {}) {
+    this.options = { ...DEGENERATION_DEFAULTS, ...options };
+    this.seen = { reasoning: 0, content: 0, reply: 0 };
+    this.lastChecked = { reasoning: 0, content: 0, reply: 0 };
+    this.result = null;
+  }
+
+  push(channel, fullText) {
+    if (this.result) return this.result;
+    const key = channel === 'reasoning' ? 'reasoning' : (channel === 'reply' ? 'reply' : 'content');
+    const text = String(fullText ?? '');
+    const seen = this.seen[key] || 0;
+    if (text.length <= seen) return null;
+    this.seen[key] = text.length;
+    if (text.length - (this.lastChecked[key] || 0) < Number(this.options.checkEveryChars || 48)) return null;
+    this.lastChecked[key] = text.length;
+    const found = findTextDegeneration(text, this.options);
+    if (found.degenerate) this.result = { ...found, channel: key };
+    return this.result;
+  }
+}
+
+export const DEGENERATE_FALLBACK_TEXT = 'Мой ответ пошёл в повтор, поэтому я его остановила. Попробуйте сформулировать запрос иначе или попросите ответить короче.';
+export const LENGTH_FALLBACK_TEXT = 'Ответ получился слишком длинным и был остановлен по лимиту. Попросите, пожалуйста, ответить короче или уточните вопрос.';

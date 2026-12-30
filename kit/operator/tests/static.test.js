@@ -571,3 +571,25 @@ test('Turn Kernel удерживает якорь пользователя, ло
   assert.match(guards, /export function selectDialogueWindow/);
   assert.match(guards, /export class ToolLoopGuard/);
 });
+
+test('Stream Watchdog отменяет деградировавший вывод и barge-in отменяет саму генерацию', () => {
+  const index = read('lib/index.js');
+  const guards = read('lib/runtime-guards.js');
+  assert.match(guards, /export function findTextDegeneration/);
+  assert.match(guards, /export class StreamDegenerationGuard/);
+  const parse = index.slice(index.indexOf('async function parseOperatorSseResponse'), index.indexOf('function extractMessageText'));
+  assert.match(parse, /generationGuard\.push\('reasoning', reasoningText\)/);
+  assert.match(parse, /if \(stoppedByGuard\) break/);
+  assert.match(parse, /await reader\.cancel\(\)/);
+  assert.match(parse, /degeneration: generationGuard\.result \|\| null/);
+  assert.match(index, /if \(result\.degeneration\?\.degenerate \|\| result\.finishReason === 'length'\)/);
+  assert.match(index, /trace\('host', 'turn-response-degenerate'/);
+  assert.match(index, /cleanupStreamed\(\);\s+const text = result\.degeneration\?\.degenerate \? DEGENERATE_FALLBACK_TEXT : LENGTH_FALLBACK_TEXT/);
+  const interrupt = index.slice(index.indexOf('  interruptSpeech(id, fraction) {'), index.indexOf('  voiceUiAction('));
+  assert.match(interrupt, /if \(item\.streaming && this\.operatorAbort && !this\.operatorAbort\.signal\.aborted\)/);
+  assert.match(interrupt, /this\.operatorAbort\.abort\(\)/);
+  assert.ok(interrupt.indexOf('model-abort-barge-in') < interrupt.indexOf('spokenPrefix'), 'abort happens on barge-in before interrupted-prefix accounting');
+  const stop = index.slice(index.indexOf('  stopSpeech() {'), index.indexOf('  clientTrace(entryJson'));
+  assert.match(stop, /runtime\.operatorAbort\.abort\(\)/);
+  assert.match(stop, /trace\('host', 'model-abort-speech-stop'/);
+});
