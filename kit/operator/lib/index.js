@@ -3751,24 +3751,21 @@ class VoiceConductor {
             host.appendDialogue({ role: 'assistant', content: '', tool_calls: actionCalls });
             callList = actionCalls;
           } else {
-            trace('host', 'turn-action-rejected', { scope: this.scopeLabel(), turnId, step, actions: actionCalls.map((call) => callName(call)) });
+            const actionNames = actionCalls.map((call) => callName(call));
+            const autoAnnouncement = actionNames.length > 1
+              ? 'Сейчас выполню несколько действий.'
+              : /^(operator_hud)$/.test(actionNames[0]) ? 'Сейчас изменю панель.'
+                : /^(propose_task|edit_brief|start_task|cancel_task|request_dsh_restart)$/.test(actionNames[0]) ? 'Сейчас займусь задачей.'
+                  : /^(cancel_executor|executor_prompt|executor_queue|executor_feed)$/.test(actionNames[0]) ? 'Сейчас передам исполнителю.'
+                    : 'Сейчас проверю.';
+            trace('host', 'turn-action-auto-announced', { scope: this.scopeLabel(), turnId, step, actions: actionNames, announcement: autoAnnouncement });
             if (streamed.itemId) { this.finishStreamingSpeech(streamed.itemId); streamed.itemId = null; }
-            pendingActionCalls = actionCalls.map((call) => ({ ...call, id: randomUUID() }));
-            const assistantEntry = { role: 'assistant', content };
-            assistantEntry.tool_calls = actionCalls;
-            host.appendDialogue(assistantEntry);
-            for (const call of actionCalls) {
-              host.appendDialogue({
-                role: 'tool',
-                tool_call_id: String(call?.id || ''),
-                content: JSON.stringify({
-                  ok: false,
-                  error: 'Сначала скажи хозяину (через reply или текстом в том же ответе), что собираешься сделать, и вызови инструмент вместе с этим сообщением.',
-                }),
-              });
-            }
-            this.touch(true);
-            continue;
+            this.operatorSay(autoAnnouncement, { speak: true });
+            host.appendDialogue({ role: 'assistant', content: autoAnnouncement, tool_calls: actionCalls });
+            pendingActionCalls = [];
+            lastAnnouncementText = autoAnnouncement;
+            lastAnnouncementNorm = normalizeAnnouncement(autoAnnouncement);
+            callList = actionCalls;
           }
         } else {
           pendingActionCalls = [];
@@ -3911,6 +3908,7 @@ class VoiceConductor {
       }
     }).finally(() => {
       this.activeOperatorTurns = Math.max(0, (this.activeOperatorTurns || 0) - 1);
+      this.conversationLog('turn-finished', { turnId, remainingTurns: this.activeOperatorTurns });
       this.flushDeferredExecutorResults();
     });
   }
