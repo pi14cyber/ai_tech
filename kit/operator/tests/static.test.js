@@ -420,6 +420,7 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.doesNotMatch(script, /не дождался бездействия/);
   assert.doesNotMatch(read('tools/dsh-runtime-supervisor.cjs'), /args\.push\('-IdleTimeoutSec'/);
   const hostIndex = read('lib/index.js');
+  const prompt = read('prompts/operator.md');
   assert.match(hostIndex, /requestedBy: 'operator', idleQuietSec: 300, idleTimeoutSec: 0/);
   assert.doesNotMatch(hostIndex, /Date\.now\(\) - existingTime < 15 \* 60 \* 1000/);
   assert.match(script, /Get-DshIdleProbe/);
@@ -449,8 +450,16 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.match(script, /\/inject/);
   assert.ok(script.indexOf('/inject') > script.indexOf('проверка сессии после перезапуска: OK'));
   assert.match(script, /\[switch\]\$OwnerConfirmed/);
-  assert.match(script, /if \(\$NoWaitIdle -and -not \$OwnerConfirmed\)/);
+  assert.match(script, /if \(\$NoWaitIdle\) \{\s+Log 'ОТКАЗ:/);
+  assert.doesNotMatch(script, /if \(\$NoWaitIdle -and -not \$OwnerConfirmed\)/);
   assert.match(script, /exit 4/);
+  assert.match(prompt, /сам вызови `request_dsh_restart`/);
+  assert.match(prompt, /отдельное разрешение хозяина на неё не требуется/);
+  assert.match(hostIndex, /request_dsh_restart.*отдельного разрешения хозяина на штатную заявку не требуется/s);
+  assert.doesNotMatch(prompt, /Если хозяин прямо просит перезапустить DSH/);
+  assert.doesNotMatch(read('docs/EXTERNAL-SUPERVISOR.md'), /-NoWaitIdle` разрешён/);
+  assert.match(read('docs/EXTERNAL-SUPERVISOR.md'), /-NoWaitIdle` всегда отклоняется с кодом 4/);
+  assert.doesNotMatch(read('README.md'), /-NoWaitIdle` отключает ожидание/);
   assert.doesNotMatch(read('tools/dsh-runtime-supervisor.cjs'), /NoWaitIdle/);
   assert.match(script, /dsh-restart-watchdog\.ps1/);
   assert.match(script, /Win32_Process/);
