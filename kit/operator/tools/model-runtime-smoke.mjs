@@ -10,23 +10,30 @@ import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parseOperatorSseResponse } from '../lib/runtime-stream.js';
 
+export const TOOL_PROBE_NAME = 'get_season_order';
+
 export function parseArgs(argv) {
-  const out = { router: 'http://127.0.0.1:18080', models: [], all: false, maxTokens: 512, timeoutMs: 240000, out: '' };
+  const out = { router: 'http://127.0.0.1:18080', models: [], all: false, maxTokens: 512, timeoutMs: 240000, out: '', probe: 'text' };
   for (const arg of argv) {
     if (arg === '--all') out.all = true;
     else if (arg.startsWith('--models=')) out.models = arg.slice(9).split(',').map((s) => s.trim()).filter(Boolean);
     else if (arg.startsWith('--router=')) out.router = arg.slice(9).replace(/\/+$/, '');
-    else if (arg.startsWith('--max-tokens=')) out.maxTokens = Math.max(16, Number(arg.slice(13)) || 128);
+    else if (arg.startsWith('--max-tokens=')) out.maxTokens = Math.max(16, Number(arg.slice(13)) || 512);
     else if (arg.startsWith('--timeout-ms=')) out.timeoutMs = Math.max(5000, Number(arg.slice(13)) || 240000);
     else if (arg.startsWith('--out=')) out.out = arg.slice(6);
+    else if (arg.startsWith('--probe=')) {
+      const probe = arg.slice(8).trim();
+      if (!['text', 'tool'].includes(probe)) throw new Error(`неизвестный режим --probe=${probe}; допустимо text или tool`);
+      out.probe = probe;
+    }
     else if (arg === '--help') out.help = true;
     else throw new Error(`неизвестный аргумент: ${arg}`);
   }
   return out;
 }
 
-export function buildProbeBody(alias, maxTokens = 512) {
-  return {
+export function buildProbeBody(alias, maxTokens = 512, probe = 'text') {
+  const body = {
     model: alias,
     stream: true,
     temperature: 0.1,
@@ -40,6 +47,48 @@ export function buildProbeBody(alias, maxTokens = 512) {
       { role: 'user', content: 'Назови три времени года после зимы по порядку.' },
     ],
   };
+  if (probe !== 'tool') return body;
+  return {
+    ...body,
+    tools: [{
+      type: 'function',
+      function: {
+        name: TOOL_PROBE_NAME,
+        description: 'Вернуть три времени года, которые следуют после зимы в выбранном полушарии.',
+        parameters: {
+          type: 'object',
+          properties: {
+            hemisphere: { type: 'string', enum: ['north', 'south'], description: 'Полушарие запроса' },
+          },
+          required: ['hemisphere'],
+          additionalProperties: false,
+        },
+      },
+    }],
+    tool_choice: 'required',
+    messages: [
+      { role: 'system', content: 'Ты — голосовой ассистент. Для вопроса о временах года обязательно вызови инструмент; не подменяй его текстовым ответом.' },
+      { role: 'user', content: 'Какие три времени года идут после зимы в северном полушарии? Вызови инструмент с hemisphere=north.' },
+    ],
+  };
+}
+
+export function validateToolCallProbe(toolCalls) {
+  const calls = Array.isArray(toolCalls) ? toolCalls : [];
+  if (!calls.length) return { ok: false, error: 'модель не вернула tool call при tool_choice=required' };
+  const names = calls.map((call) => String(call?.function?.name || call?.name || ''));
+  const match = calls.find((call) => String(call?.function?.name || call?.name || '') === TOOL_PROBE_NAME);
+  if (!match) return { ok: false, error: `вызван не тот инструмент: ${names.join(', ') || 'без имени'}` };
+  let args = match?.function?.arguments ?? match?.arguments ?? {};
+  if (typeof args === 'string') {
+    try { args = JSON.parse(args || '{}'); } catch { return { ok: false, error: 'аргументы tool call не являются JSON' }; }
+  }
+  const hemisphere = String(args?.hemisphere || '').trim().toLowerCase();
+  if (!['north', 'south'].includes(hemisphere)) {
+    return { ok: false, error: `в аргументах нет hemisphere=north/south: ${JSON.stringify(args).slice(0, 160)}` };
+  }
+  if (hemisphere !== 'north') return { ok: false, error: `для северного полушария ожидалось hemisphere=north, передано hemisphere=${hemisphere}` };
+  return { ok: true, error: '', args: { hemisphere } };
 }
 
 async function unload(router, alias) {
@@ -54,13 +103,13 @@ async function unload(router, alias) {
   }
 }
 
-export async function probeModel(router, alias, { maxTokens = 512, timeoutMs = 240000 } = {}) {
+export async function probeModel(router, alias, { maxTokens = 512, timeoutMs = 240000, probe = 'text' } = {}) {
   const started = Date.now();
   let headersAt = null;
   let partials = 0;
   let sentences = 0;
   let result = {
-    alias, outcome: 'error', startedAt: new Date(started).toISOString(),
+    alias, probe, outcome: 'error', startedAt: new Date(started).toISOString(),
     msTotal: 0, msToHeaders: null, finishReason: '', chars: 0, reasoningChars: 0,
     degeneration: null, preview: '', error: '',
   };
@@ -68,7 +117,7 @@ export async function probeModel(router, alias, { maxTokens = 512, timeoutMs = 2
     const timeout = AbortSignal.timeout(timeoutMs);
     const response = await fetch(`${router}/v1/chat/completions`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      signal: timeout, body: JSON.stringify(buildProbeBody(alias, maxTokens)),
+      signal: timeout, body: JSON.stringify(buildProbeBody(alias, maxTokens, probe)),
     });
     headersAt = Date.now();
     result.msToHeaders = headersAt - started;
@@ -90,10 +139,19 @@ export async function probeModel(router, alias, { maxTokens = 512, timeoutMs = 2
       chars: parsed.content.length, reasoningChars: parsed.reasoningChars || 0,
       degeneration: parsed.degeneration || null, preview: parsed.content.slice(0, 240),
       partials, sentences, toolCalls: (parsed.tool_calls || []).length,
+      toolNames: (parsed.tool_calls || []).map((call) => String(call?.function?.name || call?.name || '')),
       msTotal: Date.now() - started,
     };
     if (parsed.degeneration?.degenerate) result.outcome = 'degenerate';
     else if (parsed.finishReason === 'length') result.outcome = 'truncated';
+    else if (probe === 'tool') {
+      const toolCheck = validateToolCallProbe(parsed.tool_calls);
+      if (toolCheck.ok) result.outcome = 'ok';
+      else {
+        result.outcome = (parsed.tool_calls || []).length ? 'bad_tool_call' : 'missing_tool_call';
+        result.error = toolCheck.error;
+      }
+    }
     else if (!parsed.content.trim()) result.outcome = 'empty';
     else result.outcome = 'ok';
     return result;
@@ -114,9 +172,10 @@ async function listAliases(router) {
 
 function usage() {
   return [
-    'Использование: node model-runtime-smoke.mjs --models=alias1,alias2 [--max-tokens=128] [--timeout-ms=240000] [--out=file.json]',
+    'Использование: node model-runtime-smoke.mjs --models=alias1,alias2 [--probe=text|tool] [--max-tokens=512] [--timeout-ms=240000] [--out=file.json]',
     '                 node model-runtime-smoke.mjs --all',
-    'Проверяет только работу короткого потокового ответа, не качество модели и не tool-calling.',
+    'text: проверяет короткий потоковый ответ; tool: обязательный tool-call get_season_order(hemisphere=north).',
+    'Это smoke транспорта/протокола, а не оценка качества модели.',
   ].join('\n');
 }
 
@@ -138,11 +197,11 @@ async function main() {
     const unloaded = await unload(opts.router, alias);
     result.unload = unloaded;
     results.push(result);
-    console.log(JSON.stringify({ alias, outcome: result.outcome, msTotal: result.msTotal, msToHeaders: result.msToHeaders,
-      chars: result.chars, finishReason: result.finishReason, degenerate: !!result.degeneration, error: result.error.slice(0, 240) }));
+    console.log(JSON.stringify({ alias, probe: result.probe, outcome: result.outcome, msTotal: result.msTotal, msToHeaders: result.msToHeaders,
+      chars: result.chars, finishReason: result.finishReason, tools: result.toolNames || [], degenerate: !!result.degeneration, error: result.error.slice(0, 240) }));
   }
   const summary = {
-    generatedAt: new Date().toISOString(), router: opts.router, maxTokens: opts.maxTokens,
+    generatedAt: new Date().toISOString(), router: opts.router, probe: opts.probe, maxTokens: opts.maxTokens,
     outcomes: results.reduce((acc, row) => { acc[row.outcome] = (acc[row.outcome] || 0) + 1; return acc; }, {}),
     results,
   };

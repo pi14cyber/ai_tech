@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { buildProbeBody, parseArgs, probeModel } from '../tools/model-runtime-smoke.mjs';
+import { TOOL_PROBE_NAME, buildProbeBody, parseArgs, probeModel, validateToolCallProbe } from '../tools/model-runtime-smoke.mjs';
 
 test('model smoke CLI requires explicit selection and doesn’t silently run all models', () => {
   assert.deepEqual(parseArgs(['--models=a,b', '--max-tokens=128']).models, ['a', 'b']);
@@ -16,6 +16,22 @@ test('model smoke CLI requires explicit selection and doesn’t silently run all
   assert.deepEqual(body.chat_template_kwargs, { enable_thinking: false, reasoning_effort: 'off' });
   assert.equal(body.frequency_penalty, 0.6);
   assert.equal(body.presence_penalty, 0.4);
+});
+
+test('optional tool probe requires the named tool with correct hemisphere argument', () => {
+  const opts = parseArgs(['--models=m', '--probe=tool']);
+  assert.equal(opts.probe, 'tool');
+  assert.throws(() => parseArgs(['--probe=magic']), /неизвестный режим/);
+  const body = buildProbeBody('m', 512, 'tool');
+  assert.equal(body.tool_choice, 'required');
+  assert.equal(body.tools[0].function.name, TOOL_PROBE_NAME);
+  assert.deepEqual(body.tools[0].function.parameters.required, ['hemisphere']);
+  const good = [{ type: 'function', function: { name: TOOL_PROBE_NAME, arguments: '{"hemisphere":"north"}' } }];
+  assert.equal(validateToolCallProbe(good).ok, true);
+  assert.equal(validateToolCallProbe([]).ok, false);
+  assert.match(validateToolCallProbe([{ function: { name: 'other', arguments: '{}' } }]).error, /не тот инструмент/);
+  assert.match(validateToolCallProbe([{ function: { name: TOOL_PROBE_NAME, arguments: '{"hemisphere":"south"}' } }]).error, /north/);
+  assert.match(validateToolCallProbe([{ function: { name: TOOL_PROBE_NAME, arguments: 'not-json' } }]).error, /не являются JSON/);
 });
 
 test('model smoke probes a streaming response with host-like settings and classifies ok', async () => {
