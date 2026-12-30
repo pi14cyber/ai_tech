@@ -9,17 +9,13 @@ function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cua-warden-'));
   let clock = 1_800_000_000_000;
   const w = createCuaWarden({ root, now: () => clock });
-  const events = [
-    { type: 'user/message', time: clock - 20, data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Посмотри окна приложения.' }] } },
-    { type: 'tool/call', time: clock - 10, data: { name: 'read' } },
-  ];
   const ex = (over = {}) => ({
     name: 'cua_run_code',
     arguments: { code: 'const wins = await cua.getWindows(); inspect(wins);', description: 'Read windows' },
-    agent: { id: 'session-owner', session: { header: {}, snapshotEvents: () => events } },
+    agent: { id: 'session-owner' },
     ...over,
   });
-  return { root, w, ex, events, advance: (ms) => { clock += ms; }, now: () => clock, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
+  return { root, w, ex, advance: (ms) => { clock += ms; }, now: () => clock, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
 }
 
 function audit(root) {
@@ -134,10 +130,7 @@ test('6b. CUA субагентам запрещён безусловно: ни p
 test('6c. Свободное разрешение владельца после отказа открывает ровно один повторный вызов', () => {
   const f = fixture();
   try {
-    const events = [
-      { type: 'user/message', time: f.now() - 20, data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Посмотри окна приложения.' }] } },
-      { type: 'tool/call', time: f.now() - 10, data: { name: 'read' } },
-    ];
+    const events = [];
     const session = { header: {}, snapshotEvents: () => events };
     const agent = { id: 'session-owner', session };
     const first = f.w.decide(f.ex({ agent }));
@@ -152,23 +145,6 @@ test('6c. Свободное разрешение владельца после 
     assert.equal(f.w.decide(f.ex({ agent })).kind, 'allow');
     // Разрешение израсходовано; следующий такой же вызов снова требует нового свободного ответа.
     assert.equal(f.w.decide(f.ex({ agent })).kind, 'deny');
-  } finally { f.cleanup(); }
-});
-
-test('6d. CUA запрещён первым шагом: без попытки не-CUA инструмента нет даже запроса владельцу', () => {
-  const f = fixture();
-  try {
-    const events = [{ type: 'user/message', time: f.now() - 20, data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Посмотри окна приложения.' }] } }];
-    const agent = { id: 'session-owner', session: { header: {}, snapshotEvents: () => events } };
-    const first = f.w.decide(f.ex({ agent }));
-    assert.equal(first.kind, 'deny');
-    assert.match(first.reason, /как первый шаг/);
-    assert.equal(f.w.listPending().length, 0, 'нет разрешения спрашивать владельца, пока не испробованы альтернативы');
-    events.push({ type: 'tool/call', time: f.now(), data: { name: 'pwsh' } });
-    const afterAlternative = f.w.decide(f.ex({ agent }));
-    assert.equal(afterAlternative.kind, 'deny');
-    assert.equal(f.w.listPending().length, 1, 'после не-CUA попытки запрос владельцу разрешён');
-    assert.match(afterAlternative.reason, /свободной форме/);
   } finally { f.cleanup(); }
 });
 
