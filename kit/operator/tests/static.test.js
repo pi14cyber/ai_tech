@@ -709,4 +709,8 @@ test('запрос перезапуска из оператора уважает
   assert.match(index, /if \(toolName === 'write_file'\) \{\s+return \{\s+ok: false,\s+error: 'Оператор не меняет файлы напрямую/);
   assert.match(index, /const retry503Ms = \[1200, 3000, 6000\]/);
   assert.match(index, /model-call-busy-retry/);
+  assert.match(index, /if \(!this\.state\.approvedByOwner && !isExplicitConfirmation\(ownerText\)\)/);
+  assert.match(index, /Запуск требует явного подтверждения владельца/);
+  assert.match(index, /if \(toolName === 'create_session' && !\//);
+  assert.match(index, /if \(toolName === 'rename_session' && !\//);
 });

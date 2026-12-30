@@ -3034,6 +3034,13 @@ class VoiceConductor {
   }
 
   async dshPendingRequests() {
+    const localApprovals = this.state.pendingApproval ? [this.state.pendingApproval] : [];
+    const localQuestions = this.state.pendingQuestion ? [this.state.pendingQuestion] : [];
+    if (localApprovals.length || localQuestions.length || this.config.voice?.enabled === false) {
+      const result = { approvals: localApprovals, questions: localQuestions };
+      this.pendingBridgeCache = result;
+      return result;
+    }
     const bus = String(process.env.DSH_TELEGRAM_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
     const response = await fetch(`${bus}/pending-requests`, { signal: AbortSignal.timeout(4000) });
     if (!response.ok) throw new Error(`шина DSH вернула HTTP ${response.status}; перезапустите DSH, чтобы включить /pending-requests`);
@@ -3059,6 +3066,19 @@ class VoiceConductor {
           error: 'Оператор не меняет файлы напрямую. Передай задачу исполнителю: вызови propose_task с целью, результатом, ограничениями и проверкой, а после подтверждения владельца — start_task.',
         };
       }
+      const ownerText = String(this.lastOwnerUtterance || '');
+      if (toolName === 'create_session' && !/(?:созда(?:й|ть|йте)|нов(?:ая|ую|ый|ое)\s+(?:сесси|чат)|открой\s+нову)/i.test(ownerText)) {
+        return { ok: false, error: 'Владелец не просил создавать новую сессию. Не создавай её без прямой просьбы.' };
+      }
+      if (toolName === 'rename_session' && !/(?:переимен|назови|название|заголовок)/i.test(ownerText)) {
+        return { ok: false, error: 'Владелец не просил переименовывать сессию. Оставь её название без изменений.' };
+      }
+      if ((toolName === 'cancel_task' || toolName === 'cancel_executor') && !/(?:отмен|отстан|останов|прекрат|стоп|хватит|отбой|не нужно)/i.test(ownerText)) {
+        return { ok: false, error: 'Владелец не просил отмену или остановку. Не отменяй текущую работу без его прямого указания.' };
+      }
+      if (toolName === 'resolve_approval' && !/(?:разреш|одобр|подтвержд|соглас|отклон|отказ|запрет|отмен|^\s*да(?:[,.!\s]|$)|давай|можно)/i.test(ownerText)) {
+        return { ok: false, error: 'Владелец ещё не дал ясного решения по этому подтверждению. Передай ему суть запроса и дождись ответа.' };
+      }
       if (toolName === 'operator_base') {
         return this.readOperatorBaseArtifact(input);
       }
@@ -3076,6 +3096,11 @@ class VoiceConductor {
         const decision = String(input.decision || '').trim();
         if (!id) return { ok: false, error: 'Нужен request_id из dsh_pending_requests.' };
         if (!['allowed-once', 'rejected', 'cancelled'].includes(decision)) return { ok: false, error: 'decision должен быть allowed-once, rejected или cancelled.' };
+        if (this.state.pendingApproval && String(this.state.pendingApproval.id) === id) {
+          this.resolveApprovalDecision(id, decision, 'решение оператора');
+          return { ok: true, id, decision, local: true, message: 'Решение передано локальному исполнителю.' };
+        }
+        if (this.config.voice?.enabled === false) return { ok: false, error: 'Такого запроса нет в изолированном контуре.' };
         const bus = String(process.env.DSH_TELEGRAM_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
         try {
           const response = await fetch(`${bus}/approval`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(5000), body: JSON.stringify({ id, outcome: decision }) });
@@ -3093,6 +3118,27 @@ class VoiceConductor {
       if (toolName === 'dsh_answer_question') {
         const id = String(input.request_id || input.id || '').trim();
         if (!id) return { ok: false, error: 'Нужен request_id из dsh_pending_requests.' };
+        if (this.state.pendingQuestion && String(this.state.pendingQuestion.id) === id) {
+          const questions = Array.isArray(this.state.pendingQuestion.questions) ? this.state.pendingQuestion.questions : [];
+          const target = questions.find((q) => String(q.id) === String(input.question_id || '')) || questions[0];
+          if (!target) return { ok: false, error: 'В запросе нет вопросов.' };
+          const rawSelected = Array.isArray(input.selected) ? input.selected : (input.selected ? [input.selected] : []);
+          const options = Array.isArray(target.options) ? target.options.map((option) => String(option.label || '')) : [];
+          const norm = (value) => String(value || '').trim().toLowerCase().replace(/ё/g, 'е');
+          const selected = [];
+          for (const raw of rawSelected) {
+            const wanted = norm(raw);
+            const matched = options.find((label) => norm(label) === wanted) || options.find((label) => wanted && norm(label).includes(wanted));
+            if (matched && !selected.includes(matched)) selected.push(matched);
+          }
+          const custom = String(input.custom || '').trim();
+          if (rawSelected.length && !selected.length) return { ok: false, error: `Такого варианта нет. Доступные варианты: ${options.join('; ') || '(нет)'}` };
+          if (!selected.length && !custom) return { ok: false, error: `Нужно выбрать вариант (${options.join('; ') || 'нет вариантов'}) или дать свободный ответ custom.` };
+          const answers = questions.map((q) => q === target ? { id: String(q.id || 'answer'), selected, ...(custom ? { custom } : {}) } : { id: String(q.id || 'answer'), selected: [] });
+          this.resolveQuestionAnswer(id, { answers }, 'решение оператора');
+          return { ok: true, id, answers, local: true };
+        }
+        if (this.config.voice?.enabled === false) return { ok: false, error: 'Такого вопроса нет в изолированном контуре.' };
         const bus = String(process.env.DSH_TELEGRAM_BUS_URL || 'http://127.0.0.1:8082').replace(/\/+$/, '');
         try {
           const pending = await this.dshPendingRequests();
@@ -3371,6 +3417,9 @@ class VoiceConductor {
       if (toolName === 'start_task') {
         const draft = this.state.draft;
         if (!draft) return { ok: false, error: 'Нет предложенного брифа для запуска. Сначала вызови propose_task.' };
+        if (!this.state.approvedByOwner && !isExplicitConfirmation(ownerText)) {
+          return { ok: false, error: 'Запуск требует явного подтверждения владельца. Не запускай задачу сам: дождись слов вроде «да, запускай» или «подтверждаю».' };
+        }
         if (['confirmed', 'dispatching', 'running', 'waiting'].includes(this.state.state)) {
           return { ok: true, already_started: true, state: this.state.state, task_id: this.state.taskId, draft_id: draft.id };
         }

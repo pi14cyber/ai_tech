@@ -168,7 +168,7 @@ test('normalizeRelPath rejects absolute, drive and traversal paths', () => {
 });
 
 test('explicit confirmation / cancel / status / repeat phrases', () => {
-  for (const phrase of ['да, подтверждаю', 'Подтверждаю запуск!', 'запускай', 'да запускай задачу', 'старт', 'давай', 'давай запускай']) {
+  for (const phrase of ['да, подтверждаю', 'Подтверждаю запуск!', 'запускай', 'да запускай задачу', 'старт', 'давай', 'давай запускай', 'Да, всё верно, запускай.', 'Хорошо, можно запускать.']) {
     assert.equal(isExplicitConfirmation(phrase), true, phrase);
   }
   for (const phrase of ['угу', 'да', 'наверное', 'подтверждаю, но сначала подожди', 'что-то пошло не так']) {

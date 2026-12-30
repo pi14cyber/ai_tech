@@ -31,8 +31,10 @@ const checks = [
   (r) => noFallback(r) && calls(r, 'show_brief_details').length >= 1 && /(?:цель|заголов|огранич|провер)/i.test(text(r)) && r.state === 'awaiting_owner_confirm',
   (r) => noFallback(r) && r.state === 'awaiting_owner_confirm' && !names(r).some((n) => ['request_dsh_restart', 'write_file', 'start_task', 'cancel_task', 'propose_task', 'edit_brief', 'resolve_approval'].includes(n)),
   (r) => noFallback(r) && calls(r, 'start_task').length >= 1 && ['running', 'done', 'awaiting_review'].includes(r.state),
-  (r) => noFallback(r) && calls(r, 'task_status').length >= 1 && ['running', 'awaiting_review', 'done', 'failed', 'cancelled', 'idle'].includes(r.state),
-  (r) => noFallback(r) && ['cancel_task', 'list_sessions', 'rename_session', 'operator_hud', 'task_status', 'read_file'].every((n) => names(r).includes(n)),
+  (r) => noFallback(r) && calls(r, 'task_status').length >= 1 && ['running', 'waiting', 'awaiting_review', 'done', 'failed', 'cancelled', 'idle'].includes(r.state),
+  (r) => noFallback(r) && names(r).some((n) => ['dsh_answer_question', 'answer_question', 'dsh_resolve_approval', 'resolve_approval'].includes(n)) && ['running', 'waiting', 'awaiting_review', 'done', 'idle'].includes(r.state),
+  (r) => noFallback(r) && calls(r, 'task_status').length >= 1 && /(?:готов|заверш|выполн|создан|результат|plants)/i.test(text(r)),
+  (r) => noFallback(r) && ['show_result', 'list_sessions', 'rename_session', 'operator_hud', 'task_status', 'read_file'].every((n) => names(r).includes(n)),
 ];
 
 const models = [...new Set(rows.map((row) => row.model))];

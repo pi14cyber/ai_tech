@@ -239,7 +239,11 @@ export function isExplicitConfirmation(text) {
     'стартуй',
     'запуск',
   ]);
-  return exact.has(s);
+  if (exact.has(s)) return true;
+  const affirmative = /(?:^| )(?:да|верно|подтверждаю|согласен|согласна|разрешаю|одобряю|давай|можно)(?: |$)/.test(s);
+  const action = /(?:^| )(?:запускай|запускайте|запусти|запустить|запускать|выполняй|выполни|начинай|стартуй|поехали|погнали|продолжай)(?: |$)/.test(s);
+  const hesitation = /(?:^| )(?:нет|не|отмена|отмени|отменить|стоп|подожди|подождите|позже|потом)(?: |$)/.test(s);
+  return affirmative && action && !hesitation;
 }
 
 export function isCancelPhrase(text) {
