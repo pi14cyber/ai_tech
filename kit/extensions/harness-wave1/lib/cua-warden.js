@@ -23,6 +23,28 @@ function isSubagent(execution) {
   return Boolean(header?.parentSession) || Number(header?.delegationDepth || 0) > 0;
 }
 
+function latestHumanMessageAfter(execution, since) {
+  const session = execution?.agent?.session;
+  if (!session || typeof session.snapshotEvents !== 'function') return null;
+  try {
+    const events = session.snapshotEvents();
+    for (let i = events.length - 1; i >= 0; i -= 1) {
+      const event = events[i];
+      if (event?.type !== 'user/message' || !(Number(event.time) > Number(since))) continue;
+      const source = event.data?.source;
+      if (source?.kind && source.kind !== 'user') continue;
+      const text = (event.data?.content || []).map((part) => part?.text || '').join(' ').trim();
+      if (!text || /^\s*<(?:system-reminder|inbox-)/i.test(text) || /^\s*\[(?:inbox-|system)/i.test(text)) continue;
+      // Свободная форма допустима, но это должно быть явное согласие, а не любой ответ.
+      const negative = /(?:^|\s)(?:нет(?:\s|[,!.]|$)|не\s+(?:надо|нужно|разреш\w*|можно|давай|хочу)|нельзя|запрещ\w*|отмен\w*|стоп|подожди)/i.test(text);
+      const positive = /(?:^|\s)(?:да(?:\s|[,!.]|$)|разреш\w*|можно|давай|запускай|выполняй|соглас(?:ен|на)|подтверждаю|жми|хорошо|ок(?:ей)?)(?:\s|[,!.]|$)/i.test(text);
+      if (!positive || negative) return null;
+      return { at: Number(event.time), text };
+    }
+  } catch { /* no readable session log -> no free-form consent */ }
+  return null;
+}
+
 function stable(value, seen = new WeakSet()) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (seen.has(value)) throw new Error('циклические аргументы');
@@ -131,12 +153,21 @@ export function createCuaWarden({ root, now = () => Date.now(), defaultTtlMs = D
         return { kind: 'allow', grantId: id, requestId: g.requestId };
       }
     }
+    const existing = [...pending.values()].find((p) => p.agentId === agentId && p.tool === tool && p.argsDigest === argsDigest && p.expiresAt > now());
+    if (existing) {
+      const consent = latestHumanMessageAfter(execution, existing.createdAt);
+      if (consent) {
+        pending.delete(existing.id);
+        audit('consumed_freeform', { requestId: existing.id, tool, subject: agentId, argsDigest, actions: existing.actions, at: consent.at });
+        return { kind: 'allow', requestId: existing.id, freeForm: true };
+      }
+    }
     const p = requestFor(Object.assign({}, execution, { arguments: args, name: tool }));
     audit('denied', { tool, subject: agentId, argsDigest, actions: p.actions, requestId: p.id, reason: 'no-matching-grant' });
     return {
       kind: 'deny',
-      reason: `CUA запрещён по умолчанию (L-06). Заявка ${p.id}: ${p.tool}, действия: ${p.actions.join(', ')}, sha256=${argsDigest.slice(0, 16)}… ` +
-        `Владелец может выдать одноразовый мандат командой /cua-allow ${p.id} [секунды]; агент не может выдать его сам.`,
+      reason: `CUA запрещён по умолчанию (L-06). Запрос ${p.id}: ${p.tool}, действия: ${p.actions.join(', ')}, sha256=${argsDigest.slice(0, 16)}… ` +
+        `Остановись и спроси владельца словами; его явное разрешение в свободной форме следующим сообщением будет действовать только на один этот вызов. Агент не может разрешить его сам.`,
     };
   }
   function ownerAllow(requestId, { ttlMs = defaultTtlMs, issuedBy = '' } = {}) {
