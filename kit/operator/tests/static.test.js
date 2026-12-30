@@ -701,3 +701,8 @@ test('авто-приветствие прогрева сохраняется к
   assert.match(append, /if \(entry\.internal === true\) \{\s+clean\.internal = true;/);
   assert.match(guards, /\.filter\(\(item\) => !item\.internal\)/);
 });
+test('запрос перезапуска из оператора уважает stateDir изолированного профиля', () => {
+  const index = read('lib/index.js');
+  assert.match(index, /if \(toolName === 'request_dsh_restart'\) \{[\s\S]{0,420}const dir = this\.stateDir\(\);/);
+  assert.doesNotMatch(index.slice(index.indexOf("if (toolName === 'request_dsh_restart')"), index.indexOf("if (toolName === 'request_dsh_restart')") + 900), /homedir\(\)/);
+});

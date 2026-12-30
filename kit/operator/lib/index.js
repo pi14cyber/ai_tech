@@ -3134,7 +3134,10 @@ class VoiceConductor {
         return { ok: true, action, applied: true };
       }
       if (toolName === 'request_dsh_restart') {
-        const dir = join(homedir(), '.dsh', 'voice-operator');
+        // Restart requests must stay in the same state directory as this
+        // runtime. A hard-coded ~/.dsh path escaped an isolated evaluation
+        // sandbox and asked the live supervisor to restart the desktop host.
+        const dir = this.stateDir();
         mkdirSync(dir, { recursive: true });
         const file = join(dir, 'restart-request.json');
         let existing = null;
