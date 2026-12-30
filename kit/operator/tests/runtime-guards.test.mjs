@@ -33,6 +33,33 @@ test('tool loop guard stops identical call with unchanged result, resets on prog
   assert.equal(progressing.stall, null);
 });
 
+test('tool loop guard catches changed arguments returning the same non-progress result', () => {
+  const guard = new ToolLoopGuard();
+  const sameError = { ok: false, error: 'permission denied' };
+  assert.equal(guard.record('read_file', { path: 'a' }, sameError).stalled, false);
+  const second = guard.record('read_file', { path: 'b' }, { error: 'permission denied', ok: false });
+  assert.equal(second.stalled, false);
+  assert.equal(second.sameResultRepeats, 2);
+  assert.equal(second.repeats, 1, 'exact-call counter resets when arguments change');
+  const third = guard.record('read_file', { path: 'c' }, sameError);
+  assert.equal(third.stalled, true);
+  assert.equal(third.reason, 'different_args_same_result');
+  assert.equal(third.sameResultRepeats, 3);
+  assert.equal(guard.stall.reason, 'different_args_same_result');
+  const message = toolStallMessage(guard.stall);
+  assert.match(message, /3 раза/);
+  assert.match(message, /аргументы менялись/);
+  const differentResult = guard.record('read_file', { path: 'd' }, { ok: true, content: 'new information' });
+  assert.equal(differentResult.sameResultRepeats, 1);
+  const otherTool = new ToolLoopGuard();
+  otherTool.record('read_file', { path: 'a' }, sameError);
+  otherTool.record('list_sessions', { query: 'a' }, sameError);
+  const afterBoundary = otherTool.record('list_sessions', { query: 'b' }, { ok: false, error: 'permission denied' });
+  assert.equal(afterBoundary.stalled, false, 'tool boundary resets same-result streak');
+  assert.equal(afterBoundary.sameResultRepeats, 2, 'count starts from the new tool, not from read_file');
+  assert.equal(afterBoundary.repeats, 1);
+});
+
 test('message sanitizer removes internal interruption marker but preserves valid tool pairs', () => {
   assert.equal(cleanModelFacingText('Ответ [interrupted] продолжение'), 'Ответ продолжение');
   const valid = [

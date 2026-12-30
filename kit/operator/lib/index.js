@@ -3388,6 +3388,7 @@ class VoiceConductor {
     const maxOperatorSteps = Math.max(1, Math.min(32, Number(this.config.operator?.maxSteps) || 16));
     const toolGuard = new ToolLoopGuard({
       maxIdenticalResults: Number(this.config.operator?.maxIdenticalToolResults) || 2,
+      maxIdenticalResultDifferentArgs: Number(this.config.operator?.maxRepeatedOutputsDifferentArgs) || 3,
     });
     const researchFallback = () => {
       if (!lastTool || lastTool.name !== 'research' || !lastTool.result?.ok) return '';
@@ -3728,6 +3729,8 @@ class VoiceConductor {
             scope: this.scopeLabel(), turnId, step, tool: toolName,
             repeats: guardResult.repeats, fingerprint: guardResult.fingerprint,
             resultDigest: guardResult.resultDigest,
+            sameResultRepeats: guardResult.sameResultRepeats,
+            stallReason: toolGuard.stall?.reason || '',
           });
           host.appendDialogue({ role: 'assistant', content: stopText });
           this.operatorSay(stopText, { speak: true });

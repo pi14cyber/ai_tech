@@ -561,6 +561,7 @@ test('Turn Kernel удерживает якорь пользователя, ло
   assert.doesNotMatch(recent, /list\.shift\(\)/);
   assert.match(index, /if \(!internal && !history\.some\(\(item\) => item && item\.role === 'user'\)\)/);
   assert.match(index, /const toolGuard = new ToolLoopGuard\(/);
+  assert.match(index, /maxIdenticalResultDifferentArgs: Number/);
   assert.match(index, /const guardResult = toolGuard\.record\(toolName, toolArgs, toolResult\)/);
   assert.match(index, /if \(guardResult\.stalled\)/);
   assert.match(index, /trace\('host', 'turn-tool-stall'/);

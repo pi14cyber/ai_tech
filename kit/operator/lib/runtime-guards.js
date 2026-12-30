@@ -171,12 +171,15 @@ export function selectDialogueWindow(rawDialogue, { maxChars = 18000, maxItems =
 
 /**
  * Consecutive identical tool calls whose complete raw result is unchanged are
- * not progress. A changed result resets the streak so polling a live task is
- * allowed. The thresholds are deliberately configurable and conservative.
+ * not progress. Separately, the same output from a tool repeated after the
+ * arguments changed is also a stall (changing flags while returning the same
+ * error is not progress). A changed result resets both streaks so polling a
+ * live task is allowed. Thresholds are configurable and conservative.
  */
 export class ToolLoopGuard {
-  constructor({ maxIdenticalResults = 2 } = {}) {
+  constructor({ maxIdenticalResults = 2, maxIdenticalResultDifferentArgs = 3 } = {}) {
     this.maxIdenticalResults = Math.max(2, Number(maxIdenticalResults) || 2);
+    this.maxIdenticalResultDifferentArgs = Math.max(2, Number(maxIdenticalResultDifferentArgs) || 3);
     this.totalCalls = 0;
     this.last = null;
     this.stall = null;
@@ -186,18 +189,36 @@ export class ToolLoopGuard {
     this.totalCalls += 1;
     const fingerprint = toolFingerprint(name, args);
     const resultDigest = toolResultDigest(result);
-    const same = this.last && this.last.fingerprint === fingerprint && this.last.resultDigest === resultDigest;
+    const tool = String(name || '');
+    const sameResult = this.last && this.last.tool === tool && this.last.resultDigest === resultDigest;
+    const same = sameResult && this.last.fingerprint === fingerprint;
     const repeats = same ? this.last.repeats + 1 : 1;
-    this.last = { fingerprint, resultDigest, repeats, tool: String(name || '') };
+    const sameResultRepeats = sameResult ? this.last.sameResultRepeats + 1 : 1;
+    this.last = { fingerprint, resultDigest, repeats, sameResultRepeats, tool };
+    let reason = '';
     if (repeats >= this.maxIdenticalResults) {
+      reason = 'same_call_same_result';
+    } else if (sameResultRepeats >= this.maxIdenticalResultDifferentArgs) {
+      reason = 'different_args_same_result';
+    }
+    if (reason) {
       this.stall = {
-        tool: String(name || ''),
-        repeats,
+        tool,
+        reason,
+        repeats: reason === 'different_args_same_result' ? sameResultRepeats : repeats,
+        sameResultRepeats,
         fingerprint,
         resultDigest,
       };
     }
-    return { stalled: !!this.stall, repeats, fingerprint: fingerprint.slice(0, 12), resultDigest: resultDigest.slice(0, 12) };
+    return {
+      stalled: !!this.stall,
+      repeats,
+      sameResultRepeats,
+      reason: this.stall?.reason || '',
+      fingerprint: fingerprint.slice(0, 12),
+      resultDigest: resultDigest.slice(0, 12),
+    };
   }
 }
 
@@ -205,6 +226,9 @@ export function toolStallMessage(stall) {
   const count = stall?.repeats || 2;
   const tool = stall?.tool || 'инструмент';
   const times = count >= 2 && count <= 4 ? `${count} раза` : `${count} раз`;
+  if (stall?.reason === 'different_args_same_result') {
+    return `Останавливаюсь: инструмент «${tool}» ${times} подряд вернул один и тот же результат, хотя аргументы менялись. Прогресса нет, повторять вызов дальше не буду; уточните задачу или скажите, какой другой путь проверить.`;
+  }
   return `Останавливаюсь: инструмент «${tool}» ${times} подряд вернул один и тот же результат, прогресса нет. Повторять вызов дальше не буду; уточните задачу или скажите, какой другой путь проверить.`;
 }
 
