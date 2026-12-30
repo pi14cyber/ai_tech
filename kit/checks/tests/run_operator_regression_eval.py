@@ -92,9 +92,9 @@ def main(argv: list[str] | None = None) -> int:
     if not node:
         print("ОШИБКА: node не найден", file=sys.stderr)
         return 1
-    test_files = sorted(TESTS.glob("*.test.js"))
+    test_files = sorted([*TESTS.glob("*.test.js"), *TESTS.glob("*.test.mjs")])
     if not test_files:
-        print("ОШИБКА: нет tests/*.test.js", file=sys.stderr)
+        print("ОШИБКА: нет tests/*.test.js или tests/*.test.mjs", file=sys.stderr)
         return 1
     operator_version = str(json.loads((OPERATOR / "package.json").read_text(encoding="utf-8")).get("version") or "0")
     task_version = tree_hash(OPERATOR, test_files)[:16]
