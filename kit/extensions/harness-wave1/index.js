@@ -17,6 +17,7 @@ import { registerJudgeReadOnly } from './lib/judge-readonly.js';
 import { registerJudgeRunScript } from './lib/judge-run-script.js';
 import { createMemoryProvider } from './lib/memory-provider.js';
 import { registerWorktreeSubagent } from './lib/worktree-subagent.js';
+import { registerCuaWarden } from './lib/cua-warden.js';
 
 export const name = 'dsh-harness-wave1';
 export const inject = ['commands', 'tools', 'systemPrompt'];
@@ -56,6 +57,10 @@ function parseRewind(rawInput) {
 export function apply(ctx, config = {}) {
   const cfg = { ...defaultDirs(), ...config };
   const log = (msg) => { try { ctx.logger?.info?.(msg); } catch { /* noop */ } };
+
+  // L-06: запрет CUA по умолчанию. Регистрируется первым и без opt-out,
+  // чтобы ни один последующий policy/hook не мог обойти допуск.
+  registerCuaWarden(ctx, { root: AI_TECH_ROOT, log });
 
   // #18 execpolicy: JSON rules in ~/.dsh/policies/*.json
   try {

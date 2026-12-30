@@ -61,6 +61,7 @@ resultGate: true
 cd kit/extensions/harness-wave1
 node --test test/harness-wave1.test.mjs
 node --test test/result-gate.test.mjs
+node --test test/cua-warden.test.mjs
 ```
 
 Покрыто: policy glob/evaluate/priority/reason, hooks match/run/block, memory append+cap, lessons accepted-only+bounded, rewind preview+restore (на временном репо с snapshot), budget, apply с mock ctx (регистрирует команды `/remember`, `/rewind`, `/budget`, секцию памяти).
@@ -75,3 +76,24 @@ node --test test/result-gate.test.mjs
 - бюджет считает вызовы инструментов по `agent.id` за время жизни плагина (без разбивки по turn и без токенов);
 - result gate: лимит 6 стееров защищает от бесконечного цикла; после него ход завершается ошибкой, а не нормальным ответом.
 - живой профиль `desktop`: `@local/dsh-harness-wave1` установлен и active, `resultGate` включён; после правки кода плагин перезагружается через `plugin_manager` (disable → enable).
+
+## CUA warden (L-06)
+
+CUA запрещён по умолчанию для всех агентов, включая чтение возможностей и
+скриншоты. `lib/cua-warden.js` регистрирует первый `tools/pre-execute` и
+отклоняет `cua_run_code`, `cua_*`, `computer_use` до исполнения. Отклонённый
+вызов получает id заявки; владелец в чате командой `/cua-allow <id> [секунды]`
+выдаёт **одноразовый** мандат в памяти процесса на точного агента, инструмент
+и точные аргументы (хеш), TTL по умолчанию 120 с, максимум 600 с.
+`/cua-revoke [id]` немедленно отзывает всё; перезапуск/перезагрузка плагина
+сбрасывает мандаты в запрет по умолчанию. Расход происходит до `next()`.
+Аудит — `hub/.state/cua-warden/audit.jsonl`: время, субъект, инструмент,
+хеш аргументов, события `denied/granted/consumed/revoked`; содержимое экрана
+и код в аудит не пишутся.
+
+Граница доверия честно ограничена: владелец выдаёт разрешение только UI/Telegram
+командой, а не аргументом инструмента. Но агент с `danger-full-access` и правами
+того же пользователя ОС может изменить код плагина или обойти его через shell.
+Это кооперативные ворота, а не изолированный от враждебного агента брокер;
+проверка действующей лицензии CUA также остаётся внешней. Поэтому L-06 в
+`laws.json` имеет статус `partial`, а не `enforced`.
