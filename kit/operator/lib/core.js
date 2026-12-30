@@ -502,6 +502,39 @@ export function voiceStyleIssues(text) {
   return issues;
 }
 
+/**
+ * Turn an inline numbered enumeration back into spoken prose before numeric
+ * verbalization. Only a run of at least two consecutive markers ("1. … 2. …")
+ * is touched, so a standalone date/ordinal such as "2. мая" stays numeric.
+ */
+function normalizeNumberedListForSpeech(input) {
+  const text = String(input ?? '');
+  const marker = /(^|[\s:;,.!?])(\d{1,2})[.)]\s+(?=[\p{L}])/gu;
+  const matches = Array.from(text.matchAll(marker));
+  if (matches.length < 2) return text;
+  const edits = [];
+  for (let i = 0; i < matches.length;) {
+    const first = matches[i];
+    let last = i;
+    while (last + 1 < matches.length
+      && Number(matches[last + 1][2]) === Number(matches[last][2]) + 1
+      && matches[last + 1].index - matches[last].index < 400) last += 1;
+    if (last === i) { i += 1; continue; }
+    for (let k = i; k <= last; k += 1) {
+      const match = matches[k];
+      if (k === i) edits.push({ start: match.index + match[1].length, end: match.index + match[0].length, text: '' });
+      else edits.push({ start: match.index, end: match.index + match[0].length, text: ', ' });
+    }
+    i = last + 1;
+  }
+  let out = text;
+  for (let i = edits.length - 1; i >= 0; i -= 1) {
+    const edit = edits[i];
+    out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
+  }
+  return out;
+}
+
 export function cleanSpeechText(text, maxChars = 4000) {
   let s = String(text ?? '');
   s = s.replace(/```[\s\S]*?```/g, ' ');
@@ -512,10 +545,11 @@ export function cleanSpeechText(text, maxChars = 4000) {
   s = s.replace(/[*_#~|>]+/g, ' ');
   s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ');
   s = s.replace(/^\s*[-•]\s+/gm, ' ');
+  s = normalizeNumberedListForSpeech(s);
   s = verbalizeNumbersRussian(s);
   s = s.replace(/;/g, '. ').replace(/[()]/g, ' ');
   s = s.split(/(?<=[.!?…])\s+/).map((sentence) => splitLongSpokenSentence(sentence)).join(' ');
-  s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s+/g, ' ').replace(/\s+([.,!?…:;])/g, '$1').trim();
   if (s.length > maxChars) s = `${s.slice(0, maxChars - 1).trimEnd()}…`;
   return s;
 }

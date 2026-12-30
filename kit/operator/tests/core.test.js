@@ -241,6 +241,21 @@ test('speech cleanup reuses number verbalization and strips markdown', () => {
   assert.match(text, /три/);
 });
 
+test('spoken cleanup turns inline numbered markdown lists into natural prose', () => {
+  const muse = 'После зимы в северном полушарии идут три времени года: 1. **весна** 2. **лето** 3. **осень** Это порядок сезонов, возвращённый инструментом для hemisphere = north.';
+  const cleaned = cleanSpeechText(muse);
+  assert.equal(cleaned, 'После зимы в северном полушарии идут три времени года: весна, лето, осень Это порядок сезонов, возвращённый инструментом для hemisphere = north.');
+  assert.doesNotMatch(cleaned, /\bодин\b|\bдва\b|\bтри\s*\./);
+  assert.doesNotMatch(cleaned, /\s[.,;:!?]/);
+
+  const ornith = 'После зимы в северном полушарии идут следующие три времени года: 1. **Весна**\n2. **Лето**\n3. **Осень**.';
+  assert.equal(cleanSpeechText(ornith), 'После зимы в северном полушарии идут следующие три времени года: Весна, Лето, Осень.');
+
+  // A single dotted number is not an enumeration and must retain its value.
+  assert.equal(cleanSpeechText('Встреча 2. мая.'), 'Встреча два. мая.');
+  assert.match(cleanSpeechText('Готово на 25%. Файлов: 3.'), /двадцать пять процентов\. Файлов: три\./);
+});
+
 test('detailed speech classification keeps critical kinds always spoken', () => {
   for (const kind of ['operator', 'question', 'approval', 'error', 'done']) assert.equal(isDetailedSpeechKind(kind), false, kind);
   for (const kind of ['shell', 'write', 'web', 'start', 'dispatch', 'brief', 'cancel']) assert.equal(isDetailedSpeechKind(kind), true, kind);
