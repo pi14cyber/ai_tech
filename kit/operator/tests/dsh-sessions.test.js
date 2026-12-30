@@ -21,6 +21,7 @@ import {
   shouldNotifyIdle,
   DEFAULT_IDLE_NOTIFY_COOLDOWN_MS,
   typingHoldUntilFromSnapshot,
+  activeBackgroundJobPids,
 } from '../tools/dsh-sessions.js';
 
 const S1 = 'session-aaaa1111-0000-0000-0000-000000000000';
@@ -272,6 +273,40 @@ test('живые фоновые job-процессы DSH блокируют idle
   });
   assert.equal(free.jobBusy, false);
   assert.equal(free.idle, true);
+});
+
+test('постоянный dsh-cua-animator.exe не считается фоновым job, временные job блокируют', () => {
+  const runner = (tail) => `"C:\\Users\\misha\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe" "C:\\Users\\misha\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\app.asar\\dsh\\node_modules\\@deepseek-ai\\dsh-subprocess-local\\lib\\runner.js" -- ${tail}`;
+  const animator = { ProcessId: 75660, CommandLine: runner('"C:\\Users\\misha\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\app.asar.unpacked\\dsh\\node_modules\\@deepseek-ai\\dsh-cua-animations\\native\\bin\\win32-x64\\dsh-cua-animator.exe"') };
+  const cuaServer = { ProcessId: 75661, CommandLine: runner('"C:\\...\\dsh-cua-windows\\server.exe"') };
+  const ptcRuntime = { ProcessId: 75662, CommandLine: runner('"C:\\...\\dsh-ptc-runtime-node\\runtime.exe"') };
+  const realJob = { ProcessId: 76000, CommandLine: runner('"C:\\work\\jobs\\real-background.mjs" --watch') };
+  const unrelated = { ProcessId: 76001, CommandLine: '"C:\\Program Files\\nodejs\\node.exe" C:\\work\\server.js' };
+  assert.deepEqual(activeBackgroundJobPids([animator, realJob, cuaServer, realJob, ptcRuntime, unrelated]), [76000],
+    'постоянные CUA/runtime исключены, реальный job остаётся, дубли схлопнуты');
+
+  // Idle-снимок с живым animator и без временных job обязан быть свободным.
+  const free = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: false, updatedAt: 1 }],
+    logAgeMs: 500000, quietMs: 300000, hubActivityAgeMs: 500000,
+    jobPids: activeBackgroundJobPids([animator]), now: 1000000,
+  });
+  assert.deepEqual(free.backgroundJobPids, []);
+  assert.equal(free.jobBusy, false);
+  assert.equal(free.busyNow, false);
+  assert.equal(free.quietRemainingMs, 0);
+  assert.equal(free.idle, true);
+
+  // А с реальным временным job тот же снимок остаётся занятым.
+  const blocked = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: false, updatedAt: 1 }],
+    logAgeMs: 500000, quietMs: 300000, hubActivityAgeMs: 500000,
+    jobPids: activeBackgroundJobPids([animator, realJob]), now: 1000000,
+  });
+  assert.deepEqual(blocked.backgroundJobPids, [76000]);
+  assert.equal(blocked.jobBusy, true);
+  assert.equal(blocked.busyNow, true);
+  assert.equal(blocked.idle, false);
 });
 
 test('parseSseChunk читает data-кадры и пропускает ping', () => {

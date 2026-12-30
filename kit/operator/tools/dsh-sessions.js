@@ -288,16 +288,49 @@ export function inboxWatcherBusy() {
   try { return inboxWatcherPending(JSON.parse(readFileSync(join(REPO_ROOT, 'kit', 'operator', 'tools', 'inbox-watcher', 'service-state.json'), 'utf8'))); } catch { return false; }
 }
 
-/** PID-ы живых дочерних DSH-раннеров фоновых tool jobs (кроме постоянного CUA-сервера). */
-export function activeBackgroundJobPids() {
+/**
+ * Постоянные CUA/runtime-процессы DSH тоже запускаются через общий
+ * dsh-subprocess-local/runner.js, но это не фоновые tool jobs. Их нельзя
+ * считать занятостью: иначе animator или CUA-сервер навсегда блокируют idle.
+ */
+export const PERSISTENT_SUBPROCESS_MARKERS = Object.freeze([
+  'dsh-cua-windows',
+  'dsh-ptc-runtime-node',
+  'dsh-cua-animator',
+  'dsh-cua-animations',
+]);
+
+/**
+ * Чистый разбор списка процессов (ProcessId/CommandLine). Аргумент позволяет
+ * проверять классификацию на фикстурах и гарантирует, что PowerShell и тест
+ * используют одно и то же правило.
+ */
+export function backgroundJobPidsFromProcesses(processes) {
+  const pids = [];
+  for (const item of Array.isArray(processes) ? processes : []) {
+    if (!item || typeof item !== 'object') continue;
+    const cmd = String(item.CommandLine ?? item.commandLine ?? '');
+    if (!cmd) continue;
+    const lower = cmd.toLowerCase();
+    if (!lower.includes('dsh-subprocess-local') || !lower.includes('runner.js')) continue;
+    if (PERSISTENT_SUBPROCESS_MARKERS.some((marker) => lower.includes(marker))) continue;
+    const pid = Number(item.ProcessId ?? item.processId ?? item.pid);
+    if (Number.isFinite(pid) && pid > 0) pids.push(pid);
+  }
+  return [...new Set(pids)];
+}
+
+/** PID-ы живых дочерних DSH-раннеров временных фоновых tool jobs. */
+export function activeBackgroundJobPids(processes) {
+  if (Array.isArray(processes)) return backgroundJobPidsFromProcesses(processes);
   if (process.platform !== 'win32') return [];
   try {
-    // dsh-ptc-runtime-node is the persistent programmatic tool runtime of an
-    // open session, not a background job. Counting it made every live DSH look
-    // busy forever and prevented normal idle-aware restarts.
-    const cmd = "Get-CimInstance Win32_Process -Filter \"Name='DeepSeek Harness.exe'\" | Where-Object { $_.CommandLine -like '*dsh-subprocess-local*runner.js*' -and $_.CommandLine -notlike '*dsh-cua-windows*' -and $_.CommandLine -notlike '*dsh-ptc-runtime-node*' } | ForEach-Object { $_.ProcessId }";
+    const cmd = "Get-CimInstance Win32_Process -Filter \"Name='DeepSeek Harness.exe'\" | Where-Object { $_.CommandLine -like '*dsh-subprocess-local*runner.js*' } | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress";
     const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { encoding: 'utf8', timeout: 6000, windowsHide: true });
-    return [...new Set(out.split(/\s+/).map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0))];
+    const text = out.replace(/^\uFEFF/, '').trim();
+    if (!text) return [];
+    const parsed = JSON.parse(text);
+    return backgroundJobPidsFromProcesses(Array.isArray(parsed) ? parsed : [parsed]);
   } catch { return []; }
 }
 
