@@ -45,6 +45,30 @@ function latestHumanMessageAfter(execution, since) {
   return null;
 }
 
+function triedNonCuaSinceLastHuman(execution) {
+  const session = execution?.agent?.session;
+  // Старые/синтетические Agent без журнала не ослабляют живой контур: у реального
+  // Agent всегда есть snapshotEvents(). Без него проверка невозможна — deny.
+  if (!session || typeof session.snapshotEvents !== 'function') return false;
+  try {
+    const events = session.snapshotEvents();
+    let lastHuman = -1;
+    for (let i = events.length - 1; i >= 0; i -= 1) {
+      const event = events[i];
+      if (event?.type !== 'user/message' || event.data?.source?.kind !== 'user') continue;
+      const text = (event.data?.content || []).map((part) => part?.text || '').join(' ').trim();
+      if (!text || /^\s*<(?:system-reminder|inbox-)/i.test(text) || /^\s*\[(?:inbox-|system)/i.test(text)) continue;
+      lastHuman = i;
+      break;
+    }
+    for (let i = lastHuman + 1; i < events.length; i += 1) {
+      const event = events[i];
+      if (event?.type === 'tool/call' && !isCuaTool(event.data?.name)) return true;
+    }
+  } catch { /* нечитаемый журнал — альтернативы не доказаны */ }
+  return false;
+}
+
 function stable(value, seen = new WeakSet()) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (seen.has(value)) throw new Error('циклические аргументы');
@@ -161,6 +185,13 @@ export function createCuaWarden({ root, now = () => Date.now(), defaultTtlMs = D
         audit('consumed_freeform', { requestId: existing.id, tool, subject: agentId, argsDigest, actions: existing.actions, at: consent.at });
         return { kind: 'allow', requestId: existing.id, freeForm: true };
       }
+    }
+    if (!existing && !triedNonCuaSinceLastHuman(execution)) {
+      audit('denied', { tool, subject: agentId, argsDigest, reason: 'alternatives-not-tried', requestId: null });
+      return {
+        kind: 'deny',
+        reason: 'CUA запрещён как первый шаг. Сначала в этом же ходу испробуй все доступные не-CUA методы (read/grep/glob, pwsh, файлы, логи, localhost health/API, тесты). Если они не дали результата — повтори CUA: только тогда можно запросить явное разрешение владельца.',
+      };
     }
     const p = requestFor(Object.assign({}, execution, { arguments: args, name: tool }));
     audit('denied', { tool, subject: agentId, argsDigest, actions: p.actions, requestId: p.id, reason: 'no-matching-grant' });
