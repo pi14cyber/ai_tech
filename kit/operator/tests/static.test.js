@@ -442,6 +442,10 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.match(script, /injectDeadline = \(Get-Date\)\.AddSeconds\(30\)/);
   assert.match(script, /окно DSH не появилось за \{0\} с/);
   assert.match(script, /DSH: не запустился после перезапуска/);
+  assert.match(script, /\$appStdoutLog = Join-Path \$stateDir 'dsh-app\.stdout\.log'/);
+  assert.match(script, /\$appStderrLog = Join-Path \$stateDir 'dsh-app\.stderr\.log'/);
+  assert.match(script, /Start-Process -FilePath \$AppPath -WorkingDirectory \(Split-Path -Parent \$AppPath\) `\s+-RedirectStandardOutput \$appStdoutLog -RedirectStandardError \$appStderrLog -ErrorAction Stop/);
+  assert.doesNotMatch(script, /Start-Process -FilePath \$AppPath[^\r\n]*-WindowStyle Hidden/);
   assert.doesNotMatch(script, /не дождался бездействия/);
   const waitAt = script.indexOf('if (-not $NoWaitIdle)');
   const closeAt = script.indexOf('$main.CloseMainWindow()');
@@ -490,6 +494,10 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.match(watchdog, /\[int\]\$GraceSec = 80/);
   assert.match(watchdog, /\[int\]\$RetryDelaySec = 20/);
   assert.match(watchdog, /DSH не отвечает более 12 с/);
+  assert.match(watchdog, /dsh-app\.stdout\.log/);
+  assert.match(watchdog, /dsh-app\.stderr\.log/);
+  assert.match(watchdog, /-RedirectStandardOutput \$appStdoutLog -RedirectStandardError \$appStderrLog -ErrorAction Stop/);
+  assert.doesNotMatch(watchdog, /Start-Process -FilePath \$AppPath[^\r\n]*-WindowStyle Hidden/);
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /restart interrupted: supervisor pid/);
 });
 

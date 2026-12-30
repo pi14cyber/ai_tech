@@ -22,6 +22,8 @@ $stateDir = Join-Path $HOME '.dsh\voice-operator'
 $placementFile = Join-Path $stateDir 'window.json'
 $logFile = Join-Path $stateDir 'dsh-restart.log'
 $progressFile = Join-Path $stateDir 'restart-progress.json'
+$appStdoutLog = Join-Path $stateDir 'dsh-app.stdout.log'
+$appStderrLog = Join-Path $stateDir 'dsh-app.stderr.log'
 New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
 
 function Log([string]$m) {
@@ -247,8 +249,13 @@ if ($main) {
   }
 }
 
-Log 'запускаю DSH'
-Start-Process -FilePath $AppPath -WorkingDirectory (Split-Path -Parent $AppPath) | Out-Null
+Log 'запускаю DSH (stdout/stderr → файлы в ~/.dsh/voice-operator, без консольного окна)'
+# Redirect output instead of inheriting the console: DSH startup diagnostics and
+# its local URL (which contains an access token) belong in owner-only files,
+# never in a visible console window. Do not pass -WindowStyle Hidden here: that
+# applies to Electron's main application window too, which must stay visible.
+Start-Process -FilePath $AppPath -WorkingDirectory (Split-Path -Parent $AppPath) `
+  -RedirectStandardOutput $appStdoutLog -RedirectStandardError $appStderrLog -ErrorAction Stop | Out-Null
 $newMain = $null
 $deadline = (Get-Date).AddSeconds($WindowTimeoutSec)
 while ((Get-Date) -lt $deadline) {

@@ -13,6 +13,8 @@
 $ErrorActionPreference = 'Continue'
 $logDir = Split-Path -Parent $WatchdogLog
 if ($logDir) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
+$appStdoutLog = Join-Path $logDir 'dsh-app.stdout.log'
+$appStderrLog = Join-Path $logDir 'dsh-app.stderr.log'
 function Log([string]$m) {
   $line = "{0:yyyy-MM-dd HH:mm:ss} {1}" -f (Get-Date), $m
   Add-Content -LiteralPath $WatchdogLog -Value $line -Encoding UTF8
@@ -62,7 +64,10 @@ while ((Get-Date) -lt $deadline) {
       $lastLaunchAt = Get-Date
       Log ("окна DSH нет — аварийный запуск, попытка {0} из {1}" -f $launchCount, $Attempts)
       try {
-        Start-Process -FilePath $AppPath -WorkingDirectory (Split-Path -Parent $AppPath) -ErrorAction Stop | Out-Null
+        # Never inherit a visible console: redirect Electron's stdout/stderr to
+        # owner-only log files. Do not hide the main application window itself.
+        Start-Process -FilePath $AppPath -WorkingDirectory (Split-Path -Parent $AppPath) `
+          -RedirectStandardOutput $appStdoutLog -RedirectStandardError $appStderrLog -ErrorAction Stop | Out-Null
       } catch {
         Log ("ошибка Start-Process: " + $_.Exception.Message)
       }
