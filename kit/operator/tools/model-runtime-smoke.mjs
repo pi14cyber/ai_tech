@@ -125,8 +125,11 @@ export function buildToolFollowupBody(alias, maxTokens, assistantContent, toolCa
 export function validateToolFollowup(content) {
   const text = String(content || '').toLowerCase().replace(/ё/g, 'е');
   const hits = ['весн', 'лет', 'осен'].filter((root) => text.includes(root));
-  if (hits.length >= 2) return { ok: true, error: '', hits };
-  return { ok: false, error: `ответ после tool result не использует сезоны из результата: ${String(content || '').slice(0, 160)}`, hits };
+  // The fixture result contains exactly three seasons. Two out of three is
+  // an incomplete answer (a real model returned "Весна, Лето, Ось"), not ok.
+  if (hits.length === 3) return { ok: true, error: '', hits };
+  const missing = ['весн', 'лет', 'осен'].filter((root) => !hits.includes(root));
+  return { ok: false, error: `ответ после tool result не использует сезоны из результата: нужны все три сезона; нет: ${missing.join(', ')}; ${String(content || '').slice(0, 160)}`, hits, missing };
 }
 
 async function unload(router, alias) {

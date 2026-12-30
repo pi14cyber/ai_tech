@@ -50,6 +50,11 @@ test('tool-loop probe builds a valid assistant/tool follow-up and checks the fin
   assert.equal(body.messages[3].name, TOOL_PROBE_NAME);
   assert.deepEqual(JSON.parse(body.messages[3].content).seasons, ['весна', 'лето', 'осень']);
   assert.equal(validateToolFollowup('После зимы идут весна, лето и осень.').ok, true);
+  const incomplete = validateToolFollowup('После зимы идут следующие времена года: 1. Весна 2. Лето 3. Ось');
+  assert.equal(incomplete.ok, false, 'an answer missing the third season is incomplete even if two roots are present');
+  assert.deepEqual(incomplete.hits, ['весн', 'лет']);
+  assert.deepEqual(incomplete.missing, ['осен']);
+  assert.match(incomplete.error, /нужны все три сезона/);
   assert.equal(validateToolFollowup('Не знаю.').ok, false);
   assert.match(validateToolFollowup('Не знаю.').error, /не использует сезоны/);
 });
