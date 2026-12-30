@@ -1,4 +1,4 @@
-param(
+﻿param(
   [string]$SessionId = $env:DSH_SESSION_ID,
   [switch]$ResolveSessionFromView,
   [string]$AppPath = 'C:\Users\misha\AppData\Local\Programs\DeepSeek Harness\DeepSeek Harness.exe',

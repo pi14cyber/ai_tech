@@ -417,6 +417,8 @@ test('operator prompt keeps navigation immediate and quick replies on the fast p
 });
 
 test('restart tool waits for DSH idle before closing the window', () => {
+  assert.deepEqual([...readFileSync(join(root, 'tools/dsh-restart.ps1')).subarray(0, 3)], [0xef, 0xbb, 0xbf],
+    'Windows PowerShell 5.1 читает UTF-8 без BOM как ANSI и ломает кириллицу в скрипте');
   const script = read('tools/dsh-restart.ps1');
   assert.match(script, /\[int\]\$IdleQuietSec = 300/);
   assert.match(script, /\[int\]\$IdleTimeoutSec = 0/);
