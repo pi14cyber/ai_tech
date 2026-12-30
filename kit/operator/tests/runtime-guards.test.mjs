@@ -6,6 +6,7 @@ import {
   canonicalJson,
   cleanModelFacingText,
   DEGENERATE_FALLBACK_TEXT,
+  findInterruptedDialogueEntryIndex,
   findTextDegeneration,
   sanitizeToolPairs,
   selectDialogueWindow,
@@ -167,6 +168,22 @@ test('service load greeting stays out of model-facing history even when it follo
   const keptForPersistence = sanitizeToolPairs(raw);
   assert.equal(keptForPersistence.messages.length, raw.length, 'UI history retains the tagged service greeting');
   assert.equal(keptForPersistence.messages[2].internal, true);
+});
+
+test('interrupted spoken prefix is reconciled by speech id even when display is ahead of TTS', () => {
+  const dialogue = [
+    { role: 'user', content: 'расскажи' },
+    { role: 'assistant', content: 'Полный показанный текст, но пользователь ещё не услышал хвост', speechId: 'speech-1' },
+    { role: 'assistant', content: 'Полный показанный' },
+  ];
+  const normalized = (value) => String(value || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const index = findInterruptedDialogueEntryIndex(dialogue, 'Полный показанный', 'speech-1', normalized);
+  assert.equal(index, 1, 'speech id takes priority over a later accidental text match');
+  assert.equal(findInterruptedDialogueEntryIndex(dialogue, 'Полный показанный', '', normalized), 2, 'legacy source without id falls back to text');
+  dialogue[index].content = 'Полный показанный [interrupted]';
+  assert.match(dialogue[index].content, /\[interrupted\]$/);
+  assert.match(dialogue[index].content, /Полный показанный/);
+  assert.equal(findInterruptedDialogueEntryIndex([{ role: 'assistant', content: 'x', tool_calls: [{}], speechId: 's' }], 'x', 's'), -1, 'tool-call turns are not speech text targets');
 });
 
 test('honest terminal messages describe stall and exhausted step budget', () => {

@@ -263,6 +263,32 @@ export function toolStallMessage(stall) {
   return `Останавливаюсь: инструмент «${tool}» ${times} подряд вернул один и тот же результат, прогресса нет. Повторять вызов дальше не буду; уточните задачу или скажите, какой другой путь проверить.`;
 }
 
+/**
+ * Locate the assistant dialogue entry whose speech was interrupted. A streaming
+ * display can be ahead of TTS, so content equality alone is insufficient; the
+ * transient speechId identifies the exact entry even when an unspoken tail is
+ * already displayed. Content matching remains as fallback for older entries.
+ */
+export function findInterruptedDialogueEntryIndex(dialogue, itemText, speechId = '', normalize = (value) => String(value ?? '')) {
+  const target = String(itemText ?? '');
+  if (!target) return -1;
+  const wantedSpeechId = String(speechId || '');
+  const list = Array.isArray(dialogue) ? dialogue : [];
+  if (wantedSpeechId) {
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+      const entry = list[i];
+      if (entry && entry.role === 'assistant' && !entry.tool_calls && String(entry.speechId || '') === wantedSpeechId) return i;
+    }
+  }
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    const entry = list[i];
+    if (!entry || entry.role !== 'assistant' || entry.tool_calls) continue;
+    const content = String(entry.content ?? '');
+    if (content === target || normalize(content) === target) return i;
+  }
+  return -1;
+}
+
 export function stepLimitMessage(maxSteps, lastTool = '') {
   const tail = lastTool ? ` Последним выполнялся инструмент «${lastTool}».` : '';
   return `Не смогла прийти к ответу за отведённые ${maxSteps} шагов и остановилась, чтобы не уйти в цикл.${tail} Сузьте вопрос или скажите, что проверить первым.`;

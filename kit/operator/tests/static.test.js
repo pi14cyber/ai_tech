@@ -600,6 +600,12 @@ test('Stream Watchdog отменяет деградировавший вывод
   const stop = index.slice(index.indexOf('  stopSpeech() {'), index.indexOf('  clientTrace(entryJson'));
   assert.match(stop, /runtime\.operatorAbort\.abort\(\)/);
   assert.match(stop, /trace\('host', 'model-abort-speech-stop'/);
+  assert.match(index, /if \(streamed\.dialogueEntry && streamed\.itemId\) streamed\.dialogueEntry\.speechId = streamed\.itemId/);
+  const mark = index.slice(index.indexOf('  markDialogueInterrupted(itemText'), index.indexOf('  setPendingInterruption('));
+  assert.match(mark, /findInterruptedDialogueEntryIndex\(this\.dialogue, target, speechId, cleanSpeechText\)/);
+  assert.match(interrupt, /markDialogueInterrupted\(item\.text, interruptedText, speechId\)/);
+  assert.match(interrupt, /setPendingInterruption\(spoken\.slice\(-240\)\)/);
+  assert.match(interrupt, /String\(entry\.speechId \|\| ''\) === speechId/);
 });
 
 test('обычный голосовой ответ ограничен по генерации, но допускает явное переопределение', () => {

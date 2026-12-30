@@ -70,6 +70,7 @@ import {
   LENGTH_FALLBACK_TEXT,
   StreamDegenerationGuard,
   ToolLoopGuard,
+  findInterruptedDialogueEntryIndex,
   sanitizeToolPairs,
   selectDialogueWindow,
   stepLimitMessage,
@@ -3418,9 +3419,11 @@ class VoiceConductor {
         if (!streamed.dialogueEntry && host && typeof host.beginStreamingAssistant === 'function') {
           streamed.dialogueEntry = host.beginStreamingAssistant();
         }
+        if (streamed.dialogueEntry && streamed.itemId) streamed.dialogueEntry.speechId = streamed.itemId;
         if (!streamed.transcriptItem) {
           streamed.transcriptItem = pushTranscript(this.state, { role: 'operator', text: display, time: nowIso(), kind: 'reply' }, this.config.timings.maxTranscript);
         }
+        if (streamed.transcriptItem && streamed.itemId) streamed.transcriptItem.speechId = streamed.itemId;
         streamed.displayText = display;
         if (streamed.dialogueEntry) streamed.dialogueEntry.content = display;
         if (streamed.transcriptItem) streamed.transcriptItem.text = display;
@@ -3459,6 +3462,8 @@ class VoiceConductor {
         if (!streamed.partialActive) {
           applyStreamingDisplay(streamed.sentences.join(' ').trim());
         }
+        if (streamed.dialogueEntry && streamed.itemId) streamed.dialogueEntry.speechId = streamed.itemId;
+        if (streamed.transcriptItem && streamed.itemId) streamed.transcriptItem.speechId = streamed.itemId;
       };
       const cleanupStreamed = () => {
         if (streamed.itemId) {
@@ -4804,17 +4809,17 @@ class VoiceConductor {
     let dialogueUpdated = false;
     try {
       if (this.host && typeof this.host.markDialogueInterrupted === 'function') {
-        dialogueUpdated = this.host.markDialogueInterrupted(item.text, interruptedText);
+        dialogueUpdated = this.host.markDialogueInterrupted(item.text, interruptedText, speechId);
       }
       if (dialogueUpdated && this.host && typeof this.host.setPendingInterruption === 'function') {
-        this.host.setPendingInterruption(item.text.slice(-240));
+        this.host.setPendingInterruption(spoken.slice(-240));
       }
     } catch { /* interruption bookkeeping must not break playback */ }
     try {
       const transcript = this.state.transcript || [];
       for (let i = transcript.length - 1; i >= 0; i -= 1) {
         const entry = transcript[i];
-        if (entry.role === 'operator' && cleanSpeechText(entry.text) === item.text) {
+        if (entry.role === 'operator' && (String(entry.speechId || '') === speechId || cleanSpeechText(entry.text) === item.text)) {
           entry.text = interruptedText;
           break;
         }
@@ -5043,20 +5048,16 @@ export class VoiceOperatorService extends TypertRemoteService {
     try { writeJson(this.dialogueFile, this.dialogue.slice(-80)); } catch { /* ignore */ }
   }
 
-  markDialogueInterrupted(itemText, interruptedText) {
+  markDialogueInterrupted(itemText, interruptedText, speechId = '') {
     const target = String(itemText ?? '');
     if (!target) return false;
-    for (let i = this.dialogue.length - 1; i >= 0; i -= 1) {
-      const entry = this.dialogue[i];
-      if (!entry || entry.role !== 'assistant' || entry.tool_calls) continue;
-      const content = String(entry.content ?? '');
-      if (content === target || cleanSpeechText(content) === target) {
-        entry.content = String(interruptedText || '[interrupted]');
-        this.persistDialogue();
-        return true;
-      }
-    }
-    return false;
+    // Streaming display may be ahead of TTS by an unspoken tail; the speechId
+    // identifies the exact entry, then content is replaced by the spoken prefix.
+    const index = findInterruptedDialogueEntryIndex(this.dialogue, target, speechId, cleanSpeechText);
+    if (index < 0) return false;
+    this.dialogue[index].content = String(interruptedText || '[interrupted]');
+    this.persistDialogue();
+    return true;
   }
 
   setPendingInterruption(text) {
