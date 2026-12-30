@@ -225,7 +225,8 @@ try {
   $requestId = if (Test-Path -LiteralPath (Join-Path $stateDir 'restart-request.json')) {
     try { [string](Get-Content -LiteralPath (Join-Path $stateDir 'restart-request.json') -Raw -Encoding UTF8 | ConvertFrom-Json).id } catch { '' }
   } else { '' }
-  $wdCommand = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{0}" -GraceSec 80 -WaitSec 60 -RetryDelaySec 20 -Attempts 4 -StabilitySec 8 -MonitorSec 420 -AppPath "{1}" -ProcessName "{2}" -WatchdogLog "{3}" -RequestId "{4}"' -f $watchdog, $AppPath, $ProcessName, $watchdogLog, $requestId
+  $hiddenLauncher = Join-Path $PSScriptRoot 'dsh-hidden-run.vbs'
+  $wdCommand = 'wscript.exe "{0}" powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{1}" -GraceSec 80 -WaitSec 60 -RetryDelaySec 20 -Attempts 4 -StabilitySec 8 -MonitorSec 420 -AppPath "{2}" -ProcessName "{3}" -WatchdogLog "{4}" -RequestId "{5}"' -f $hiddenLauncher, $watchdog, $AppPath, $ProcessName, $watchdogLog, $requestId
   $wdResult = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $wdCommand; CurrentDirectory = $PSScriptRoot } -ErrorAction Stop
   if ($wdResult.ReturnValue -eq 0) { Log ("сторож перезапуска запущен: pid={0}" -f $wdResult.ProcessId) }
   else { Log ("не удалось запустить сторожа перезапуска: WMI код {0}" -f $wdResult.ReturnValue) }

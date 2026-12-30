@@ -30,6 +30,7 @@ const LOG_FILE = path.join(STATE_DIR, 'runtime-supervisor.log');
 const REQUEST_FILE = process.env.DSH_RESTART_REQUEST_FILE || path.join(STATE_DIR, 'restart-request.json');
 const CONFIG_FILE = process.env.DSH_RUNTIME_SERVICES || path.join(STATE_DIR, 'runtime-services.json');
 const RESTART_SCRIPT = path.join(__dirname, 'dsh-restart.ps1');
+const HIDDEN_LAUNCHER = path.join(__dirname, 'dsh-hidden-run.vbs');
 const CONTROL_PORT = Number(process.env.DSH_RUNTIME_CONTROL_PORT || 8085);
 const POLL_MS = 1500;
 const MAX_LOG_BYTES = 5 * 1024 * 1024;
@@ -211,7 +212,13 @@ function pollRestartRequest() {
   log('info', 'restart-request', id, 'launching', RESTART_SCRIPT, args.join(' '), 'windowStyle=' + windowStyle);
   let child;
   try {
-    child = spawn('powershell.exe', args, { cwd: REPO, env: process.env, stdio: 'ignore', windowsHide: true });
+    // В скрытом режиме запускаем через GUI-subsystem wscript + SW_HIDE: так
+    // PowerShell получает скрытое окно уже при создании и не мигает консолью
+    // до обработки -WindowStyle Hidden. Wrapper ждёт завершения и возвращает
+    // его код, поэтому статус заявки остаётся точным.
+    const program = windowStyle === 'Hidden' ? 'wscript.exe' : 'powershell.exe';
+    const spawnArgs = windowStyle === 'Hidden' ? [HIDDEN_LAUNCHER, 'powershell.exe', ...args] : args;
+    child = spawn(program, spawnArgs, { cwd: REPO, env: process.env, stdio: 'ignore', windowsHide: true });
   } catch (error) {
     saveRequest({ ...running, status: 'failed', error: String(error), finishedAt: new Date().toISOString() });
     restartState.inFlight = false;

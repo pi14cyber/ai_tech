@@ -474,7 +474,11 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.match(script, /dsh-restart-watchdog\.ps1/);
   assert.match(script, /Win32_Process/);
   assert.match(script, /сторож перезапуска запущен/);
-  assert.match(script, /-WindowStyle Hidden -File/);
+  assert.match(script, /dsh-hidden-run\.vbs/);
+  assert.match(script, /wscript\.exe "\{0\}" powershell\.exe -NoProfile -ExecutionPolicy Bypass -File "\{1\}"/);
+  const hiddenLauncher = read('tools/dsh-hidden-run.vbs');
+  assert.match(hiddenLauncher, /shell\.Run\(command, 0, True\)/);
+  assert.match(hiddenLauncher, /WScript\.Quit result/);
   assert.match(script, /open-session-request\.json/);
   assert.match(script, /запрошено автооткрытие сессии после перезапуска/);
   assert.match(script, /\[switch\]\$ResolveSessionFromView/);
@@ -496,6 +500,9 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /\{ hidden: 'Hidden', minimized: 'Minimized', normal: 'Normal', maximized: 'Maximized' \}/);
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /const args = \['-NoLogo', '-NoProfile', '-WindowStyle', windowStyle, '-ExecutionPolicy', 'Bypass', '-File', RESTART_SCRIPT\]/);
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /windowStyle=' \+ windowStyle/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /const HIDDEN_LAUNCHER = path\.join\(__dirname, 'dsh-hidden-run\.vbs'\)/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /const program = windowStyle === 'Hidden' \? 'wscript\.exe' : 'powershell\.exe'/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /\[HIDDEN_LAUNCHER, 'powershell\.exe', \.\.\.args\]/);
   assert.match(read('tools/dsh-restart.ps1'), /job=\$\(\$summary\.jobBusy\)\[\$jobIds\]/);
   const watchdog = read('tools/dsh-restart-watchdog.ps1');
   assert.match(watchdog, /аварийный запуск/);
