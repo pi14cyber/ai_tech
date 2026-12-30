@@ -196,13 +196,19 @@ function pollRestartRequest() {
   restartState.lastId = id;
   const running = { ...request, status: 'running', claimedAt: new Date().toISOString(), supervisorPid: process.pid };
   saveRequest(running);
-  const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', RESTART_SCRIPT];
+  // Штатный рестарт запускается отдельным PowerShell. По умолчанию его окно
+  // свёрнуто, чтобы ожидание бездействия не висело поверх DSH. Иногда нужен
+  // другой режим (например, hidden для полностью невидимой работы) —
+  // DSH_RESTART_WINDOW_STYLE=minimized|hidden|normal|maximized.
+  const rawWindowStyle = String(process.env.DSH_RESTART_WINDOW_STYLE || 'minimized').trim().toLowerCase();
+  const windowStyle = ({ minimized: 'Minimized', hidden: 'Hidden', normal: 'Normal', maximized: 'Maximized' })[rawWindowStyle] || 'Minimized';
+  const args = ['-NoLogo', '-NoProfile', '-WindowStyle', windowStyle, '-ExecutionPolicy', 'Bypass', '-File', RESTART_SCRIPT];
   if (request.sessionId) args.push('-SessionId', String(request.sessionId));
   if (request.resolveSessionFromView === true) args.push('-ResolveSessionFromView');
   if (Number.isFinite(Number(request.idleQuietSec))) args.push('-IdleQuietSec', String(Number(request.idleQuietSec)));
   // Ожидание бездействия бессрочное; устаревшие заявки с ненулевым timeout
   // тоже исполняем без отмены по времени.
-  log('info', 'restart-request', id, 'launching', RESTART_SCRIPT, args.join(' '));
+  log('info', 'restart-request', id, 'launching', RESTART_SCRIPT, args.join(' '), 'windowStyle=' + windowStyle);
   let child;
   try {
     child = spawn('powershell.exe', args, { cwd: REPO, env: process.env, stdio: 'ignore', windowsHide: true });

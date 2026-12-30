@@ -251,9 +251,13 @@ test('session-scoped remote methods carry scopeId and client forwards panel sess
   assert.ok(client.indexOf("className: 'dvo-islandBadge restart'") < client.indexOf("className: 'dvo-islandMic' +"));
   assert.match(read('tools/dsh-sessions.js'), /inboxWatcherPending/);
   assert.match(read('tools/dsh-sessions.js'), /busyCount > 0 \|\| hubBusy \|\| jobBusy \|\| inboxBusy \|\| compactionBusy/);
-  // Persistent PTC runtime belongs to every live session and must not be
-  // mistaken for a background job that blocks an idle-aware restart.
-  assert.match(read('tools/dsh-sessions.js'), /notlike '\*dsh-ptc-runtime-node\*'/);
+  // Persistent CUA/runtime subprocesses belong to every live DSH and must not
+  // be mistaken for background jobs that block an idle-aware restart.
+  assert.match(read('tools/dsh-sessions.js'), /PERSISTENT_SUBPROCESS_MARKERS/);
+  for (const marker of ['dsh-cua-windows', 'dsh-ptc-runtime-node', 'dsh-cua-animator', 'dsh-cua-animations']) {
+    assert.match(read('tools/dsh-sessions.js'), new RegExp("'" + marker + "'"), marker);
+  }
+  assert.match(read('tools/dsh-sessions.js'), /backgroundJobPidsFromProcesses/);
   assert.match(client, /function SessionTypingLeading/);
   assert.match(client, /name: 'sidebar\.session\.row\.leading'/);
   assert.match(index, /const wrapped = !!\(raw && raw\.statuses/);
@@ -486,6 +490,9 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.match(read('lib/index.js'), /autofocusView, viewSessionId \}\)/);
   assert.match(read('lib/client.js'), /viewSessionId: ownerSessionId\(\)/);
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /-ResolveSessionFromView/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /DSH_RESTART_WINDOW_STYLE \|\| 'minimized'/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /const args = \['-NoLogo', '-NoProfile', '-WindowStyle', windowStyle, '-ExecutionPolicy', 'Bypass', '-File', RESTART_SCRIPT\]/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /windowStyle=' \+ windowStyle/);
   const watchdog = read('tools/dsh-restart-watchdog.ps1');
   assert.match(watchdog, /аварийный запуск/);
   assert.match(watchdog, /DSH устойчиво работает/);
