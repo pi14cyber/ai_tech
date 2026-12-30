@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { TOOL_PROBE_NAME, buildProbeBody, parseArgs, probeModel, validateToolCallProbe } from '../tools/model-runtime-smoke.mjs';
+import {
+  TOOL_PROBE_NAME, buildProbeBody, buildToolFollowupBody, parseArgs, probeModel,
+  validateToolCallProbe, validateToolFollowup,
+} from '../tools/model-runtime-smoke.mjs';
 
 test('model smoke CLI requires explicit selection and doesn’t silently run all models', () => {
   assert.deepEqual(parseArgs(['--models=a,b', '--max-tokens=128']).models, ['a', 'b']);
@@ -32,6 +35,23 @@ test('optional tool probe requires the named tool with correct hemisphere argume
   assert.match(validateToolCallProbe([{ function: { name: 'other', arguments: '{}' } }]).error, /не тот инструмент/);
   assert.match(validateToolCallProbe([{ function: { name: TOOL_PROBE_NAME, arguments: '{"hemisphere":"south"}' } }]).error, /north/);
   assert.match(validateToolCallProbe([{ function: { name: TOOL_PROBE_NAME, arguments: 'not-json' } }]).error, /не являются JSON/);
+});
+
+test('tool-loop probe builds a valid assistant/tool follow-up and checks the final answer uses the result', () => {
+  assert.equal(parseArgs(['--models=m', '--probe=tool-loop']).probe, 'tool-loop');
+  const calls = [{ id: '', type: 'function', function: { name: TOOL_PROBE_NAME, arguments: '{"hemisphere":"north"}' } }];
+  const body = buildToolFollowupBody('m', 512, '', calls);
+  assert.equal(body.tool_choice, 'auto');
+  assert.equal(body.messages.length, 4);
+  assert.equal(body.messages[2].role, 'assistant');
+  assert.equal(body.messages[2].tool_calls[0].id, 'call_probe_1');
+  assert.equal(body.messages[3].role, 'tool');
+  assert.equal(body.messages[3].tool_call_id, 'call_probe_1');
+  assert.equal(body.messages[3].name, TOOL_PROBE_NAME);
+  assert.deepEqual(JSON.parse(body.messages[3].content).seasons, ['весна', 'лето', 'осень']);
+  assert.equal(validateToolFollowup('После зимы идут весна, лето и осень.').ok, true);
+  assert.equal(validateToolFollowup('Не знаю.').ok, false);
+  assert.match(validateToolFollowup('Не знаю.').error, /не использует сезоны/);
 });
 
 test('model smoke probes a streaming response with host-like settings and classifies ok', async () => {

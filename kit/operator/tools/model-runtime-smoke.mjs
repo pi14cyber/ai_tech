@@ -23,7 +23,7 @@ export function parseArgs(argv) {
     else if (arg.startsWith('--out=')) out.out = arg.slice(6);
     else if (arg.startsWith('--probe=')) {
       const probe = arg.slice(8).trim();
-      if (!['text', 'tool'].includes(probe)) throw new Error(`неизвестный режим --probe=${probe}; допустимо text или tool`);
+      if (!['text', 'tool', 'tool-loop'].includes(probe)) throw new Error(`неизвестный режим --probe=${probe}; допустимо text, tool или tool-loop`);
       out.probe = probe;
     }
     else if (arg === '--help') out.help = true;
@@ -47,7 +47,7 @@ export function buildProbeBody(alias, maxTokens = 512, probe = 'text') {
       { role: 'user', content: 'Назови три времени года после зимы по порядку.' },
     ],
   };
-  if (probe !== 'tool') return body;
+  if (probe !== 'tool' && probe !== 'tool-loop') return body;
   return {
     ...body,
     tools: [{
@@ -89,6 +89,44 @@ export function validateToolCallProbe(toolCalls) {
   }
   if (hemisphere !== 'north') return { ok: false, error: `для северного полушария ожидалось hemisphere=north, передано hemisphere=${hemisphere}` };
   return { ok: true, error: '', args: { hemisphere } };
+}
+
+export function buildToolFollowupBody(alias, maxTokens, assistantContent, toolCalls) {
+  const base = buildProbeBody(alias, maxTokens, 'tool-loop');
+  const calls = (Array.isArray(toolCalls) ? toolCalls : []).map((call, index) => ({
+    id: String(call?.id || `call_probe_${index + 1}`),
+    type: String(call?.type || 'function'),
+    function: {
+      name: String(call?.function?.name || call?.name || ''),
+      arguments: typeof call?.function?.arguments === 'string'
+        ? call.function.arguments
+        : JSON.stringify(call?.function?.arguments ?? call?.arguments ?? {}),
+    },
+  }));
+  const toolMessages = calls.map((call) => ({
+    role: 'tool',
+    tool_call_id: call.id,
+    name: call.function.name,
+    content: JSON.stringify(call.function.name === TOOL_PROBE_NAME
+      ? { ok: true, hemisphere: 'north', seasons: ['весна', 'лето', 'осень'] }
+      : { ok: false, error: 'в smoke-проверке исполняется только get_season_order' }),
+  }));
+  return {
+    ...base,
+    tool_choice: 'auto',
+    messages: [
+      ...base.messages,
+      { role: 'assistant', content: String(assistantContent || ''), tool_calls: calls },
+      ...toolMessages,
+    ],
+  };
+}
+
+export function validateToolFollowup(content) {
+  const text = String(content || '').toLowerCase().replace(/ё/g, 'е');
+  const hits = ['весн', 'лет', 'осен'].filter((root) => text.includes(root));
+  if (hits.length >= 2) return { ok: true, error: '', hits };
+  return { ok: false, error: `ответ после tool result не использует сезоны из результата: ${String(content || '').slice(0, 160)}`, hits };
 }
 
 async function unload(router, alias) {
@@ -144,12 +182,55 @@ export async function probeModel(router, alias, { maxTokens = 512, timeoutMs = 2
     };
     if (parsed.degeneration?.degenerate) result.outcome = 'degenerate';
     else if (parsed.finishReason === 'length') result.outcome = 'truncated';
-    else if (probe === 'tool') {
+    else if (probe === 'tool' || probe === 'tool-loop') {
       const toolCheck = validateToolCallProbe(parsed.tool_calls);
-      if (toolCheck.ok) result.outcome = 'ok';
-      else {
+      if (toolCheck.ok && probe === 'tool') result.outcome = 'ok';
+      else if (!toolCheck.ok) {
         result.outcome = (parsed.tool_calls || []).length ? 'bad_tool_call' : 'missing_tool_call';
         result.error = toolCheck.error;
+      } else {
+        const followupBody = buildToolFollowupBody(alias, maxTokens, parsed.content, parsed.tool_calls);
+        const secondTimeout = AbortSignal.timeout(timeoutMs);
+        const secondStarted = Date.now();
+        const secondResponse = await fetch(`${router}/v1/chat/completions`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          signal: secondTimeout, body: JSON.stringify(followupBody),
+        });
+        result.secondMsToHeaders = Date.now() - secondStarted;
+        if (!secondResponse.ok) {
+          result.outcome = 'second_http_error';
+          result.error = (await secondResponse.text()).slice(0, 1200);
+          result.msTotal = Date.now() - started;
+          return result;
+        }
+        if (!String(secondResponse.headers.get('content-type') || '').includes('text/event-stream') || !secondResponse.body) {
+          result.outcome = 'second_not_sse';
+          result.error = `second content-type=${secondResponse.headers.get('content-type') || ''}`;
+          result.msTotal = Date.now() - started;
+          return result;
+        }
+        const second = await parseOperatorSseResponse(secondResponse, () => { sentences += 1; }, () => { partials += 1; }, { signal: secondTimeout });
+        result = {
+          ...result,
+          firstChars: parsed.content.length,
+          firstFinishReason: parsed.finishReason || '',
+          chars: second.content.length,
+          finishReason: second.finishReason || '',
+          reasoningChars: result.reasoningChars + (Number(second.reasoningChars) || 0),
+          degeneration: second.degeneration || null,
+          preview: second.content.slice(0, 240),
+          toolCallsAfter: (second.tool_calls || []).length,
+          partials, sentences,
+          msTotal: Date.now() - started,
+        };
+        if (second.degeneration?.degenerate) result.outcome = 'degenerate_after_tool';
+        else if (second.finishReason === 'length') result.outcome = 'truncated_after_tool';
+        else if (!second.content.trim()) result.outcome = 'missing_followup';
+        else {
+          const followup = validateToolFollowup(second.content);
+          result.outcome = followup.ok ? 'ok' : 'wrong_followup';
+          result.error = followup.error;
+        }
       }
     }
     else if (!parsed.content.trim()) result.outcome = 'empty';
@@ -172,9 +253,9 @@ async function listAliases(router) {
 
 function usage() {
   return [
-    'Использование: node model-runtime-smoke.mjs --models=alias1,alias2 [--probe=text|tool] [--max-tokens=512] [--timeout-ms=240000] [--out=file.json]',
+    'Использование: node model-runtime-smoke.mjs --models=alias1,alias2 [--probe=text|tool|tool-loop] [--max-tokens=512] [--timeout-ms=240000] [--out=file.json]',
     '                 node model-runtime-smoke.mjs --all',
-    'text: проверяет короткий потоковый ответ; tool: обязательный tool-call get_season_order(hemisphere=north).',
+    'text: короткий потоковый ответ; tool: обязательный get_season_order(hemisphere=north); tool-loop: затем fake tool result и второй запрос.',
     'Это smoke транспорта/протокола, а не оценка качества модели.',
   ].join('\n');
 }
