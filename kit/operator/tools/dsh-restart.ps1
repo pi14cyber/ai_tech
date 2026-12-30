@@ -1,4 +1,4 @@
-﻿param(
+param(
   [string]$SessionId = $env:DSH_SESSION_ID,
   [switch]$ResolveSessionFromView,
   [string]$AppPath = 'C:\Users\misha\AppData\Local\Programs\DeepSeek Harness\DeepSeek Harness.exe',
@@ -66,7 +66,8 @@ function Get-DshIdleProbe {
   if ($start -lt 0) { return [pscustomobject]@{ ok = $false; idle = $false; detail = "нет JSON от dsh-sessions (код $code): $raw"; quietRemainingMs = 0; busyNow = $true; polledAt = 0 } }
   try { $summary = $raw.Substring($start) | ConvertFrom-Json } catch { return [pscustomobject]@{ ok = $false; idle = $false; detail = "не разобрал ответ dsh-sessions: $($_.Exception.Message)"; quietRemainingMs = 0; busyNow = $true; polledAt = 0 } }
   $polledAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-  $detail = "код=$code busy=$($summary.busyCount) idle=$($summary.idle) hub=$($summary.hubBusy) журнал=$($summary.logAgeMs)мс инбокс=$($summary.hubActivityAgeMs)мс"
+  $jobIds = @($summary.backgroundJobPids) -join ','
+  $detail = "код=$code busy=$($summary.busyCount) idle=$($summary.idle) job=$($summary.jobBusy)[$jobIds] hub=$($summary.hubBusy) журнал=$($summary.logAgeMs)мс инбокс=$($summary.hubActivityAgeMs)мс"
   $quietRemainingMs = if ($null -ne $summary.quietRemainingMs) { [double]$summary.quietRemainingMs } else { 0 }
   // Код 1 от dsh-sessions означает только временную недоступность шины/чата.
   // Если независимый расчёт по журналам, native-status и процессам подтверждает

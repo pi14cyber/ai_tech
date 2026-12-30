@@ -196,12 +196,12 @@ function pollRestartRequest() {
   restartState.lastId = id;
   const running = { ...request, status: 'running', claimedAt: new Date().toISOString(), supervisorPid: process.pid };
   saveRequest(running);
-  // Штатный рестарт запускается отдельным PowerShell. По умолчанию его окно
-  // свёрнуто, чтобы ожидание бездействия не висело поверх DSH. Иногда нужен
-  // другой режим (например, hidden для полностью невидимой работы) —
-  // DSH_RESTART_WINDOW_STYLE=minimized|hidden|normal|maximized.
-  const rawWindowStyle = String(process.env.DSH_RESTART_WINDOW_STYLE || 'minimized').trim().toLowerCase();
-  const windowStyle = ({ minimized: 'Minimized', hidden: 'Hidden', normal: 'Normal', maximized: 'Maximized' })[rawWindowStyle] || 'Minimized';
+  // Штатный рестарт запускается отдельным PowerShell, но его окно по умолчанию
+  // полностью скрыто: служебные процессы не должны появляться на экране или
+  // в панели задач. Другой режим нужен только для ручной отладки:
+  // DSH_RESTART_WINDOW_STYLE=hidden|minimized|normal|maximized.
+  const rawWindowStyle = String(process.env.DSH_RESTART_WINDOW_STYLE || 'hidden').trim().toLowerCase();
+  const windowStyle = ({ hidden: 'Hidden', minimized: 'Minimized', normal: 'Normal', maximized: 'Maximized' })[rawWindowStyle] || 'Hidden';
   const args = ['-NoLogo', '-NoProfile', '-WindowStyle', windowStyle, '-ExecutionPolicy', 'Bypass', '-File', RESTART_SCRIPT];
   if (request.sessionId) args.push('-SessionId', String(request.sessionId));
   if (request.resolveSessionFromView === true) args.push('-ResolveSessionFromView');

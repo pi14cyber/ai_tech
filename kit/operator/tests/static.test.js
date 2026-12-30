@@ -490,9 +490,11 @@ test('restart tool waits for DSH idle before closing the window', () => {
   assert.match(read('lib/index.js'), /autofocusView, viewSessionId \}\)/);
   assert.match(read('lib/client.js'), /viewSessionId: ownerSessionId\(\)/);
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /-ResolveSessionFromView/);
-  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /DSH_RESTART_WINDOW_STYLE \|\| 'minimized'/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /DSH_RESTART_WINDOW_STYLE \|\| 'hidden'/);
+  assert.match(read('tools/dsh-runtime-supervisor.cjs'), /\{ hidden: 'Hidden', minimized: 'Minimized', normal: 'Normal', maximized: 'Maximized' \}/);
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /const args = \['-NoLogo', '-NoProfile', '-WindowStyle', windowStyle, '-ExecutionPolicy', 'Bypass', '-File', RESTART_SCRIPT\]/);
   assert.match(read('tools/dsh-runtime-supervisor.cjs'), /windowStyle=' \+ windowStyle/);
+  assert.match(read('tools/dsh-restart.ps1'), /job=\$\(\$summary\.jobBusy\)\[\$jobIds\]/);
   const watchdog = read('tools/dsh-restart-watchdog.ps1');
   assert.match(watchdog, /аварийный запуск/);
   assert.match(watchdog, /DSH устойчиво работает/);

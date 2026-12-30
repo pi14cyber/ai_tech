@@ -22,6 +22,7 @@ import {
   DEFAULT_IDLE_NOTIFY_COOLDOWN_MS,
   typingHoldUntilFromSnapshot,
   activeBackgroundJobPids,
+  backgroundJobPidsFromProcesses,
 } from '../tools/dsh-sessions.js';
 
 const S1 = 'session-aaaa1111-0000-0000-0000-000000000000';
@@ -307,6 +308,27 @@ test('постоянный dsh-cua-animator.exe не считается фоно
   assert.equal(blocked.jobBusy, true);
   assert.equal(blocked.busyNow, true);
   assert.equal(blocked.idle, false);
+});
+
+test('осиротевший runner без дочернего процесса не блокирует idle, живой job с потомком блокирует', () => {
+  const runner = (pid, parent = 143600) => ({
+    ProcessId: pid, ParentProcessId: parent,
+    CommandLine: `"C:\\DeepSeek Harness.exe" "C:\\...\\dsh-subprocess-local\\lib\\runner.js" -- powershell.exe -NoProfile -Command "..."`,
+  });
+  const orphan = runner(53680);
+  // Такой runner остался после завершённого tool job: его PowerShell уже вышел,
+  // поэтому потомков нет. Это не работа, а мусорный процесс.
+  assert.deepEqual(backgroundJobPidsFromProcesses([orphan], { requireChild: true }), []);
+  assert.deepEqual(backgroundJobPidsFromProcesses([orphan]), [53680], 'старый режим без дерева не ломаем');
+  const live = [orphan, { ProcessId: 55001, ParentProcessId: 53680, CommandLine: '"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" -Command Start-Sleep' }];
+  assert.deepEqual(backgroundJobPidsFromProcesses(live, { requireChild: true }), [53680],
+    'пока у runner есть живой дочерний процесс — job считается активным');
+  const snapshot = activitySummary(makeState(), {
+    sessions: [{ id: S1, running: false, updatedAt: 1 }], logAgeMs: 500000, quietMs: 300000, hubActivityAgeMs: 500000,
+    jobPids: backgroundJobPidsFromProcesses([orphan], { requireChild: true }), now: 1000000,
+  });
+  assert.equal(snapshot.jobBusy, false);
+  assert.equal(snapshot.idle, true);
 });
 
 test('parseSseChunk читает data-кадры и пропускает ping', () => {

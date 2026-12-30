@@ -305,9 +305,13 @@ export const PERSISTENT_SUBPROCESS_MARKERS = Object.freeze([
  * проверять классификацию на фикстурах и гарантирует, что PowerShell и тест
  * используют одно и то же правило.
  */
-export function backgroundJobPidsFromProcesses(processes) {
+export function backgroundJobPidsFromProcesses(processes, { requireChild = false } = {}) {
   const pids = [];
-  for (const item of Array.isArray(processes) ? processes : []) {
+  const rows = Array.isArray(processes) ? processes : [];
+  const parents = requireChild
+    ? new Set(rows.map((item) => Number(item?.ParentProcessId ?? item?.parentProcessId ?? item?.parentPid)).filter((pid) => Number.isFinite(pid) && pid > 0))
+    : null;
+  for (const item of rows) {
     if (!item || typeof item !== 'object') continue;
     const cmd = String(item.CommandLine ?? item.commandLine ?? '');
     if (!cmd) continue;
@@ -315,22 +319,26 @@ export function backgroundJobPidsFromProcesses(processes) {
     if (!lower.includes('dsh-subprocess-local') || !lower.includes('runner.js')) continue;
     if (PERSISTENT_SUBPROCESS_MARKERS.some((marker) => lower.includes(marker))) continue;
     const pid = Number(item.ProcessId ?? item.processId ?? item.pid);
+    // Завершённый tool job иногда оставляет сам runner.js без дочернего
+    // процесса. Он уже ничего не исполняет и не должен вечно блокировать idle:
+    // считаем job живым, только пока у runner есть хотя бы один прямой потомок.
+    if (parents && !parents.has(pid)) continue;
     if (Number.isFinite(pid) && pid > 0) pids.push(pid);
   }
   return [...new Set(pids)];
 }
 
 /** PID-ы живых дочерних DSH-раннеров временных фоновых tool jobs. */
-export function activeBackgroundJobPids(processes) {
-  if (Array.isArray(processes)) return backgroundJobPidsFromProcesses(processes);
+export function activeBackgroundJobPids(processes, options = {}) {
+  if (Array.isArray(processes)) return backgroundJobPidsFromProcesses(processes, options);
   if (process.platform !== 'win32') return [];
   try {
-    const cmd = "Get-CimInstance Win32_Process -Filter \"Name='DeepSeek Harness.exe'\" | Where-Object { $_.CommandLine -like '*dsh-subprocess-local*runner.js*' } | Select-Object ProcessId,CommandLine | ConvertTo-Json -Compress";
+    const cmd = "$all=Get-CimInstance Win32_Process; $rs=@($all | Where-Object { $_.Name -eq 'DeepSeek Harness.exe' -and $_.CommandLine -like '*dsh-subprocess-local*runner.js*' }); $ids=@($rs | ForEach-Object ProcessId); $rows=@($rs)+@($all | Where-Object { $ids -contains $_.ParentProcessId }); $rows | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress";
     const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { encoding: 'utf8', timeout: 6000, windowsHide: true });
     const text = out.replace(/^\uFEFF/, '').trim();
     if (!text) return [];
     const parsed = JSON.parse(text);
-    return backgroundJobPidsFromProcesses(Array.isArray(parsed) ? parsed : [parsed]);
+    return backgroundJobPidsFromProcesses(Array.isArray(parsed) ? parsed : [parsed], { requireChild: true });
   } catch { return []; }
 }
 
