@@ -65,6 +65,7 @@ import { applyCompactionEvent, compactionPresence, serializeCompactions } from '
 import { restartPresence } from './restart-progress.js';
 import { normalizeStatusHistory, recordDisplayStatuses, statusLogsForOverview } from './status-log.js';
 import { SpeculativeController, disposeShadowWorktree, normalizeSpeculativeText, prepareShadowWorktree } from './speculative.js';
+import { ToolLoopGuard, sanitizeToolPairs, selectDialogueWindow, stepLimitMessage, toolStallMessage } from './runtime-guards.js';
 
 export const name = 'voice-operator';
 export const inject = ['tools', 'agents', 'sessionController', 'approval', 'userQuestions'];
@@ -3533,19 +3534,30 @@ class VoiceConductor {
     let lastAnnouncementText = '';
     let lastAnnouncementNorm = '';
     let lastTool = null;
+    const maxOperatorSteps = Math.max(1, Math.min(32, Number(this.config.operator?.maxSteps) || 16));
+    const toolGuard = new ToolLoopGuard({
+      maxIdenticalResults: Number(this.config.operator?.maxIdenticalToolResults) || 2,
+    });
     const researchFallback = () => {
       if (!lastTool || lastTool.name !== 'research' || !lastTool.result?.ok) return '';
       return deterministicSummary(lastTool.result.answer || '');
     };
     const speculativeHint = !internal ? String(this.speculativeHint || '').trim() : '';
     if (!internal) this.speculativeHint = '';
-    for (let step = 0; step < 16; step += 1) {
+    for (let step = 0; step < maxOperatorSteps; step += 1) {
       if (isStale()) return;
       const systemPrompt = this.buildOperatorSystemPrompt(interruptionNote)
         + (internalNote ? `\n\n${internalNote}` : '')
         + (speculativeHint ? `\n\n${speculativeHint}` : '');
       interruptionNote = '';
-      const messages = [{ role: 'system', content: systemPrompt }, ...host.recentDialogue(this.dialogueBudget())];
+      const history = host.recentDialogue(this.dialogueBudget());
+      if (!internal && !history.some((item) => item && item.role === 'user')) {
+        // Defence in depth: even a future trimming bug must not erase the
+        // owner's current request from the model-facing conversation.
+        history.push({ role: 'user', content: msg });
+        trace('host', 'turn-user-anchor-restored', { scope: this.scopeLabel(), turnId, step });
+      }
+      const messages = [{ role: 'system', content: systemPrompt }, ...history];
       const streamed = { itemId: null, originalItemId: null, sentences: [], stopped: false, partialActive: false, displayText: '', dialogueEntry: null, transcriptItem: null, sourceKind: '' };
       const applyStreamingDisplay = (text) => {
         const display = String(text || '').trim();
@@ -3828,6 +3840,19 @@ class VoiceConductor {
           }
           return;
         }
+        const guardResult = toolGuard.record(toolName, toolArgs, toolResult);
+        if (guardResult.stalled) {
+          const stopText = toolStallMessage(toolGuard.stall);
+          trace('host', 'turn-tool-stall', {
+            scope: this.scopeLabel(), turnId, step, tool: toolName,
+            repeats: guardResult.repeats, fingerprint: guardResult.fingerprint,
+            resultDigest: guardResult.resultDigest,
+          });
+          host.appendDialogue({ role: 'assistant', content: stopText });
+          this.operatorSay(stopText, { speak: true });
+          this.touch(true);
+          return;
+        }
         lastTool = { name: toolName, result: toolResult };
         const serialized = JSON.stringify(toolResult);
         const cap = Math.max(600, Math.min(toolResultMax, toolBudget));
@@ -3862,6 +3887,16 @@ class VoiceConductor {
         }
       }
     }
+    // Exhausting the step budget is a terminal state, not silence. Say what
+    // happened and stop instead of letting the user guess or the model invent
+    // an explanation about another session.
+    const limitText = stepLimitMessage(maxOperatorSteps, lastTool?.name || '');
+    trace('host', 'turn-step-limit', {
+      scope: this.scopeLabel(), turnId, steps: maxOperatorSteps,
+      lastTool: lastTool?.name || '', toolCalls: toolGuard.totalCalls,
+    });
+    host.appendDialogue({ role: 'assistant', content: limitText });
+    this.operatorSay(limitText, { speak: true });
     this.touch(true);
   }
 
@@ -5043,69 +5078,30 @@ export class VoiceOperatorService extends TypertRemoteService {
   }
 
   sanitizeDialogueList(list) {
-    const out = [];
-    let dropped = 0;
-    for (let i = 0; i < list.length; i += 1) {
-      const item = list[i];
-      if (item.role === 'assistant' && Array.isArray(item.tool_calls) && item.tool_calls.length) {
-        const ids = item.tool_calls.map((call) => String(call?.id || ''));
-        const tools = [];
-        let j = i + 1;
-        while (j < list.length && list[j].role === 'tool') { tools.push(list[j]); j += 1; }
-        const allHaveIds = ids.every(Boolean);
-        let included = tools;
-        let complete = false;
-        if (allHaveIds) {
-          const wanted = new Set(ids);
-          included = tools.filter((entry) => wanted.has(String(entry.tool_call_id || '')));
-          complete = wanted.size > 0 && [...wanted].every((id) => included.some((entry) => String(entry.tool_call_id || '') === id));
-        } else {
-          complete = tools.length >= item.tool_calls.length;
-        }
-        if (complete) {
-          out.push(item, ...included);
-        } else {
-          dropped += 1;
-          const content = String(item.content || '').trim();
-          if (content) out.push({ role: 'assistant', content });
-        }
-        i = j - 1;
-        continue;
-      }
-      if (item.role === 'tool') { dropped += 1; continue; }
-      out.push(item);
-    }
+    const { messages, dropped } = sanitizeToolPairs(list);
     if (dropped) trace('host', 'dialogue-dangling-tool-calls-dropped', { dropped });
-    return out;
+    return messages;
   }
 
   recentDialogue(maxChars = 0) {
-    let list = (this.dialogue || [])
-      .filter((item) => item && ['user', 'assistant', 'tool'].includes(item.role))
-      .map((item) => {
-        const clean = { role: item.role };
-        if (item.content !== undefined) clean.content = String(item.content ?? '');
-        if (Array.isArray(item.tool_calls) && item.tool_calls.length) clean.tool_calls = item.tool_calls;
-        if (item.tool_call_id !== undefined) clean.tool_call_id = String(item.tool_call_id);
-        return clean;
-      })
-      .slice(-60);
-    const trimLeading = () => {
-      while (list.length && list[0].role === 'tool') list = list.slice(1);
-      if (list.length && list[0].role === 'assistant' && list[0].tool_calls) {
-        const firstUser = list.findIndex((item) => item.role === 'user');
-        list = firstUser > 0 ? list.slice(firstUser) : [];
-      }
-    };
-    trimLeading();
     const budget = Number(maxChars) || Number(this.config.operator?.dialogueMaxChars) || 18000;
-    let total = list.reduce((sum, item) => sum + this.dialogueEntrySize(item), 0);
-    while (total > budget && list.length > 1) {
-      const dropped = list.shift();
-      total -= this.dialogueEntrySize(dropped);
-      trimLeading();
+    // Never return an empty/current-turn-less window just because the soft
+    // character budget was crossed. The whole tail from the latest user is
+    // mandatory; only complete older user-anchored turns may be omitted.
+    const window = selectDialogueWindow(this.dialogue, { maxChars: budget, maxItems: 60 });
+    const signature = `${window.stats.droppedEntries}/${window.stats.sentChars}/${window.stats.currentTurnOverBudget}`;
+    if (this.lastDialogueWindowSignature !== signature) {
+      this.lastDialogueWindowSignature = signature;
+      trace('host', 'dialogue-window-selected', {
+        anchored: window.stats.anchored,
+        droppedEntries: window.stats.droppedEntries,
+        keptOlderGroups: window.stats.keptOlderGroups,
+        currentTurnChars: window.stats.currentTurnChars,
+        sentChars: window.stats.sentChars,
+        overBudget: window.stats.currentTurnOverBudget,
+      });
     }
-    return this.sanitizeDialogueList(list);
+    return window.messages;
   }
 
   applyDialogueCompaction(removeCount, summary) {

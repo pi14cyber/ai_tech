@@ -552,3 +552,22 @@ test('прогрев модели ограничен по токенам и яв
   assert.match(warmup, /stream: true/);
   assert.match(warmup, /прогрев модели \$\{name\} не завершился за/);
 });
+
+test('Turn Kernel удерживает якорь пользователя, ловит stall и явно закрывает лимит шагов', () => {
+  const index = read('lib/index.js');
+  const guards = read('lib/runtime-guards.js');
+  const recent = index.slice(index.indexOf('  recentDialogue(maxChars = 0) {'), index.indexOf('  applyDialogueCompaction'));
+  assert.match(recent, /selectDialogueWindow\(this\.dialogue, \{ maxChars: budget, maxItems: 60 \}\)/);
+  assert.doesNotMatch(recent, /list\.shift\(\)/);
+  assert.match(index, /if \(!internal && !history\.some\(\(item\) => item && item\.role === 'user'\)\)/);
+  assert.match(index, /const toolGuard = new ToolLoopGuard\(/);
+  assert.match(index, /const guardResult = toolGuard\.record\(toolName, toolArgs, toolResult\)/);
+  assert.match(index, /if \(guardResult\.stalled\)/);
+  assert.match(index, /trace\('host', 'turn-tool-stall'/);
+  assert.match(index, /trace\('host', 'turn-step-limit'/);
+  assert.match(index, /this\.operatorSay\(stopText, \{ speak: true \}\)/);
+  const run = index.slice(index.indexOf('  async runOperatorTurn('), index.indexOf('  startOperatorTurn('));
+  assert.ok(run.indexOf('toolGuard.record') < run.indexOf('turn-step-limit'), 'loop termination paths are integrated');
+  assert.match(guards, /export function selectDialogueWindow/);
+  assert.match(guards, /export class ToolLoopGuard/);
+});
