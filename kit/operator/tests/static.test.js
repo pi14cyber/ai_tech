@@ -611,3 +611,12 @@ test('обычный голосовой ответ ограничен по ге�
   assert.match(index, /maxTokens, enableThinking,/);
   assert.match(index, /frequencyPenalty: 0\.6, presencePenalty: 0\.4/);
 });
+
+test('авто-приветствие прогрева сохраняется как служебное и не подаётся модели как её реплика', () => {
+  const index = read('lib/index.js');
+  const guards = read('lib/runtime-guards.js');
+  assert.match(index, /appendDialogue\(\{ role: 'assistant', content: greetingText, internal: true, internalKind: 'load-greeting' \}\)/);
+  const append = index.slice(index.indexOf('  appendDialogue(entry) {'), index.indexOf('  beginStreamingAssistant() {'));
+  assert.match(append, /if \(entry\.internal === true\) \{\s+clean\.internal = true;/);
+  assert.match(guards, /\.filter\(\(item\) => !item\.internal\)/);
+});

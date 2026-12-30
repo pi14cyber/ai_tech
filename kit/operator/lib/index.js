@@ -5013,6 +5013,10 @@ export class VoiceOperatorService extends TypertRemoteService {
     if (entry.content !== undefined) clean.content = String(entry.content ?? '');
     if (Array.isArray(entry.tool_calls) && entry.tool_calls.length) clean.tool_calls = entry.tool_calls;
     if (entry.tool_call_id !== undefined) clean.tool_call_id = String(entry.tool_call_id);
+    if (entry.internal === true) {
+      clean.internal = true;
+      if (entry.internalKind) clean.internalKind = String(entry.internalKind);
+    }
     this.dialogue.push(clean);
     if (this.dialogue.length > 80) {
       let drop = this.dialogue.length - 80;
@@ -6334,7 +6338,7 @@ export class VoiceOperatorService extends TypertRemoteService {
           }
           target.operatorSay(greetingText, { speak: true });
           if (target.host && typeof target.host.appendDialogue === 'function') {
-            target.host.appendDialogue({ role: 'assistant', content: greetingText });
+            target.host.appendDialogue({ role: 'assistant', content: greetingText, internal: true, internalKind: 'load-greeting' });
             if (typeof target.host.persistDialogue === 'function') target.host.persistDialogue();
           }
           target.touch(true);

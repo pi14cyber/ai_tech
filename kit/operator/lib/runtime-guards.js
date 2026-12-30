@@ -58,6 +58,10 @@ function modelEntry(raw) {
   }
   if (Array.isArray(raw.tool_calls) && raw.tool_calls.length) item.tool_calls = raw.tool_calls;
   if (raw.tool_call_id !== undefined) item.tool_call_id = String(raw.tool_call_id);
+  if (raw.internal === true) {
+    item.internal = true;
+    if (raw.internalKind) item.internalKind = String(raw.internalKind);
+  }
   return item;
 }
 
@@ -113,7 +117,10 @@ export function selectDialogueWindow(rawDialogue, { maxChars = 18000, maxItems =
   const input = (Array.isArray(rawDialogue) ? rawDialogue : [])
     .slice(-Math.max(1, Number(maxItems) || 60))
     .map(modelEntry)
-    .filter(Boolean);
+    .filter(Boolean)
+    // Service speech (automatic load greeting) is real UI history but not a
+    // model-authored reply to the user. Feeding it back teaches imitation.
+    .filter((item) => !item.internal);
   const sanitized = sanitizeToolPairs(input);
   const list = sanitized.messages;
   let lastUser = -1;

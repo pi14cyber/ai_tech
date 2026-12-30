@@ -153,6 +153,22 @@ test('context window never erases the latest user turn when budget is exceeded',
   assert.deepEqual(orphan.messages, []);
 });
 
+test('service load greeting stays out of model-facing history even when it follows a user turn', () => {
+  const raw = [
+    { role: 'user', content: 'старый вопрос' },
+    { role: 'assistant', content: 'старый ответ' },
+    { role: 'assistant', content: 'Здравствуйте! Готова к работе.', internal: true, internalKind: 'load-greeting' },
+    { role: 'user', content: 'новый вопрос' },
+    { role: 'assistant', content: 'новый ответ' },
+  ];
+  const result = selectDialogueWindow(raw, { maxChars: 10000 });
+  assert.deepEqual(result.messages.map((m) => m.content), ['старый вопрос', 'старый ответ', 'новый вопрос', 'новый ответ']);
+  assert.equal(result.messages.some((m) => m.internal), false);
+  const keptForPersistence = sanitizeToolPairs(raw);
+  assert.equal(keptForPersistence.messages.length, raw.length, 'UI history retains the tagged service greeting');
+  assert.equal(keptForPersistence.messages[2].internal, true);
+});
+
 test('honest terminal messages describe stall and exhausted step budget', () => {
   const guard = new ToolLoopGuard({ maxIdenticalResults: 2 });
   guard.record('list_sessions', {}, { ok: true });
