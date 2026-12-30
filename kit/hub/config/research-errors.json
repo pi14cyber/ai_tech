@@ -38,8 +38,12 @@
     "войдите в аккаунт",
     "sign in to continue"
   ],
+  "retryPlaceholders": [
+    "Самые популярные результаты веб-поиска по этой теме"
+  ],
   "retry": {
     "maxPerSession": 3,
-    "maxSessions": 2
+    "maxSessions": 2,
+    "placeholderMaxRepeats": 3
   }
 }
