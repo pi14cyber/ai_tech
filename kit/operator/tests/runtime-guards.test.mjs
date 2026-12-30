@@ -252,29 +252,41 @@ test('stream guard stops a rotating sentence cycle early but accepts repetitive 
     'Готова к любому заданию.', 'Что будем делать прямо сейчас?',
   ].join(' ');
   const moderate = `${phrase} ${phrase}`.slice(0, 700);
-  const early = findTextDegeneration(moderate);
+  // At the early sentence-cycle point vocabulary is still fairly diverse.
+  const early = findTextDegeneration(moderate.slice(0, 540));
   assert.equal(early.degenerate, true);
   assert.equal(early.reason, 'repeated_ngram_vocabulary_collapse');
-  assert.ok(early.repeatedNgrams >= 2);
-  assert.ok(early.uniqueRatio <= 0.5);
+  assert.ok(early.repeatedSentenceOccurrences >= 4);
+  assert.ok(early.distinctRepeatedSentences >= 2);
+  assert.ok(early.uniqueRatio > 0.5, 'word diversity alone would not justify the early verdict');
   assert.ok(early.repeats >= 2 && early.repeats < 6, 'early cycle evidence is weaker than late six-repeat evidence');
 
-  const sentences = [
-    'Сегодня инженеры проверили локальный роутер моделей и исправили обработку ошибок загрузки.',
-    'Следующий эксперимент оценивает устойчивость голосового тракта к внезапному прерыванию длинного ответа.',
-    'Во время калибровки сохранялись временные метки, потребление памяти, скорость генерации и итоговый статус запроса.',
-    'Разные архитектуры отличаются словарём, требованиями к видеопамяти, качеством следования инструкциям и поведением при переполнении контекста.',
-    'После обновления прошивки журнал показал стабильные показатели, отсутствие утечек и корректную очистку очереди речи.',
-    'Оператор сравнила несколько конфигураций, затем зафиксировала результаты в таблице наблюдений для повторного анализа.',
-  ];
-  // Three whole sentences recur, but most vocabulary remains distinct. Exact
-  // phrase repetition alone must not trip the early periodic-loop threshold.
-  const repetitiveButVaried = `${sentences.join(' ')} ${sentences.slice(0, 3).join(' ')}`;
-  const normal = findTextDegeneration(repetitiveButVaried);
+  // A verbose but healthy explanation of one topic: recurring common words,
+  // no repeated sentences. This is the kind of correct answer the broad
+  // vocabulary-only threshold wrongly suppressed for qwen3.8-9b.
+  const verbose = [
+    'После зимы наступает весна, когда природа пробуждается после долгой стужи.',
+    'Затем приходит лето с тёплой погодой и продолжительным световым днём.',
+    'Осень завершает тёплый сезон, раскрашивая листья и постепенно снижая температуру.',
+    'В каждом сезоне длина светового дня меняется из-за наклона земной оси.',
+    'Растения используют весеннее тепло, чтобы выпустить почки и начать цветение.',
+    'Летом многие животные выращивают потомство, используя обильную пищу.',
+    'Осенью перелётные птицы собираются в стаи и направляются к южным регионам.',
+    'Зимой снежный покров отражает солнечный свет и сохраняет холодные температуры.',
+    'Весной садоводы высаживают рассаду и наблюдают за первыми всходами.',
+    'В жаркие июльские дни полезно пить воду и избегать долгого пребывания на солнце.',
+    'Сентябрьские утренние туманы напоминают о скором приближении заморозков.',
+  ].join(' ');
+  const normal = findTextDegeneration(verbose);
   assert.ok(normal.tokens >= 90);
-  assert.ok(normal.repeats >= 2 && normal.repeatedNgrams >= 2);
-  assert.ok(normal.uniqueRatio > 0.5);
-  assert.equal(normal.degenerate, false, 'repeated phrases in text that still has high vocabulary diversity are not a loop');
+  assert.equal(normal.repeatedSentenceOccurrences, 0);
+  assert.equal(normal.degenerate, false, 'verbose topical explanation without repeated sentences is not a loop');
+
+  const oneEcho = `В четверг инженеры проверили локальный роутер моделей и исправили обработку ошибок загрузки. ${verbose} В четверг инженеры проверили локальный роутер моделей и исправили обработку ошибок загрузки.`;
+  const echo = findTextDegeneration(oneEcho);
+  assert.equal(echo.repeatedSentenceOccurrences, 2);
+  assert.equal(echo.distinctRepeatedSentences, 1);
+  assert.equal(echo.degenerate, false, 'one incidental repeated sentence below threshold is tolerated');
 
   const guard = new StreamDegenerationGuard({ checkEveryChars: 20 });
   for (let end = 20; end <= moderate.length && !guard.result; end += 20) {
