@@ -49,6 +49,7 @@ JOB = None                           # Windows Job Object для дочерни�
 LAST_ERROR: dict[str, str] = {}
 LOADING: dict[str, dict] = {}
 CANCEL: dict[str, threading.Event] = {}
+STREAMS: dict[str, object] = {}    # alias -> live upstream response for cancel/disconnect
 CALIBRATION_FILE = os.environ.get("LOCAL_ROUTER_CALIBRATION", os.path.join(os.path.dirname(os.path.abspath(__file__)), "calibration.json"))
 # Explicit recipes override auto-discovered files when a model needs another
 # binary or extra flags; catalog_registry.py filters auxiliary weights.
@@ -636,6 +637,18 @@ class Handler(BaseHTTPRequestHandler):
             ev = CANCEL.get(alias)
             if ev is not None:
                 ev.set()
+            live = STREAMS.get(alias)
+            if live is not None:
+                # Client timeout/cancel must cancel generation on llama-server,
+                # otherwise an abandoned request can keep decoding for minutes
+                # while TTL unload is refused because ACTIVE is still nonzero.
+                try:
+                    live.close()
+                except Exception:
+                    pass
+                log("cancel_stream", alias=alias)
+                note(alias, "cancelling", "Останавливаю текущий запрос к модели", port=(by_alias(alias) or {}).get("port"))
+                return self.send_json(200, {"ok": True, "cancelled": True, "active": True, "alias": alias})
             if alias in LOADING and LOADING[alias].get("phase") in ("checking_memory", "unloading", "launching", "waiting_ready"):
                 note(alias, "cancelling", "Останавливаю загрузку модели по команде оператора")
                 return self.send_json(200, {"ok": True, "cancelled": True, "alias": alias})
@@ -676,6 +689,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(502, {"error": {
                     "message": f"бэкенд {alias} не ответил: {exc}",
                     "type": "backend"}})
+            STREAMS[alias] = resp
             self.send_response(resp.status)
             self.send_header("Content-Type",
                              resp.headers.get("Content-Type",
@@ -684,7 +698,11 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             try:
                 while True:
-                    chunk = resp.read(8192)
+                    # read1 returns as soon as bytes are available, so SSE is
+                    # forwarded promptly and a broken client pipe is noticed
+                    # early instead of after an 8-KiB accumulation.
+                    reader = getattr(resp, "read1", resp.read)
+                    chunk = reader(1024)
                     if not chunk:
                         break
                     self.wfile.write(b"%X\r\n" % len(chunk) + chunk + b"\r\n")
@@ -693,10 +711,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError,
                     ConnectionAbortedError, OSError):
-                # клиент ушёл (таймаут, закрытая консоль) — не ошибка роутера
-                pass
+                log("stream_closed", alias=alias, reason="client_disconnected_or_cancelled")
             finally:
-                resp.close()
+                if STREAMS.get(alias) is resp:
+                    STREAMS.pop(alias, None)
+                try:
+                    resp.close()
+                except Exception:
+                    pass
         finally:
             ACTIVE[alias] = max(0, ACTIVE.get(alias, 1) - 1)
             if alias in OWNED:

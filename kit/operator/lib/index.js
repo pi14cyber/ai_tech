@@ -2238,11 +2238,12 @@ class VoiceConductor {
       { role: 'system', content: systemPrompt },
       { role: 'user', content: 'Поприветствуй хозяина одной короткой фразой и коротко подтверди, что ты готова к работе.' },
     ];
+    const warmTimeoutMs = Math.max(30000, Number(this.config.operator?.loadTimeoutMs) || 180000);
     try {
       trace('host', 'model-warmup-start', { model: name });
       let response = null;
       for (let attempt = 0; attempt < 2; attempt += 1) {
-        const warmTimeout = AbortSignal.timeout(Math.max(30000, Number(this.config.operator?.loadTimeoutMs) || 180000));
+        const warmTimeout = AbortSignal.timeout(warmTimeoutMs);
         response = await fetch(`${baseUrl}/chat/completions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local' },
@@ -2255,6 +2256,12 @@ class VoiceConductor {
             temperature: 0.1,
             frequency_penalty: 0.6,
             presence_penalty: 0.4,
+            // Warmup is a short readiness probe, never an unbounded chat turn.
+            // Some models ignore the nested template switch; top-level effort
+            // plus a hard token cap prevents multi-thousand-token runaways
+            // that outlive the HTTP timeout and keep llama-server occupied.
+            max_tokens: 256,
+            reasoning_effort: 'off',
             chat_template_kwargs: { enable_thinking: false, reasoning_effort: 'off' },
             stream: true,
           }),
@@ -2292,7 +2299,10 @@ class VoiceConductor {
       trace('host', 'model-warmup-done', { model: name, ms: Date.now() - startedAt, text: text.slice(0, 200) });
       return { ok: true, text: text.slice(0, 300), ms: Date.now() - startedAt };
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
+      let detail = error instanceof Error ? error.message : String(error);
+      if (error?.name === 'TimeoutError' || error?.name === 'AbortError' || /aborted due to timeout/i.test(detail)) {
+        detail = `прогрев модели ${name} не завершился за ${Math.round(warmTimeoutMs / 1000)} с: модель не дала короткий ответ на приветствие`;
+      }
       trace('host', 'model-warmup-error', { model: name, ms: Date.now() - startedAt, error: detail.slice(0, 300) });
       return { ok: false, error: detail.slice(0, 300) };
     }

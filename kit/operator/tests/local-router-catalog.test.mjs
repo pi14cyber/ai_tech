@@ -121,3 +121,17 @@ test('failed model start reports backend reason, clears live status and restores
   assert.match(handler, /Предыдущая модель \{fallback\} восстановлена/);
   assert.match(handler, /"type": "model_load_error"/);
 });
+
+test('router cancels an active upstream stream and notices client disconnect early', () => {
+  const source = fs.readFileSync(path.join(MODULE_DIR, 'model-router.py'), 'utf8');
+  assert.match(source, /STREAMS: dict\[str, object\]/);
+  const cancel = source.slice(source.indexOf('if path == "/cancel":'), source.indexOf('if path not in ("/v1/chat/completions"'));
+  assert.match(cancel, /live = STREAMS\.get\(alias\)/);
+  assert.match(cancel, /live\.close\(\)/);
+  assert.match(cancel, /log\("cancel_stream", alias=alias\)/);
+  const proxy = source.slice(source.indexOf('STREAMS[alias] = resp'), source.indexOf('def main()'));
+  assert.match(proxy, /reader = getattr\(resp, "read1", resp\.read\)/);
+  assert.match(proxy, /chunk = reader\(1024\)/);
+  assert.match(proxy, /log\("stream_closed", alias=alias/);
+  assert.match(proxy, /STREAMS\.pop\(alias, None\)/);
+});

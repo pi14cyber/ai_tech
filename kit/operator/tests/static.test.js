@@ -539,3 +539,16 @@ test('ошибка загрузки модели остаётся видимой
   assert.match(index, /trace\('host', 'load-choice-rolled-back', \{ failed: name, restored: previousModel \}\)/);
   assert.match(index, /this\.lastLoadedModel = name/);
 });
+
+test('прогрев модели ограничен по токенам и явно выключает reasoning на верхнем уровне', () => {
+  const index = read('lib/index.js');
+  const start = index.indexOf('async warmOperatorModel(modelName');
+  assert.ok(start > 0);
+  const end = index.indexOf('async readSessionHistory', start);
+  const warmup = index.slice(start, end);
+  assert.match(warmup, /max_tokens: 256/);
+  assert.match(warmup, /reasoning_effort: 'off'/);
+  assert.match(warmup, /chat_template_kwargs: \{ enable_thinking: false, reasoning_effort: 'off' \}/);
+  assert.match(warmup, /stream: true/);
+  assert.match(warmup, /прогрев модели \$\{name\} не завершился за/);
+});
