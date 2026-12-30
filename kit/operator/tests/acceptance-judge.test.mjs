@@ -84,6 +84,10 @@ test('finished result goes to independent judge: accept closes, return reopens a
     assert.ok(judgeMsg.text.includes('Цель ворот (позиция автора, не критерий):'), 'цель автора помечена как заявление, а не критерий');
     assert.ok(!judgeMsg.text.includes('old-verdict-xyz'), 'служебные уведомления не подмешиваются в слова человека');
     assert.ok(judgeMsg.text.includes('accept|return|needs_owner'));
+    assert.ok(judgeMsg.text.includes('judge_verdict(verdict, summary, requirements)'), 'судье указан специальный инструмент вердикта');
+    assert.ok(judgeMsg.text.includes('ТОЛЬКО специальным инструментом judge_verdict'), 'общая запись судье запрещена, вердикт — только через специальный инструмент');
+    assert.ok(judgeMsg.text.includes('в workspace-write песочнице'), 'судья знает свой режим песочницы');
+    assert.ok(!judgeMsg.text.includes('Создай JSON-файл вердикта'), 'судья больше не получает противоречивое указание создавать файл общим write');
     assert.ok(!judgeMsg.text.includes('result_gate.py'), 'судья больше не получает команд открывать/закрывать ворота');
     assert.ok(!judgeMsg.text.includes('открыть --сессия'), 'судья не запускает собственных ворот');
     assert.ok(judgeMsg.text.includes('только оценивающий субагент'), 'роль судьи ограничена оценкой');
