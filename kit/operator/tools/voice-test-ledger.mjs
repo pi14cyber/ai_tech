@@ -49,7 +49,7 @@ for (const name of fs.readdirSync(root).filter((n) => n.endsWith('.jsonl')).sort
     }
     const line = scoreText.split(/\r?\n/).find((x) => x.includes(` ${model} failed=`));
     if (!line) continue;
-    const m = line.match(/^(\d+)\/22\s+\d+%\s+\S+ failed=(.*)$/);
+    const m = line.trim().match(/^(\d+)\/22\s+\d+%\s+\S+ failed=(.*)$/);
     if (!m) continue;
     const failed = m[2] === '-' ? [] : m[2].split(',').map(Number);
     const classes = { timeout: 0, degeneration: 0, http503: 0, semantic_or_tool: 0 };
