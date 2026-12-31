@@ -149,6 +149,6 @@
 - `python kit/checks/tests/verify_governance.py` — проверка реестров законов, стандартов качества и практик.
 - `python kit/checks/tests/strategy.py сводка` — сводка исполнения по планам (зона `hub/knowledge/organization/strategy/`: `hub/knowledge/organization/strategy/objectives.json`, `hub/knowledge/organization/strategy/plans/`, `hub/knowledge/organization/strategy/week-summaries/`); `новая-цель`/`новый-план` — создать G/P.
 - `python kit/checks/tests/skills_search.py "запрос" --all` — глобальный поиск скиллов (skills.sh, GitHub, DSH plugins, yzfly).
-- `python kit/checks/tests/inbox.py статус|проверить` — инбокс; `new_request.py <id> --тема "…" --вопросы N` — пара запрос→заготовка.
+- `python kit/checks/tests/inbox.py статус|проверить` — инбокс; `python kit/checks/tests/new_request.py --черновик draft.json --session <id>` — создать пару запрос→заготовка одной командой.
 - `python kit/checks/verify.py` — одна приёмка (27 блоков).
 - `python kit/checks/tests/verify_facts.py`, `gen_registry_md.py --write` — реестры фактов и источников.

@@ -27,11 +27,11 @@
 | `inbox/research-queue.md` | агент пишет задания, внешний исследователь приносит факты | `workspace/n0001_ai_tech/n0001_workspace/artifacts/research-queue.md` |
 | `inbox/research-repos.md` | агент по итогам поиска решений | `hub/knowledge/research/repos.md` |
 | `reviews/prevalidation-report.md` | агент после разбора ответа | `hub/knowledge/research/prevalidation-<дата>.md` |
-| `inbox/request-short.md` | агент перед быстрой предвалидацией | `hub/archive/originals/legacy-requests/` |
-| `inbox/request-full.md` | агент перед полной предвалидацией | `hub/archive/originals/legacy-requests/` |
+| `inbox/request-short.md` | исторический образец; новые запросы рендерит `new_request.py` из JSON-черновика | `inbox/requests/<id>.md` |
+| `inbox/request-full.md` | исторический образец; новые запросы рендерит `new_request.py` из JSON-черновика | `inbox/requests/<id>.md` |
 | `inbox/research-response.md` | не копируется: форма устарела | актуальные формы — `inbox/response-short.md` и `inbox/response-full.md` |
-| `inbox/response-short.md` | внешний исследователь по короткому запросу, затем агент разбирает | `hub/archive/originals/legacy-responses/` |
-| `inbox/response-full.md` | внешний исследователь по полному запросу (один канал по умолчанию), затем агент разбирает | `hub/archive/originals/legacy-responses/` |
+| `inbox/response-short.md` | исторический образец; заготовку и ответ ведёт `new_request.py` и hub | `inbox/answers/<id>.answer.md` |
+| `inbox/response-full.md` | исторический образец; заготовку и ответ ведёт `new_request.py` и hub | `inbox/answers/<id>.answer.md` |
 | `knowledge/source-conflicts.md` | агент, когда источники спорят | `workspace/n0001_ai_tech/n0001_workspace/artifacts/source-conflicts.md` |
 | `knowledge/time-log.md` | человек отвечает, агент записывает | `workspace/n0001_ai_tech/n0001_workspace/artifacts/time-log.md` |
 | `knowledge/file-log.md` | агент по метаданным, человек разрешает | `workspace/n0001_ai_tech/n0001_workspace/artifacts/file-log.md` |
@@ -65,10 +65,7 @@
 
 ## Пара «запрос — ответ»
 
-Заготовка ответа копируется под конкретный запрос **вместе с ним**; пар две — у человека и у проекта (канон — `kit/AGENTS.md`, раздел 4):
-
-- у человека: `kit/templates/inbox/request-short.md`/`inbox/request-full.md` → `hub/archive/originals/legacy-requests/<id>.md`; `kit/templates/inbox/response-short.md`/`inbox/response-full.md` → `hub/archive/originals/legacy-responses/<id>.answer.md`;
-- у проекта: та же пара в его внутренней папке запросов и ответов (пути — `kit/AGENTS.md`, раздел 4).
+Запрос и заготовка ответа создаются **вместе** одной командой из компактного JSON-черновика: `python kit/checks/tests/new_request.py --черновик draft.json --session <DSH_SESSION_ID>`. Скрипт кладёт пару в `inbox/requests/<id>.md` и `inbox/answers/<id>.answer.md`, закрепляет владельца и пишет строку журнала. `request-short.md`, `request-full.md`, `response-short.md`, `response-full.md` оставлены историческими образцами старого архивного слоя; руками их не копировать.
 
 Полный порядок (триггер → отправка → разбор → архив) — один канон: `kit/skills/m4-external-check`, раздел «Полный пайплайн запроса».
 | `management/objective.md` | цель O-NNN: критерий, контур, горизонт, пересмотр |

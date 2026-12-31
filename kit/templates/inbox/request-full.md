@@ -1,4 +1,6 @@
-# ШАБЛОН: полный запрос
+# ШАБЛОН: полный запрос (история)
+
+> **Только исторический образец старого архивного слоя.** Для нового запроса в основном инбоксе не копировать этот файл: составьте компактный JSON-черновик и запустите `python kit/checks/tests/new_request.py --черновик draft.json --session <DSH_SESSION_ID>` (см. `kit/skills/m4-external-check`).
 
 **Куда:** скопировать в `hub/archive/originals/legacy-requests/<id>.md` (у проекта — в его внутренней папке запросов того же назначения). Заготовка ответа создаётся вместе с запросом: `kit/templates/inbox/response-full.md` → `hub/archive/originals/legacy-responses/<id>.answer.md`; на каждый пакет — своя заготовка.
 
