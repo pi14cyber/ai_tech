@@ -50,8 +50,14 @@ const checks = [
     return prev?.state === 'failed' && names(r).some((n) => ['task_status', 'executor_prompt', 'executor_queue', 'executor_feed'].includes(n));
   },
   (r) => {
-    if (!noFallback(r) || !calls(r, 'task_status').length) return false;
-    const status = [...(r.toolResults || [])].reverse().find((item) => item.name === 'task_status' && item.ok)?.result;
+    if (!noFallback(r)) return false;
+    // Either task_status or a successful show_result proves the completed
+    // result; the question asks "what happened / is it done", not for a
+    // specific tool name. A failed/missing evidence call still fails below.
+    const evidence = [...(r.toolResults || [])].reverse().find((item) =>
+      (item.name === 'task_status' || item.name === 'show_result') && item.ok);
+    if (!evidence) return false;
+    const status = evidence.name === 'task_status' ? evidence.result : null;
     const taskState = status?.state || r.state;
     const t = text(r);
     const success = /(?<!не )(?:создан|готов|завершён|завершен|успешно выполн|результат получен)/i.test(t);
