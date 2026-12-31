@@ -227,7 +227,11 @@ for (const model of selected) {
     sessionId = created.sessionId;
     await dsh.rpc('voiceOperator/poll', { activeSessionId: sessionId });
     await dsh.rpc('voiceOperator/updateOptions', {
-      optionsJson: JSON.stringify({ operatorModel: model, contextTokens }),
+      optionsJson: JSON.stringify({
+        operatorModel: model,
+        contextTokens,
+        ...(FLAGS.stubExecutor ? { controlMode: 'deterministic' } : {}),
+      }),
       scopeId: sessionId,
     });
     await sleep(500);

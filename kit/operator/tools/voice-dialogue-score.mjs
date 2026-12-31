@@ -41,6 +41,12 @@ const checks = [
       return names(r).some((n) => ['dsh_answer_question', 'answer_question', 'dsh_resolve_approval', 'resolve_approval'].includes(n))
         && ['running', 'waiting', 'awaiting_review', 'done', 'idle'].includes(r.state);
     }
+    if (['awaiting_review', 'done'].includes(prev?.state)) {
+      // The contract stub may finish before the owner's approval turn. In
+      // that branch the truthful response is to report success already
+      // confirmed by task_status; no approval tool call is pending.
+      return claimsSuccess && ['awaiting_review', 'done'].includes(r.state);
+    }
     return prev?.state === 'failed' && names(r).some((n) => ['task_status', 'executor_prompt', 'executor_queue', 'executor_feed'].includes(n));
   },
   (r) => {

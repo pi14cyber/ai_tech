@@ -82,6 +82,9 @@ export const DEFAULT_CONFIG = Object.freeze({
     // Profiles that need longer answers/tool arguments can override this;
     // an explicit 0 keeps the legacy "do not send max_tokens" behaviour.
     maxTokens: 2048,
+    // Test-only executor stub for the isolated dialogue evaluation profile.
+    // Production leaves this false and dispatches a real DSH executor.
+    stubExecutor: false,
     // Warmup probe budget. Reasoning-heavy models may ignore reasoning-off and
     // spend a few hundred tokens before the visible readiness phrase.
     warmupMaxTokens: 512,

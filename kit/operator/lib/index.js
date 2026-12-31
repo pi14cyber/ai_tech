@@ -78,6 +78,7 @@ import {
   toolStallMessage,
 } from './runtime-guards.js';
 import { cleanReplyText, parseOperatorSseResponse } from './runtime-stream.js';
+import { writeStubPlantsResult } from './executor-stub.js';
 
 export const name = 'voice-operator';
 export const inject = ['tools', 'agents', 'sessionController', 'approval', 'userQuestions'];
@@ -4276,6 +4277,29 @@ class VoiceConductor {
     if (!check.ok) {
       this.setError(check.reason);
       return { ok: false, reason: check.reason };
+    }
+    if (this.config.operator?.stubExecutor === true) {
+      // Isolated evaluation transport only. It substitutes the executor's
+      // file-writing contract, then uses the normal result validation and
+      // task-completion path below.
+      try {
+        writeStubPlantsResult({ brief: draft.brief, paths: this.state.paths });
+      } catch (error) {
+        this.state.state = 'failed';
+        this.setError(`Sandbox stub executor: ${error instanceof Error ? error.message : String(error)}`, { speak: true });
+        this.persistNow();
+        return { ok: false, reason: this.state.lastError };
+      }
+      this.state.state = 'running';
+      this.progress.reset();
+      this.addOperatorAction('dispatch', 'Контрактный stub песочницы записал plants.md и result.json');
+      this.speakQueued('Бриф подтверждён. Передаю исполнителю.', 'dispatch');
+      this.logEvent('prompt_sent', { executor_session: 'sandbox-contract-stub', brief_sha256: draft.brief.brief_sha256, stub: true }, 'host');
+      this.logEvent('state_change', { state: this.state.state, stub: true }, 'host');
+      this.touch(true);
+      const timer = setTimeout(() => { void this.completeTask(); }, 1200);
+      timer.unref?.();
+      return { ok: true, executorSessionId: 'sandbox-contract-stub', stub: true };
     }
     const executor = await this.resolveExecutorAgent(draft.brief.selection.executor_session || this.state.executorSessionId || this.targetSessionId() || '');
     if (!executor) {
