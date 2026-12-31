@@ -87,6 +87,36 @@ const from = Math.max(0, Number(FLAGS.from || 0));
 const to = Math.min(SCENARIOS.length, Number(FLAGS.to || SCENARIOS.length));
 const hangMs = Math.max(15000, Number(FLAGS.hangMs || 90000));
 const waitTaskMs = Math.max(0, Number(FLAGS.waitTaskMs || 0));
+const tuningFile = FLAGS.tuningFile ? path.resolve(String(FLAGS.tuningFile)) : '';
+const tuning = tuningFile ? JSON.parse(fs.readFileSync(tuningFile, 'utf8')) : {};
+const profilePatchPath = path.join(home, 'profiles', 'voice-eval', 'cordis.patch.yml');
+const tuningBegin = '    # EVAL-MODEL-PRESETS-BEGIN';
+const tuningEnd = '    # EVAL-MODEL-PRESETS-END';
+
+function applyModelPreset(modelName) {
+  if (!fs.existsSync(profilePatchPath)) return;
+  let text = fs.readFileSync(profilePatchPath, 'utf8').replace(/\r\n/g, '\n');
+  const begin = text.indexOf(tuningBegin);
+  const end = text.indexOf(tuningEnd, begin);
+  if (begin >= 0 && end >= begin) {
+    text = text.slice(0, begin) + text.slice(end + tuningEnd.length).replace(/^\n/, '');
+  }
+  const preset = tuning[modelName];
+  if (preset && typeof preset === 'object') {
+    const block = [
+      tuningBegin,
+      '    modelPresets:',
+      `      ${JSON.stringify(modelName)}: ${JSON.stringify(preset)}`,
+      tuningEnd,
+      '',
+    ].join('\n');
+    const next = '\n- id: agent-default-model';
+    const at = text.indexOf(next);
+    if (at < 0) throw new Error('sandbox profile: agent-default-model anchor not found for tuning preset');
+    text = text.slice(0, at + 1) + block + text.slice(at + 1);
+  }
+  fs.writeFileSync(profilePatchPath, text, 'utf8');
+}
 
 function prepareModelRoot(modelName) {
   const operatorState = path.join(root, 'operator-state');
@@ -221,8 +251,9 @@ for (const model of selected) {
   const runStartedAt = new Date().toISOString();
   try {
     prepareModelRoot(model);
+    applyModelPreset(model);
     dsh = await startDsh();
-    log(`model=${model} dsh_pid=${dsh.pid} contextTokens=${contextTokens}`);
+    log(`model=${model} dsh_pid=${dsh.pid} contextTokens=${contextTokens} tuning=${JSON.stringify(tuning[model] || null)}`);
     const created = await dsh.rpc('session/create', { request: { cwd: workspace } });
     sessionId = created.sessionId;
     await dsh.rpc('voiceOperator/poll', { activeSessionId: sessionId });

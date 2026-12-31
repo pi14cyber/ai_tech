@@ -85,6 +85,9 @@ export const DEFAULT_CONFIG = Object.freeze({
     // Test-only executor stub for the isolated dialogue evaluation profile.
     // Production leaves this false and dispatches a real DSH executor.
     stubExecutor: false,
+    // Per-model sampling presets; tuned values are written back only after
+    // a repeated strict dialogue run accepts them.
+    modelPresets: {},
     // Warmup probe budget. Reasoning-heavy models may ignore reasoning-off and
     // spend a few hundred tokens before the visible readiness phrase.
     warmupMaxTokens: 512,
@@ -706,6 +709,24 @@ export function normalizeOptions(raw = {}, base = DEFAULT_OPTIONS, config = {}) 
   if (typeof src.reasoningEffort === 'string' && (src.reasoningEffort === '' || REASONING_EFFORTS.includes(src.reasoningEffort))) out.reasoningEffort = src.reasoningEffort;
   if (config?.operator?.model && !src.operatorModel && !base?.operatorModel) out.operatorModel = config.operator.model;
   return out;
+}
+
+export function resolveModelSampling(config, model) {
+  const presets = config?.operator?.modelPresets;
+  const preset = presets && typeof presets === 'object' && presets[model] && typeof presets[model] === 'object'
+    ? presets[model] : {};
+  const clamp = (value, min, max, fallback) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+  return {
+    temperature: clamp(preset.temperature, 0, 2, 0.1),
+    frequencyPenalty: clamp(preset.frequencyPenalty, -2, 2, 0.6),
+    presencePenalty: clamp(preset.presencePenalty, -2, 2, 0.4),
+    repeatPenalty: clamp(preset.repeatPenalty, 0, 3, 0),
+    topP: clamp(preset.topP, 0, 1, 0),
+    maxTokens: preset.maxTokens === undefined || preset.maxTokens === null ? 0 : clamp(preset.maxTokens, 64, 8192, 0),
+  };
 }
 
 function defaultAcceptance() {

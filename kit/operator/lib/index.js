@@ -48,6 +48,7 @@ import {
   pushHighlight,
   pushTranscript,
   resolveConfig,
+  resolveModelSampling,
   rewriteBriefOwnerRequest,
   safeWorkspacePath,
   sha256,
@@ -1971,6 +1972,7 @@ class VoiceConductor {
     if (!isLoopbackUrl(baseUrlRaw)) return { ok: false, error: 'локальный оператор должен указывать только на loopback-адрес' };
     const baseUrl = normalizeBaseUrl(baseUrlRaw);
     const model = this.state.options.operatorModel || this.config.operator.model;
+    const sampling = resolveModelSampling(this.config, model);
     const startedAt = Date.now();
     const scope = this.scopeLabel();
     const rawTimeout = Number(this.config.operator?.timeoutMs);
@@ -1998,7 +2000,7 @@ class VoiceConductor {
       const requestSignal = abortController.signal;
       let response = null;
       const rawMaxTokens = Number(this.config.operator?.maxTokens);
-      const maxTokens = Number.isFinite(rawMaxTokens) && rawMaxTokens > 0 ? Math.floor(rawMaxTokens) : 0;
+      const maxTokens = sampling.maxTokens || (Number.isFinite(rawMaxTokens) && rawMaxTokens > 0 ? Math.floor(rawMaxTokens) : 0);
       // Voice baseline: hidden thinking kept the final content empty after tool calls.
       // Opt in explicitly if a model/profile is validated with reasoning enabled.
       const enableThinking = this.config.operator?.enableThinking === true;
@@ -2009,7 +2011,7 @@ class VoiceConductor {
       this.conversationLog('model-request', {
         turnId: options.turnId ?? null, step: options.step ?? null,
         model, toolChoice, maxTokens, enableThinking, timeoutMs, responseTimeoutMs,
-        warmAllowance: !modelWarmed, messages, tools: toolDefinitions,
+        warmAllowance: !modelWarmed, sampling, messages, tools: toolDefinitions,
       });
       trace('host', 'model-call-start', {
         scope, model, toolChoice,
@@ -2017,7 +2019,9 @@ class VoiceConductor {
         msgChars: JSON.stringify(messages || []).length,
         maxTokens, enableThinking,
         timeoutMs, responseTimeoutMs, warmAllowance: !modelWarmed,
-        frequencyPenalty: 0.6, presencePenalty: 0.4,
+        temperature: sampling.temperature,
+        frequencyPenalty: sampling.frequencyPenalty, presencePenalty: sampling.presencePenalty,
+        repeatPenalty: sampling.repeatPenalty, topP: sampling.topP,
       });
       const retry503Ms = [1200, 3000, 6000];
       for (let attempt = 0; attempt <= retry503Ms.length; attempt += 1) {
@@ -2030,9 +2034,11 @@ class VoiceConductor {
             messages,
             tools: toolDefinitions,
             tool_choice: toolChoice,
-            temperature: 0.1,
-            frequency_penalty: 0.6,
-            presence_penalty: 0.4,
+            temperature: sampling.temperature,
+            frequency_penalty: sampling.frequencyPenalty,
+            presence_penalty: sampling.presencePenalty,
+            ...(sampling.repeatPenalty > 0 ? { repeat_penalty: sampling.repeatPenalty } : {}),
+            ...(sampling.topP > 0 ? { top_p: sampling.topP } : {}),
             ...(maxTokens > 0 ? { max_tokens: maxTokens } : {}),
             ...thinkingOptions,
             stream: true,
@@ -2174,6 +2180,7 @@ class VoiceConductor {
     ];
     const warmTimeoutMs = Math.max(30000, Number(this.config.operator?.loadTimeoutMs) || 180000);
     const warmupMaxTokens = Math.max(64, Math.min(4096, Number(this.config.operator?.warmupMaxTokens) || 512));
+    const sampling = resolveModelSampling(this.config, name);
     try {
       trace('host', 'model-warmup-start', { model: name, maxTokens: warmupMaxTokens });
       let response = null;
@@ -2188,9 +2195,11 @@ class VoiceConductor {
             messages,
             tools: this.operatorToolDefinitions(),
             tool_choice: 'required',
-            temperature: 0.1,
-            frequency_penalty: 0.6,
-            presence_penalty: 0.4,
+            temperature: sampling.temperature,
+            frequency_penalty: sampling.frequencyPenalty,
+            presence_penalty: sampling.presencePenalty,
+            ...(sampling.repeatPenalty > 0 ? { repeat_penalty: sampling.repeatPenalty } : {}),
+            ...(sampling.topP > 0 ? { top_p: sampling.topP } : {}),
             // Warmup is a short readiness probe, never an unbounded chat turn.
             // Some models ignore the nested template switch; top-level effort
             // plus a hard token cap prevents multi-thousand-token runaways

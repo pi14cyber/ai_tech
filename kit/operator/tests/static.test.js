@@ -672,7 +672,7 @@ test('обычный голосовой ответ ограничен по ге�
   assert.match(index, /if \(result\.timeout\) \{\s+cleanupStreamed\(\)/);
   assert.match(index, /appendDialogue\(\{ role: 'assistant', content: text, internal: true, internalKind: 'timeout-fallback' \}\)/);
   assert.match(index, /maxTokens, enableThinking,/);
-  assert.match(index, /frequencyPenalty: 0\.6, presencePenalty: 0\.4/);
+  assert.match(index, /frequencyPenalty: sampling\.frequencyPenalty, presencePenalty: sampling\.presencePenalty/);
 });
 
 test('полный текст разговоров пишется в приватный журнал без обрезки', () => {
