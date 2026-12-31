@@ -2042,10 +2042,12 @@ class VoiceConductor {
         frequencyPenalty: sampling.frequencyPenalty, presencePenalty: sampling.presencePenalty,
         repeatPenalty: sampling.repeatPenalty, topP: sampling.topP,
       });
-      // A cancelled 10s stream may keep llama-server busy while it finishes
-      // the old generation. A second in-turn attempt then sees transient 503;
-      // give the single server enough time to become available again.
-      const retry503Ms = [1200, 3000, 6000, 12000, 20000];
+      // Production keeps error feedback bounded. Evaluation can explicitly
+      // opt into a longer wait when measuring server recovery.
+      const configured503 = Array.isArray(this.config.operator?.retry503Ms)
+        ? this.config.operator.retry503Ms.map(Number).filter((v) => Number.isFinite(v) && v >= 0).slice(0, 8)
+        : [];
+      const retry503Ms = configured503.length ? configured503 : [1200, 3000, 6000];
       for (let attempt = 0; attempt <= retry503Ms.length; attempt += 1) {
         response = await fetch(`${baseUrl}/chat/completions`, {
           method: 'POST',

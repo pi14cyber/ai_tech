@@ -90,7 +90,8 @@ export const DEFAULT_CONFIG = Object.freeze({
     modelPresets: {},
     // One clean retry for a transient timeout/degenerate/length generation.
     // Failed streams are removed before retry and never enter model history.
-    transientRetries: 1,
+    transientRetries: 0,
+    retry503Ms: [1200, 3000, 6000],
     // Opt-in until validated on the full dialogue benchmark. When enabled,
     // each model request exposes only tools legal for the current state phase.
     phaseToolWhitelist: false,
