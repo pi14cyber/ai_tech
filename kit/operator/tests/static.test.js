@@ -693,6 +693,23 @@ test('полный текст разговоров пишется в прива�
   assert.match(index, /if \(this\.config\.voice\?\.enabled === false\) return \{ ok: false, error: 'голосовой контур отключён в конфигурации' \}/);
 });
 
+test('промежуточные версии распознавания не отправляются как реплики владельца', () => {
+  const client = read('lib/client.js');
+  const partialStart = client.indexOf("if (message.type === 'transcript-partial')");
+  const finalStart = client.indexOf("if (message.type === 'transcript')", partialStart);
+  assert.ok(partialStart > 0 && finalStart > partialStart);
+  const partialBlock = client.slice(partialStart, finalStart);
+  assert.match(partialBlock, /this\.partialText = partial/);
+  assert.match(partialBlock, /notifySpeculative\(api, \{ type: 'transcript-partial'/);
+  assert.doesNotMatch(partialBlock, /ownerMessage\(/, 'a partial STT revision must never create a user turn');
+  // Exactly three call sites: the API facade, one final voice transcript and one typed message.
+  assert.equal((client.match(/api\.ownerMessage\(/g) || []).length, 3);
+  const loopback = read('scripts/loopback-audio.py');
+  assert.match(loopback, /"type": "transcript-partial"/);
+  assert.match(loopback, /"type": "transcript",\s+"text": text/);
+  assert.match(loopback, /if text == self\.last_partial_text:\s+return/);
+});
+
 test('авто-приветствие прогрева сохраняется как служебное и не подаётся модели как её реплика', () => {
   const index = read('lib/index.js');
   const guards = read('lib/runtime-guards.js');

@@ -107,6 +107,24 @@ test('LocalAgreement-2 confirms only common prefix and prepares L0 then isolated
   assert.equal(controller.consumeFinalHint(), '', 'hint is consumed once');
 });
 
+test('revisions при → привет → привет! stay speculative and cannot become commands', async () => {
+  const adapter = fakeAdapter();
+  const controller = new SpeculativeController({ enabled: true, adapter, now: () => 2000 });
+  await controller.handleEvent({ type: 'speech-start', at: 2000 });
+  let snap = await controller.handleEvent({ type: 'transcript-partial', text: 'при', at: 2010 });
+  assert.equal(snap.active.stablePrefix, '', 'one short hypothesis is not stable');
+  snap = await controller.handleEvent({ type: 'transcript-partial', text: 'привет', at: 2020 });
+  assert.equal(snap.active.stablePrefix, '', 'three agreed characters are below the four-char threshold');
+  snap = await controller.handleEvent({ type: 'transcript-partial', text: 'привет!', at: 2030 });
+  assert.equal(snap.active.stablePrefix, 'привет');
+  await controller.whenIdle();
+  assert.equal(adapter.calls.l0.length, 0, 'greeting has no speculative action intent');
+  assert.equal(adapter.calls.l1.length, 0);
+  const final = await controller.handleEvent({ type: 'transcript', text: 'Привет!', at: 2040 });
+  assert.equal(final.last.phase, 'finalized');
+  assert.equal(controller.consumeFinalHint(), '', 'partial revisions do not create assistant context or permissions');
+});
+
 test('read-only utterance prefetches L0 but never creates L1', async () => {
   const adapter = fakeAdapter();
   const controller = new SpeculativeController({ adapter });
