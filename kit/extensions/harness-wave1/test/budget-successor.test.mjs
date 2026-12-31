@@ -38,6 +38,7 @@ function fixture({ goal = true, promptError = null, pauseError = null } = {}) {
   const services = {
     goals,
     sessionController: sessions,
+    sessionTitle: { get(session) { calls.push(['title.get', session.header.cwd]); return { title: 'voice-test-ledger' }; } },
     workingDirectory: { get() { return '/repo'; } },
     agentPresets: { presetForSession() { return 'standard'; } },
     workspaceRegistry: { async resolveByPath(cwd) { calls.push(['workspace.resolve', cwd]); return { id: 'ws-1' }; } },
@@ -68,18 +69,28 @@ test('budget handoff creates fresh session, transfers active Goal, prompts succe
     assert.equal(prompt.sessionId, f.newAgent.id);
     assert.equal(prompt.mode, 'queue');
     assert.match(prompt.content[0].text, /Автоматическое наследование/);
-    assert.match(prompt.content[0].text, /Довести voice-test-ledger до полной оценки моделей/);
+    assert.match(prompt.content[0].text, /voice-test-ledger/);
     assert.match(prompt.content[0].text, /session-old-12345678/);
     assert.match(prompt.content[0].text, /500/);
     assert.match(prompt.content[0].text, /сохранённое состояние/i);
     assert.match(prompt.content[0].text, /оставляй резерв/i);
-    assert.match(prompt.content[0].text, /IQ4_XS ещё не оценена/);
+    assert.match(prompt.content[0].text, /handoff-файл/i);
+    assert.ok(prompt.content[0].text.length < 1500, 'successor prompt is short');
+    const handoffPath = path.join(f.root, 'hub', '.state', 'harness-wave1', 'handoffs', 'session-old-12345678.md');
+    const handoff = fs.readFileSync(handoffPath, 'utf8');
+    assert.match(handoff, /Довести voice-test-ledger до полной оценки моделей/);
+    assert.match(handoff, /IQ4_XS ещё не оценена/);
+    assert.match(handoff, /Доведи оценку моделей до конца/);
+    assert.match(handoff, /voice-test-ledger/);
     const pause = f.calls.find((c) => c[0] === 'goal.pause');
     assert.deepEqual(pause[2], { id: 'goal-1', revision: 4 });
     assert.deepEqual(f.calls.find((c) => c[0] === 'session.cancel')[1], { sessionId: f.oldAgent.id });
+    assert.equal(f.calls.find((c) => c[0] === 'session.rename')[1].title, 'Наследник: voice-test-ledger');
     const file = path.join(f.root, 'hub', '.state', 'harness-wave1', 'budget-handoffs.jsonl');
     const row = JSON.parse(fs.readFileSync(file, 'utf8').trim());
     assert.equal(row.status, 'ok'); assert.equal(row.oldSessionId, f.oldAgent.id); assert.equal(row.newSessionId, f.newAgent.id);
+    assert.equal(row.oldTitle, 'voice-test-ledger');
+    assert.equal(row.handoffPath, handoffPath.replace(/\\/g, '/'));
 
     // Повторные отказы после первого исчерпания не создают новых сессий.
     const before = f.calls.length;
@@ -130,7 +141,8 @@ test('pause failure falls back to blocking old Goal; handoff prompt can stand al
 });
 
 test('handoffPrompt and lastAssistantSummary bound optional context', () => {
-  const text = handoffPrompt({ oldSessionId: 's1', objective: 'Цель', previousSummary: 'x'.repeat(5000), used: 501, max: 500 });
+  const text = handoffPrompt({ oldSessionId: 's1', oldTitle: 'Цель', handoffPath: 'D:/x.md', used: 501, max: 500 });
+  assert.ok(text.includes('D:/x.md'));
   assert.ok(text.includes('Цель'));
   assert.ok(text.length < 8000);
   const a = { session: { snapshotEvents: () => [{ type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'y'.repeat(5000) }] } } }] } };
@@ -150,7 +162,7 @@ test('apply: the tool budget hook triggers handoff on the first exceeded call', 
       systemPrompt: { section() {} },
       tools: { guard() { return () => {}; } },
     };
-    apply(ctx, { policyDir: path.join(f.root, 'no-policy'), hooksFile: path.join(f.root, 'no-hooks.json'), memoryDir: f.root, lessonsFile: path.join(f.root, 'lessons.jsonl'), maxToolCalls: 1 });
+    apply(ctx, { policyDir: path.join(f.root, 'no-policy'), hooksFile: path.join(f.root, 'no-hooks.json'), memoryDir: f.root, lessonsFile: path.join(f.root, 'lessons.jsonl'), maxToolCalls: 1, budgetHandoffRoot: f.root });
     const pre = events.filter((e) => e[0] === 'tools/pre-execute').map((e) => e[1]);
     const listener = pre[pre.length - 1];
     let nextCalls = 0;
@@ -163,5 +175,6 @@ test('apply: the tool budget hook triggers handoff on the first exceeded call', 
     assert.equal(nextCalls, 1);
     assert.equal(f.calls.filter((c) => c[0] === 'session.create').length, 1);
     assert.equal(f.calls.find((c) => c[0] === 'goal.create')[1], f.newAgent.id);
+    assert.ok(fs.existsSync(path.join(f.root, 'hub', '.state', 'harness-wave1', 'handoffs', 'session-old-12345678.md')));
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });

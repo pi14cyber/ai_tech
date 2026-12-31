@@ -220,7 +220,7 @@ export function apply(ctx, config = {}) {
     const budget = new ToolCallBudget(cfg.maxToolCalls);
     const handoff = cfg.budgetHandoff === false
       ? null
-      : createBudgetHandoff({ ctx, root: AI_TECH_ROOT, log });
+      : createBudgetHandoff({ ctx, root: cfg.budgetHandoffRoot || AI_TECH_ROOT, log });
     ctx.on('tools/pre-execute', async (execution, next) => {
       const hit = budget.hit(execution?.agent?.id || 'default');
       if (hit.exceeded) {

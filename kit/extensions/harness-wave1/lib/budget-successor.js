@@ -27,14 +27,37 @@ function blocksText(content) {
   }).filter(Boolean).join('\n');
 }
 
+/** Recent non-empty assistant texts in the exhausted session (bounded context only). */
+export function recentAssistantSummaries(agent, { count = 3, perMessage = 1800 } = {}) {
+  const found = [];
+  try {
+    const session = agent?.session;
+    if (!session || typeof session.snapshotEvents !== 'function') return found;
+    const events = session.snapshotEvents();
+    for (let i = events.length - 1; i >= 0 && found.length < count; i -= 1) {
+      if (events[i]?.type !== 'assistant/message') continue;
+      const msg = events[i]?.data?.message || events[i]?.data;
+      const text = blocksText(msg?.content).trim();
+      if (text) found.push(clip(text, perMessage));
+    }
+  } catch { /* context is optional */ }
+  return found.reverse();
+}
+
 /** Last non-empty assistant text in the exhausted session (bounded context only). */
 export function lastAssistantSummary(agent, limit = 2500) {
+  const found = recentAssistantSummaries(agent, { count: 1, perMessage: limit });
+  return found[found.length - 1] || '';
+}
+
+/** Last user message text — context for the successor if it is still available. */
+export function lastUserSummary(agent, limit = 2000) {
   try {
     const session = agent?.session;
     if (!session || typeof session.snapshotEvents !== 'function') return '';
     const events = session.snapshotEvents();
     for (let i = events.length - 1; i >= 0; i -= 1) {
-      if (events[i]?.type !== 'assistant/message') continue;
+      if (events[i]?.type !== 'user/message') continue;
       const msg = events[i]?.data?.message || events[i]?.data;
       const text = blocksText(msg?.content).trim();
       if (text) return clip(text, limit);
@@ -43,25 +66,59 @@ export function lastAssistantSummary(agent, limit = 2500) {
   return '';
 }
 
-export function handoffPrompt({ oldSessionId, objective, previousSummary = '', used, max }) {
+export function handoffPrompt({ oldSessionId, oldTitle = '', handoffPath = '', used, max }) {
   const lines = [
     'Автоматическое наследование после исчерпания бюджета инструментов.',
     'Ты — новый чистый запуск той же задачи. Это не новый запрос и не повод начинать заново.',
     '',
-    'Предыдущая сессия: ' + oldSessionId,
+    'Предыдущая сессия' + (oldTitle ? ' «' + oldTitle + '»' : '') + ': ' + oldSessionId,
     'Причина перехода: использовано ' + used + ' из ' + max + ' вызовов инструментов; дальнейшие инструменты в прежней сессии заблокированы.',
     '',
-    'ЦЕЛЬ (уже сохранена в Goal этой сессии):',
-    objective,
-    '',
-    'Сохранённое состояние уже на диске. Первым действием перечитай актуальные файлы состояния, ledger, результаты, отчёты и коммиты; определи, что уже завершено, и не повторяй выполненную работу. Продолжай с первого незавершённого шага.',
+    ...(handoffPath ? ['Первым действием прочитай handoff-файл: ' + handoffPath, ''] : []),
+    'ЦЕЛЬ уже перенесена в Goal этой сессии. Сохранённое состояние — в handoff-файле и на диске. Прочитай актуальные файлы состояния, ledger, результаты, отчёты и коммиты; определи, что уже завершено, и не повторяй выполненную работу. Продолжай с первого незавершённого шага.',
     'Рационально расходуй новый запас инструментов: не опрашивай фоновые модели сотни раз — жди событие завершения или один редкий таймаут; оставляй резерв на итоговую проверку и финальную поставку.',
     'Если для продолжения действительно нужно решение владельца, запиши конкретный вопрос и сохранённое состояние и заверши ход, не сжигая остаток бюджета на повторные вызовы.',
   ];
-  if (previousSummary) {
-    lines.push('', 'Последний текстовый итог предыдущей сессии (неполный контекст, не заменяет файлы состояния):', previousSummary);
-  }
   return lines.join('\n');
+}
+
+export function handoffDocument({ oldSessionId, oldTitle, newSessionId, objective, goal, previousSummaries, lastUser, used, max, at }) {
+  const lines = [
+    '# Handoff после исчерпания бюджета инструментов',
+    '',
+    '- Старая сессия: ' + (oldTitle ? '«' + oldTitle + '» ' : '') + '`' + oldSessionId + '`',
+    '- Новая сессия: `' + newSessionId + '`',
+    '- Время: ' + at,
+    '- Бюджет: ' + used + ' / ' + max + ' (продолжение в старой сессии заблокировано)',
+    '- Goal: `' + String(goal?.id || '') + '` (revision ' + String(goal?.revision || '') + ', maxGoalRounds ' + String(goal?.maxGoalRounds || '') + ')',
+    '',
+    '## Цель (objective)',
+    '',
+    String(objective || ''),
+    '',
+    '## Как продолжать',
+    '',
+    'Актуальное состояние — файлы на диске, а не память старой сессии. Сначала прочитай файлы состояния, ledger, результаты, отчёты и коммиты; определи, что уже завершено, и продолжай с первого незавершённого шага.',
+    'Не опрашивай фоновые задачи сотни раз: жди событие завершения или редкий таймаут. Оставляй резерв бюджета на проверку и финальную поставку.',
+    '',
+  ];
+  if (lastUser) lines.push('## Последнее сообщение пользователя', '', lastUser, '');
+  if (previousSummaries?.length) {
+    lines.push('## Последние текстовые сообщения ассистента (от старых к новым)', '');
+    previousSummaries.forEach((text, index) => { lines.push('### Фрагмент ' + (index + 1), '', text, ''); });
+  }
+  lines.push('Полный транскрипт не загружается в новый контекст; он остаётся в старой сессии `' + oldSessionId + '` для точечного чтения при необходимости.', '');
+  return lines.join('\n');
+}
+
+function safeFilePart(value) {
+  return String(value || 'session').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 160) || 'session';
+}
+
+export function continuationTitle(oldTitle, objective) {
+  let base = String(oldTitle || objective || 'Задача').replace(/\s+/g, ' ').trim();
+  base = base.replace(/^Наследник:\s*/i, '') || 'Задача';
+  return clip('Наследник: ' + base, 80);
 }
 
 /**
@@ -70,6 +127,7 @@ export function handoffPrompt({ oldSessionId, objective, previousSummary = '', u
 export function createBudgetHandoff({ ctx, root, log = () => {}, now = () => new Date().toISOString() }) {
   const attempts = new Map();
   const journal = path.join(root, 'hub', '.state', 'harness-wave1', 'budget-handoffs.jsonl');
+  const handoffDir = path.join(root, 'hub', '.state', 'harness-wave1', 'handoffs');
   const service = (name) => {
     try { return typeof ctx?.get === 'function' ? ctx.get(name) : undefined; } catch { return undefined; }
   };
@@ -109,6 +167,13 @@ export function createBudgetHandoff({ ctx, root, log = () => {}, now = () => new
     } catch { /* optional */ }
     if (!preset) preset = String(header.agentPreset || '').trim();
 
+    let oldTitle = '';
+    try {
+      const titleService = service('sessionTitle');
+      if (titleService && typeof titleService.get === 'function') oldTitle = String(titleService.get(agent.session)?.title || '').trim();
+    } catch { /* the title is optional */ }
+    const enableTitle = continuationTitle(oldTitle, goal.objective);
+
     let workspaceId = '';
     try {
       const registry = service('workspaceRegistry');
@@ -145,12 +210,18 @@ export function createBudgetHandoff({ ctx, root, log = () => {}, now = () => new
       throw new Error('не удалось создать Goal преемника: ' + (error?.message || error));
     }
 
+    const at = now();
+    const handoffPath = path.join(handoffDir, safeFilePart(oldSessionId) + '.md');
+    const previousSummaries = recentAssistantSummaries(agent, { count: 3, perMessage: 1800 });
+    const handoffText = handoffDocument({
+      oldSessionId, oldTitle, newSessionId, objective: goal.objective, goal,
+      previousSummaries, lastUser: lastUserSummary(agent), used: Number(hit?.used) || 0, max: Number(hit?.max) || 0, at,
+    });
+    fs.mkdirSync(handoffDir, { recursive: true });
+    fs.writeFileSync(handoffPath, handoffText, 'utf8');
     const prompt = handoffPrompt({
-      oldSessionId,
-      objective: goal.objective,
-      previousSummary: lastAssistantSummary(agent),
-      used: Number(hit?.used) || 0,
-      max: Number(hit?.max) || 0,
+      oldSessionId, oldTitle, handoffPath: handoffPath.replace(/\\/g, '/'),
+      used: Number(hit?.used) || 0, max: Number(hit?.max) || 0,
     });
     await sessions.prompt({
       requestId: randomUUID(),
@@ -188,14 +259,14 @@ export function createBudgetHandoff({ ctx, root, log = () => {}, now = () => new
 
     try {
       if (typeof sessions.rename === 'function') {
-        const title = 'Наследник: ' + clip(goal.objective, 56).replace(/^#+\s*/, '');
-        await sessions.rename({ sessionId: newSessionId, title });
+        await sessions.rename({ sessionId: newSessionId, title: enableTitle });
       }
     } catch { /* title is cosmetic */ }
 
     record({
       status: 'ok', oldSessionId, newSessionId, oldGoalId: goal.id, newGoalId: newGoal?.id || null,
       objective: clip(goal.objective, 400), used: Number(hit?.used) || 0, max: Number(hit?.max) || 0,
+      oldTitle, newTitle: enableTitle, handoffPath: handoffPath.replace(/\\/g, '/'),
       oldGoalStopped, oldTurnCancelled, oldGoalError: oldGoalError || undefined, preset: preset || undefined, cwd,
     });
     log(`budget handoff ok old=${oldSessionId} new=${newSessionId}`);
