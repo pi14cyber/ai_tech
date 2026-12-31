@@ -10,6 +10,7 @@ import * as Hooks from './lib/hooks.js';
 import * as Memory from './lib/memory.js';
 import * as Rewind from './lib/rewind.js';
 import { ToolCallBudget } from './lib/budget.js';
+import { createBudgetHandoff } from './lib/budget-successor.js';
 import * as Lessons from './lib/lessons.js';
 import * as Guardrails from './lib/guardrails.js';
 import { registerResultGate } from './lib/result-gate.js';
@@ -217,9 +218,20 @@ export function apply(ctx, config = {}) {
   // #10 tool-call budget + /budget command
   try {
     const budget = new ToolCallBudget(cfg.maxToolCalls);
+    const handoff = cfg.budgetHandoff === false
+      ? null
+      : createBudgetHandoff({ ctx, root: AI_TECH_ROOT, log });
     ctx.on('tools/pre-execute', async (execution, next) => {
       const hit = budget.hit(execution?.agent?.id || 'default');
-      if (hit.exceeded) return { kind: 'deny', reason: 'dsh-harness-wave1: бюджет вызовов инструментов исчерпан (' + hit.used + '/' + hit.max + '). Сформулируйте итог и завершите.' };
+      if (hit.exceeded) {
+        const base = 'dsh-harness-wave1: бюджет вызовов инструментов исчерпан (' + hit.used + '/' + hit.max + ').';
+        if (!handoff) return { kind: 'deny', reason: base + ' Сформулируйте итог и завершите.' };
+        const result = await handoff.handle(execution.agent, hit);
+        if (result.ok) {
+          return { kind: 'deny', reason: base + ' Задача автоматически передана в новую сессию ' + result.newSessionId + '; остановись, продолжение идёт там.' };
+        }
+        return { kind: 'deny', reason: base + ' Автоматическое наследование не удалось: ' + result.error + '. Сформулируйте итог и завершите.' };
+      }
       return next();
     });
     ctx.effect(() => ctx.commands.register({

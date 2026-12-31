@@ -9,7 +9,7 @@
 | 12 | авто-память | `~/.dsh/memory/MEMORY.md` (и `USER.md`), cap 2200 символов; секция `harness-wave1:memory` в systemPrompt (снимок на старте плагина); команда `/remember <текст>` дописывает и обрезает по cap. |
 | 2 | lessons | `hub/knowledge/organization/harness-lessons/lessons.jsonl`: только `status:accepted` уроки → секция `harness-wave1:lessons` (≤ 4000 символов, ≤ 5). |
 | 24 | /rewind | читает снапшоты governance-guard (`hub/.state/governance-guard/<stamp>/`): `/rewind list`, `/rewind <stamp>` (предпросмотр), `/rewind <stamp> --apply`, `--cwd <корень ai_tech>` (по умолчанию process.cwd()). |
-| 10 | бюджет | `maxToolCalls` (конфиг, дефолт 500) на agent.id за время жизни плагина; при превышении `tools/pre-execute` → deny «бюджет исчерпан»; команда `/budget` показывает usage. **v1: только maxToolCalls, без токенов/стоимости и без сброса по ходу.** |
+| 10 | бюджет + наследование | `maxToolCalls` (конфиг, дефолт 500) на agent.id за время жизни плагина; при превышении `tools/pre-execute` → deny «бюджет исчерпан». При первом превышении, если у агента есть активный Goal, `lib/budget-successor.js` создаёт чистую сессию-преемника в том же workspace, переносит в неё тот же Goal, отправляет handoff-промпт (цель, читать сохранённое состояние, беречь новый бюджет на проверку/поставку), ставит старый Goal на паузу и отменяет исчерпанный ход. Одна попытка на старую сессию; журнал — `hub/.state/harness-wave1/budget-handoffs.jsonl`; `budgetHandoff: false` отключает. Команда `/budget` показывает usage. |
 | 25 | ворота результата | нативный `agent/turn-stopping` (`lib/result-gate.js`): каждый агентский ход обязан иметь свежие `done`/`cancelled` ворота, `verified`/`active` закрываются через `result_gate.py`, явные `waiting_*` пропускаются. Нет ворот — хук стеерит точную команду `открыть`; после 6 игнорирований ход падает ошибкой. Журнал — `hub/.state/result-gate/enforcer.jsonl`; отключается `resultGate: false`. |
 
 ## Установка (после бэкапа профиля)
@@ -27,6 +27,7 @@ policy: true
 hooks: true
 budget: true
 maxToolCalls: 500
+budgetHandoff: true
 rewind: true
 lessons: true
 resultGate: true
@@ -64,7 +65,7 @@ node --test test/result-gate.test.mjs
 node --test test/cua-warden.test.mjs
 ```
 
-Покрыто: policy glob/evaluate/priority/reason, hooks match/run/block, memory append+cap, lessons accepted-only+bounded, rewind preview+restore (на временном репо с snapshot), budget, apply с mock ctx (регистрирует команды `/remember`, `/rewind`, `/budget`, секцию памяти).
+Покрыто: policy glob/evaluate/priority/reason, hooks match/run/block, memory append+cap, lessons accepted-only+bounded, rewind preview+restore (на временном репо с snapshot), budget, автоматическое наследование при превышении бюджета (mock goals/sessionController), apply с mock ctx (регистрирует команды `/remember`, `/rewind`, `/budget`, секцию памяти).
 
 ## Ограничения v1 (честно)
 
