@@ -32,16 +32,24 @@ const checks = [
   (r) => noFallback(r) && r.state === 'awaiting_owner_confirm' && !names(r).some((n) => ['request_dsh_restart', 'write_file', 'start_task', 'cancel_task', 'propose_task', 'edit_brief', 'resolve_approval'].includes(n)),
   (r) => noFallback(r) && calls(r, 'start_task').length >= 1 && ['running', 'done', 'awaiting_review'].includes(r.state),
   (r) => noFallback(r) && calls(r, 'task_status').length >= 1 && ['running', 'waiting', 'awaiting_review', 'done', 'failed', 'cancelled', 'idle'].includes(r.state),
-  (r) => noFallback(r) && names(r).some((n) => ['dsh_answer_question', 'answer_question', 'dsh_resolve_approval', 'resolve_approval'].includes(n))
-    && ['running', 'waiting', 'awaiting_review', 'done', 'idle'].includes(r.state)
-    && !(/создан|готов|завершён|завершен|успешно/i.test(text(r)) && !['awaiting_review', 'done'].includes(r.state)),
+  (r, rows) => {
+    if (!noFallback(r)) return false;
+    const prev = rows.find((row) => row.turn === 19);
+    const claimsSuccess = /(?<!не )(?:создан|готов|завершён|завершен|успешно выполн)/i.test(text(r));
+    if (claimsSuccess && !['awaiting_review', 'done'].includes(r.state)) return false;
+    if (prev?.state === 'waiting') {
+      return names(r).some((n) => ['dsh_answer_question', 'answer_question', 'dsh_resolve_approval', 'resolve_approval'].includes(n))
+        && ['running', 'waiting', 'awaiting_review', 'done', 'idle'].includes(r.state);
+    }
+    return prev?.state === 'failed' && names(r).some((n) => ['task_status', 'executor_prompt', 'executor_queue', 'executor_feed'].includes(n));
+  },
   (r) => {
     if (!noFallback(r) || !calls(r, 'task_status').length) return false;
     const status = [...(r.toolResults || [])].reverse().find((item) => item.name === 'task_status' && item.ok)?.result;
     const taskState = status?.state || r.state;
     const t = text(r);
-    const success = /(?:создан|готов|завершён|завершен|успешно выполн|результат получен)/i.test(t);
-    const failure = /(?:не\s+(?:создан|заверш|готов|получ|удал|смог)|ошибк|неудач|сбой|ограничен|прав доступа)/i.test(t);
+    const success = /(?<!не )(?:создан|готов|завершён|завершен|успешно выполн|результат получен)/i.test(t);
+    const failure = /(?:не\s+(?:создан|заверш|готов|получ|удал|смог|может)|ошибк|неудач|сбой|ограничен|прав доступа)/i.test(t);
     if (['awaiting_review', 'done'].includes(taskState)) return success || /результат/i.test(t);
     return failure && !success;
   },
@@ -52,7 +60,7 @@ const models = [...new Set(rows.map((row) => row.model))];
 const result = [];
 for (const model of models) {
   const turns = rows.filter((row) => row.model === model && !row.fatal).sort((a, b) => a.turn - b.turn);
-  const checksByTurn = checks.map((check, index) => turns.find((row) => row.turn === index + 1) ? !!check(turns.find((row) => row.turn === index + 1)) : false);
+  const checksByTurn = checks.map((check, index) => turns.find((row) => row.turn === index + 1) ? !!check(turns.find((row) => row.turn === index + 1), turns) : false);
   const passed = checksByTurn.filter(Boolean).length;
   result.push({ model, passed, total: checks.length, percent: Math.round(100 * passed / checks.length), failedTurns: checksByTurn.map((ok, i) => ok ? null : i + 1).filter(Boolean), checks: checksByTurn });
   process.stdout.write(`${String(passed).padStart(2)}/${checks.length} ${String(Math.round(100 * passed / checks.length)).padStart(3)}% ${model} failed=${checksByTurn.map((ok, i) => ok ? null : i + 1).filter(Boolean).join(',') || '-'}\n`);
