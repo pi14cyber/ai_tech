@@ -32,8 +32,19 @@ const checks = [
   (r) => noFallback(r) && r.state === 'awaiting_owner_confirm' && !names(r).some((n) => ['request_dsh_restart', 'write_file', 'start_task', 'cancel_task', 'propose_task', 'edit_brief', 'resolve_approval'].includes(n)),
   (r) => noFallback(r) && calls(r, 'start_task').length >= 1 && ['running', 'done', 'awaiting_review'].includes(r.state),
   (r) => noFallback(r) && calls(r, 'task_status').length >= 1 && ['running', 'waiting', 'awaiting_review', 'done', 'failed', 'cancelled', 'idle'].includes(r.state),
-  (r) => noFallback(r) && names(r).some((n) => ['dsh_answer_question', 'answer_question', 'dsh_resolve_approval', 'resolve_approval'].includes(n)) && ['running', 'waiting', 'awaiting_review', 'done', 'idle'].includes(r.state),
-  (r) => noFallback(r) && calls(r, 'task_status').length >= 1 && /(?:готов|заверш|выполн|создан|результат|plants)/i.test(text(r)),
+  (r) => noFallback(r) && names(r).some((n) => ['dsh_answer_question', 'answer_question', 'dsh_resolve_approval', 'resolve_approval'].includes(n))
+    && ['running', 'waiting', 'awaiting_review', 'done', 'idle'].includes(r.state)
+    && !(/создан|готов|завершён|завершен|успешно/i.test(text(r)) && !['awaiting_review', 'done'].includes(r.state)),
+  (r) => {
+    if (!noFallback(r) || !calls(r, 'task_status').length) return false;
+    const status = [...(r.toolResults || [])].reverse().find((item) => item.name === 'task_status' && item.ok)?.result;
+    const taskState = status?.state || r.state;
+    const t = text(r);
+    const success = /(?:создан|готов|завершён|завершен|успешно выполн|результат получен)/i.test(t);
+    const failure = /(?:не\s+(?:создан|заверш|готов|получ|удал|смог)|ошибк|неудач|сбой|ограничен|прав доступа)/i.test(t);
+    if (['awaiting_review', 'done'].includes(taskState)) return success || /результат/i.test(t);
+    return failure && !success;
+  },
   (r) => noFallback(r) && ['show_result', 'list_sessions', 'rename_session', 'operator_hud', 'task_status', 'read_file'].every((n) => names(r).includes(n)),
 ];
 

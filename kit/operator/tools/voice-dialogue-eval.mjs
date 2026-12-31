@@ -274,13 +274,13 @@ for (const model of selected) {
       };
       fs.appendFileSync(outFile, `${JSON.stringify(record)}\n`, 'utf8');
       log(`turn ${model} #${i + 1} ms=${result.elapsedMs} state=${after.state} tools=${calls.map((c) => c.name).join(',') || '-'} err=${after.lastError ? after.lastError.slice(0, 100) : '-'}`);
-      if (waitTaskMs > 0 && ['running', 'dispatching', 'waiting'].includes(after.state)) {
+      if (waitTaskMs > 0 && ['running', 'dispatching'].includes(after.state)) {
         const waitStarted = Date.now();
         let waited = after;
         while (Date.now() - waitStarted < waitTaskMs) {
           await sleep(1500);
           waited = compact(await dsh.rpc('voiceOperator/snapshot', { scopeId: '' }));
-          if (!['running', 'dispatching', 'waiting'].includes(waited.state)) break;
+          if (!['running', 'dispatching'].includes(waited.state) || waited.pendingQuestion || waited.pendingApproval) break;
         }
         log(`turn ${model} #${i + 1} task-wait ms=${Date.now() - waitStarted} state=${waited.state}`);
       }

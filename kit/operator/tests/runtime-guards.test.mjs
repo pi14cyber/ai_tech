@@ -228,6 +228,7 @@ test('service fallbacks and already-degenerate replies never become model-author
 test('short action promises without a tool call are not committed as final answers', () => {
   assert.equal(isUnfulfilledActionPromise('Сейчас проверю.'), true);
   assert.equal(isUnfulfilledActionPromise('Я сейчас посмотрю доступные модели, хозяин.'), true);
+  assert.equal(isUnfulfilledActionPromise('Хозяин, сейчас я проверю статус текущей сессии и сообщу вам подробности.'), true);
   assert.equal(isUnfulfilledActionPromise('Хорошо, сейчас проверю и скажу.'), true);
   assert.equal(isUnfulfilledActionPromise('Сейчас проверила: всё хорошо.'), false);
   assert.equal(isUnfulfilledActionPromise('Да, хозяин, я вас слышу.'), false);
