@@ -724,7 +724,7 @@ test('запрос перезапуска из оператора уважает
   assert.doesNotMatch(index.slice(index.indexOf("if (toolName === 'request_dsh_restart')"), index.indexOf("if (toolName === 'request_dsh_restart')") + 1200), /homedir\(\)/);
   assert.match(index, /перезапус\|рестарт\|перезагруз\|restart/);
   assert.match(index, /if \(toolName === 'write_file'\) \{\s+return \{\s+ok: false,\s+error: 'Оператор не меняет файлы напрямую/);
-  assert.match(index, /const retry503Ms = \[1200, 3000, 6000\]/);
+  assert.match(index, /const retry503Ms = \[1200, 3000, 6000, 12000, 20000\]/);
   assert.match(index, /model-call-busy-retry/);
   assert.match(index, /if \(!this\.state\.approvedByOwner && !isExplicitConfirmation\(ownerText\)\)/);
   assert.match(index, /Запуск требует явного подтверждения владельца/);
