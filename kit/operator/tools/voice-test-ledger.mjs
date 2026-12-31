@@ -41,7 +41,12 @@ for (const name of fs.readdirSync(root).filter((n) => n.endsWith('.jsonl')).sort
   for (const [model, rr] of byModel) {
     if (rr.length < 21 || rr.length > 22) continue; // incomplete/old 20-turn runs are not a strict trial
     let scoreText = '';
-    try { scoreText = execFileSync(process.execPath, [scorer, path.join(root, name)], { encoding: 'utf8' }); } catch { continue; }
+    try { scoreText = execFileSync(process.execPath, [scorer, path.join(root, name)], { encoding: 'utf8' }); } catch (error) {
+      // A mixed batch may contain an in-progress model; still ledger its
+      // already-completed 22-turn peers from scorer stdout.
+      scoreText = String(error?.stdout || '');
+      if (!scoreText) continue;
+    }
     const line = scoreText.split(/\r?\n/).find((x) => x.includes(` ${model} failed=`));
     if (!line) continue;
     const m = line.match(/^(\d+)\/22\s+\d+%\s+\S+ failed=(.*)$/);
