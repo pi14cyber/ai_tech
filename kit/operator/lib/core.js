@@ -91,6 +91,9 @@ export const DEFAULT_CONFIG = Object.freeze({
     // One clean retry for a transient timeout/degenerate/length generation.
     // Failed streams are removed before retry and never enter model history.
     transientRetries: 1,
+    // Opt-in until validated on the full dialogue benchmark. When enabled,
+    // each model request exposes only tools legal for the current state phase.
+    phaseToolWhitelist: false,
     // Warmup probe budget. Reasoning-heavy models may ignore reasoning-off and
     // spend a few hundred tokens before the visible readiness phrase.
     warmupMaxTokens: 512,

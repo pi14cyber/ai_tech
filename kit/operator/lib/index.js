@@ -1827,7 +1827,7 @@ class VoiceConductor {
         parameters: { type: 'object', properties, ...(required.length ? { required } : {}) },
       },
     });
-    return [
+    const definitions = [
       fn('reply', 'Ответить хозяину голосом: текст реплики, ответа или доклада; длину выбирай по сути вопроса.', {
         text: { type: 'string', description: 'Текст ответа для озвучивания.' },
       }, ['text']),
@@ -1956,6 +1956,21 @@ class VoiceConductor {
         title: { type: 'string', description: 'Новое короткое название на 2–3 слова.' },
       }, ['title']),
     ];
+    if (this.config.operator?.phaseToolWhitelist !== true) return definitions;
+    const phase = String(this.state?.state || 'idle');
+    const read = ['reply', 'operator_hud', 'list_sessions', 'session_history', 'session_trajectory', 'operator_base', 'show_result', 'task_status', 'dsh_state', 'model_control', 'read_file', 'list_files', 'search_files', 'rename_session', 'dsh_pending_requests'];
+    let allowed;
+    if (['awaiting_owner_confirm', 'confirmed'].includes(phase)) {
+      allowed = ['reply', 'dsh_state', 'show_brief_details', 'edit_brief', 'propose_task', 'start_task', 'cancel_task', 'dsh_pending_requests'];
+    } else if (['dispatching', 'running', 'waiting', 'awaiting_review'].includes(phase)) {
+      allowed = ['reply', 'dsh_state', 'task_status', 'show_result', 'cancel_task', 'cancel_executor', 'executor_feed', 'executor_prompt', 'executor_queue', 'resolve_approval', 'answer_question', 'dsh_resolve_approval', 'dsh_answer_question', 'dsh_pending_requests', 'read_file', 'list_files'];
+    } else if (['done', 'failed', 'cancelled'].includes(phase)) {
+      allowed = [...read, 'propose_task'];
+    } else {
+      allowed = [...read, 'switch_session', 'create_session', 'propose_task', 'research', 'cancel_task'];
+    }
+    const allow = new Set(allowed);
+    return definitions.filter((item) => allow.has(item.function.name));
   }
 
   elapsedText(seconds) {
