@@ -350,7 +350,7 @@ test('cordis patch mounts deterministic conductor without an operator tool-agent
   const patch = read('cordis.patch.yml');
   assert.match(patch, /id:\s*voice-operator/);
   assert.match(patch, /name:\s*'@local\/dsh-voice-operator'/);
-  assert.match(patch, /model:\s*qwen3\.8-9b/);
+  assert.match(patch, /model:\s*gemma-4-12b-it-qat-ud-q4-k-xl/);
   assert.match(patch, /baseUrl:\s*http:\/\/127\.0\.0\.1:18080\/v1/);
   assert.equal(patch.includes('@deepseek-ai/dsh-agent-preset'), false);
   assert.equal(patch.includes('@local/dsh-voice-operator/operator-tools'), false);
@@ -657,7 +657,7 @@ test('обычный голосовой ответ ограничен по ге�
   const core = read('lib/core.js');
   const index = read('lib/index.js');
   assert.match(core, /maxTokens: 2048,/);
-  assert.match(core, /model: 'gemma-4-e4b-it-ud-q4-k-xl'/);
+  assert.match(core, /model: 'gemma-4-12b-it-qat-ud-q4-k-xl'/);
   assert.match(core, /timeoutMs: 90000,/);
   assert.match(core, /responseTimeoutMs: 10000,/);
   assert.match(index, /max_tokens: maxTokens/);

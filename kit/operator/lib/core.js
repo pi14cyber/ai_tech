@@ -44,7 +44,7 @@ export const REASONING_EFFORTS = Object.freeze(['off', 'low', 'medium', 'high', 
 export const CONTEXT_TOKEN_OPTIONS = Object.freeze([4096, 8192, 16384, 32768, 65536, 131072, 262144]);
 
 export const DEFAULT_OPTIONS = Object.freeze({
-  operatorModel: 'qwen3.8-9b',
+  operatorModel: 'gemma-4-12b-it-qat-ud-q4-k-xl',
   taskType: 'general',
   mode: 'edit_allowed',
   controlMode: 'deterministic+local',
@@ -62,10 +62,11 @@ export const DEFAULT_OPTIONS = Object.freeze({
 export const DEFAULT_CONFIG = Object.freeze({
   operator: {
     provider: 'router-local',
-    // Voice-role default: short healthy live turns without degeneration,
-    // fallback or TTS leak. Other local models remain available explicitly,
-    // but their ordinary text/tool smoke success does not prove voice safety.
-    model: 'gemma-4-e4b-it-ud-q4-k-xl',
+    // Strict 22-turn dialogue winner set (baseline 10 x 20 + adversarial
+    // consent/approval/task-status checks). Other local models remain
+    // available explicitly, but ordinary text/tool smoke success does not
+    // prove voice safety or correct complex-tool decisions.
+    model: 'gemma-4-12b-it-qat-ud-q4-k-xl',
     reasoningEffort: '',
     baseUrl: 'http://127.0.0.1:18080/v1',
     // Hard safety ceiling for one visible operator generation (including

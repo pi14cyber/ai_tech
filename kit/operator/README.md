@@ -1,6 +1,6 @@
 # operator — голосовой оператор DSH (`@local/dsh-voice-operator`)
 
-Голосовой контур DeepSeek Harness Desktop: непрерывный разговор с локальной моделью `qwen3.8-9b` через loopback-роутер, подтверждение задач хозяином, запуск исполнителя DSH и озвучка результата. Без облачного fallback.
+Голосовой контур DeepSeek Harness Desktop: непрерывный разговор с локальной моделью `gemma-4-12b-it-qat-ud-q4-k-xl` по умолчанию через loopback-роутер, подтверждение задач хозяином, запуск исполнителя DSH и озвучка результата. Без облачного fallback.
 
 ## Потоковый спекулятивный префлайт
 
@@ -17,7 +17,7 @@ LocalAgreement-2 устойчивый префикс, заранее тольк�
 ## Архитектура
 
 - **Host conductor** (`lib/index.js`, `lib/core.js`): состояние на каждую сессию DSH, стандартный `brief@1`, подтверждение владельца, файлы задачи, диспетчеризация исполнителя, валидация `result@1`/`control@1`, постоянный диалог модели в `~/.dsh/voice-operator/dialogue.json`, очередь озвучки и правая панель.
-- **Нейро-оператор** (`router-local/qwen3.8-9b`): сам ведёт разговор и вызывает инструменты: `list_sessions`, `switch_session`, `create_session`, `propose_task`, `start_task`, `cancel_task`, `task_status`, `session_history`, `resolve_approval`, `answer_question`. Персона и общие принципы — в `prompts/operator.md` («Ганида»). Модель сама выбирает форму ответа; история DSH-сессии читается через `session_history` (DSH session events / deriveMessages). Финальный ответ по задаче строится из `result.spoken_summary` исполнителя, а не из мета-отчёта контролёра `control@1`.
+- **Нейро-оператор** (`router-local/gemma-4-12b-it-qat-ud-q4-k-xl` по умолчанию; выбор хранится в preferences): сам ведёт разговор и вызывает инструменты: `list_sessions`, `switch_session`, `create_session`, `propose_task`, `start_task`, `cancel_task`, `task_status`, `session_history`, `resolve_approval`, `answer_question`. Персона и общие принципы — в `prompts/operator.md` («Ганида»). Модель сама выбирает форму ответа; история DSH-сессии читается через `session_history` (DSH session events / deriveMessages). Финальный ответ по задаче строится из `result.spoken_summary` исполнителя, а не из мета-отчёта контролёра `control@1`.
 - **Исполнитель**: выбранная сессия DSH. Получает конверт с брифом, пишет `result.json` (`result@1`) и `result.md`.
 - **Голос**: Whisper.cpp с Silero VAD (параметры горячего теста `голос-чат.py`: threshold `0.5`, min speech `150 ms`, `-sns`); TTS — Silero `baya` 48 кГц через демон `kit/operator/scripts/silero-tts.py` (`127.0.0.1:18082`).
 - **Перебивание и эхо**: резидентный Python-хелпер `kit/operator/scripts/loopback-audio.py` (`127.0.0.1:18083`) сам захватывает микрофон и WASAPI loopback default-колонок через PyAudioWPatch, сводит оба потока в 16 кГц mono 10-мс кадры и пропускает через WebRTC AEC3 (`pywebrtc-audio`: AEC3 + NS + HPF), оценивая задержку Bluetooth-тракта по кросс-корреляции. VAD и GigaAM получают только очищенный `near_clean`, поэтому голос видео/музыки/ассистента из колонок не попадает в распознавание; в браузер по WebSocket идут статус/уровень, события `speech-start`/`transcript`. При перебивании TTS останавливается, в историю пишется только произнесённая часть с `[interrupted]`, а следующая реплика модели получает заметку о недосказанном. Перед ответом — pre-guard 0.35 с: если хозяин уже говорит, ассистент не перебивает его.
