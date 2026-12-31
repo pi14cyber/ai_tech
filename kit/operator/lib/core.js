@@ -88,6 +88,9 @@ export const DEFAULT_CONFIG = Object.freeze({
     // Per-model sampling presets; tuned values are written back only after
     // a repeated strict dialogue run accepts them.
     modelPresets: {},
+    // One clean retry for a transient timeout/degenerate/length generation.
+    // Failed streams are removed before retry and never enter model history.
+    transientRetries: 1,
     // Warmup probe budget. Reasoning-heavy models may ignore reasoning-off and
     // spend a few hundred tokens before the visible readiness phrase.
     warmupMaxTokens: 512,

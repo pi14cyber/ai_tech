@@ -1973,6 +1973,10 @@ class VoiceConductor {
     const baseUrl = normalizeBaseUrl(baseUrlRaw);
     const model = this.state.options.operatorModel || this.config.operator.model;
     const sampling = resolveModelSampling(this.config, model);
+    const transientAttempt = Math.max(0, Math.floor(Number(options.transientAttempt) || 0));
+    if (sampling.seed >= 0 && transientAttempt > 0) {
+      sampling.seed = (sampling.seed + transientAttempt * 104729) % 2147483647;
+    }
     const startedAt = Date.now();
     const scope = this.scopeLabel();
     const rawTimeout = Number(this.config.operator?.timeoutMs);
@@ -3561,6 +3565,8 @@ class VoiceConductor {
     let lastTool = null;
     let promiseCorrection = '';
     let promiseRetries = 0;
+    let transientRetries = 0;
+    const maxTransientRetries = Math.max(0, Math.min(3, Number(this.config.operator?.transientRetries ?? 1)));
     const maxOperatorSteps = Math.max(1, Math.min(32, Number(this.config.operator?.maxSteps) || 16));
     const toolGuard = new ToolLoopGuard({
       maxIdenticalResults: Number(this.config.operator?.maxIdenticalToolResults) || 2,
@@ -3659,7 +3665,7 @@ class VoiceConductor {
         }
         this.touch();
       };
-      const result = await this.callOperatorModel(messages, step === 0 ? 'required' : 'auto', { onReplySentence, onReplyPartial, signal, turnId, step });
+      const result = await this.callOperatorModel(messages, step === 0 ? 'required' : 'auto', { onReplySentence, onReplyPartial, signal, turnId, step, transientAttempt: transientRetries });
       if (isStale()) {
         trace('host', 'turn-stale-after-model', { scope: this.scopeLabel(), turnId, step, itemId: streamed.itemId, sentences: streamed.sentences.length });
         const spoken = this.state.streamingInterruption;
@@ -3679,6 +3685,14 @@ class VoiceConductor {
       if (!result.ok) {
         if (result.timeout) {
           cleanupStreamed();
+          if (transientRetries < maxTransientRetries && !signal?.aborted) {
+            transientRetries += 1;
+            trace('host', 'turn-transient-retry', { scope: this.scopeLabel(), turnId, step, kind: 'timeout', attempt: transientRetries });
+            this.conversationLog?.('turn-transient-retry', { turnId, step, kind: 'timeout', attempt: transientRetries });
+            this.touch();
+            step -= 1;
+            continue;
+          }
           const seconds = Math.max(1, Math.round(Number(result.timeoutMs || timeoutMs || 60000) / 1000));
           const text = `Модель не ответила за ${seconds} секунд, я остановила генерацию. Попробуйте ещё раз.`;
           trace('host', 'turn-model-timeout', { scope: this.scopeLabel(), turnId, step, timeoutMs: Number(result.timeoutMs) || timeoutMs || 0, seconds });
@@ -3718,6 +3732,14 @@ class VoiceConductor {
         // normal final reply. Drop every uncommitted partial and say what
         // happened instead of persisting the garbage as assistant history.
         cleanupStreamed();
+        if (transientRetries < maxTransientRetries && !signal?.aborted) {
+          transientRetries += 1;
+          trace('host', 'turn-transient-retry', { scope: this.scopeLabel(), turnId, step, kind: result.degeneration?.degenerate ? 'degenerate' : 'length', attempt: transientRetries });
+          this.conversationLog?.('turn-transient-retry', { turnId, step, kind: result.degeneration?.degenerate ? 'degenerate' : 'length', attempt: transientRetries });
+          this.touch();
+          step -= 1;
+          continue;
+        }
         const text = result.degeneration?.degenerate ? DEGENERATE_FALLBACK_TEXT : LENGTH_FALLBACK_TEXT;
         trace('host', 'turn-response-degenerate', {
           scope: this.scopeLabel(), turnId, step,

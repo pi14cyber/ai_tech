@@ -634,7 +634,7 @@ test('Stream Watchdog отменяет деградировавший вывод
   assert.match(callModel, /never into TTS before the guard/);
   assert.match(index, /if \(result\.degeneration\?\.degenerate \|\| result\.finishReason === 'length'\)/);
   assert.match(index, /trace\('host', 'turn-response-degenerate'/);
-  assert.match(index, /cleanupStreamed\(\);\s+const text = result\.degeneration\?\.degenerate \? DEGENERATE_FALLBACK_TEXT : LENGTH_FALLBACK_TEXT/);
+  assert.match(index, /cleanupStreamed\(\);[\s\S]{0,900}?const text = result\.degeneration\?\.degenerate \? DEGENERATE_FALLBACK_TEXT : LENGTH_FALLBACK_TEXT/);
   assert.match(index, /appendDialogue\(\{ role: 'assistant', content: text, internal: true, internalKind: result\.degeneration\?\.degenerate \? 'degenerate-fallback' : 'length-fallback' \}\)/);
   assert.match(index, /appendDialogue\(\{ role: 'assistant', content: stopText, internal: true, internalKind: 'tool-stall-fallback' \}\)/);
   assert.match(index, /appendDialogue\(\{ role: 'assistant', content: limitText, internal: true, internalKind: 'step-limit-fallback' \}\)/);
