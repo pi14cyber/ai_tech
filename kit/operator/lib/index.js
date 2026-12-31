@@ -2041,6 +2041,7 @@ class VoiceConductor {
             ...(sampling.topP > 0 ? { top_p: sampling.topP } : {}),
             ...(sampling.topK > 0 ? { top_k: sampling.topK } : {}),
             ...(sampling.minP >= 0 ? { min_p: sampling.minP } : {}),
+            ...(sampling.seed >= 0 ? { seed: sampling.seed } : {}),
             ...(maxTokens > 0 ? { max_tokens: maxTokens } : {}),
             ...thinkingOptions,
             stream: true,
@@ -2204,6 +2205,7 @@ class VoiceConductor {
             ...(sampling.topP > 0 ? { top_p: sampling.topP } : {}),
             ...(sampling.topK > 0 ? { top_k: sampling.topK } : {}),
             ...(sampling.minP >= 0 ? { min_p: sampling.minP } : {}),
+            ...(sampling.seed >= 0 ? { seed: sampling.seed } : {}),
             // Warmup is a short readiness probe, never an unbounded chat turn.
             // Some models ignore the nested template switch; top-level effort
             // plus a hard token cap prevents multi-thousand-token runaways

@@ -728,6 +728,7 @@ export function resolveModelSampling(config, model) {
     topK: clamp(preset.topK, 0, 200, 0),
     minP: preset.minP === undefined || preset.minP === null ? -1 : clamp(preset.minP, 0, 1, 0),
     maxTokens: preset.maxTokens === undefined || preset.maxTokens === null ? 0 : clamp(preset.maxTokens, 64, 8192, 0),
+    seed: preset.seed === undefined || preset.seed === null ? -1 : Math.trunc(clamp(preset.seed, -1, 2147483647, -1)),
   };
 }
 
