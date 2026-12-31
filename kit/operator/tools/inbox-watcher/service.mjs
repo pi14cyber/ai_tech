@@ -22,6 +22,13 @@ const primaryProject = path.basename(ROOT).replace(/[^A-Za-z0-9_-]/g, '_').slice
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const now = () => new Date().toISOString();
 const text = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } };
+function claimFor(id) {
+  try { return JSON.parse(text(path.join(ROOT, 'hub', '.state', 'inbox-claims', id + '.json'))); } catch { return null; }
+}
+function claimIsActive(claim) {
+  return Boolean(claim && typeof claim.sessionId === 'string' && claim.sessionId.trim()
+    && claim.status !== 'closed' && claim.state !== 'closed');
+}
 let state = {};
 try { state = JSON.parse(text(stateFile)); } catch { state = {}; }
 const log = (e) => fs.appendFileSync(journalFile, JSON.stringify({ ts: now(), ...e }) + '\n');
@@ -92,6 +99,26 @@ async function scan() {
     }
     if (!pendingAnswer(id)) continue;
     let st = state[id] || { attempts: 0 };
+    // Сначала ждём действующую привязку владельца. Иначе watcher сжигает три
+    // попытки за секунды до того, как сессия закрепит только что созданный
+    // запрос, и навсегда оставляет его в needs_human.
+    const claim = claimFor(id);
+    if (!claimIsActive(claim)) {
+      if (st.status !== 'running' && st.status !== 'waiting_owner') {
+        state[id] = { ...st, status: 'waiting_owner' };
+        save();
+        log({ event: 'waiting_owner', id, attempts: Number(st.attempts) || 0 });
+      }
+      continue;
+    }
+    if (st.status === 'waiting_owner' || (st.status === 'needs_human' && Number(st.exitCode) === 9)) {
+      // Привязка появилась позже: старые отказы «не закреплён владельцем»
+      // не считаем израсходованными попытками и возвращаем запрос в работу.
+      st = { ...st, status: 'retry_wait', attempts: 0, exitCode: null, finishedAt: null };
+      state[id] = st;
+      save();
+      log({ event: 'owner_claim_appeared', id });
+    }
     if (st.status === 'running') {
       // После перезапуска watcher прежний hub-процесс мог ещё работать.
       // Не дублируем его, если жив замок сбора; иначе сбрасываем stale-статус.

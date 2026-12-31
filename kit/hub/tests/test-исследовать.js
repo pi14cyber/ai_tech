@@ -41,6 +41,9 @@ const watcherФайл = path.join(__dirname, '..', '..', 'operator', 'tools', 'i
 if (fs.existsSync(watcherФайл)) {
   const watcherИсходник = fs.readFileSync(watcherФайл, 'utf8');
   проверка('watcher не форсирует --перезапуск для обычного запуска', !watcherИсходник.includes("args.push('--перезапуск')"));
+  проверка('watcher ждёт активную привязку владельца и не сжигает попытки до неё',
+    watcherИсходник.includes("status: 'waiting_owner'") && watcherИсходник.includes("claimIsActive(claim)")
+    && watcherИсходник.includes("st.status === 'waiting_owner' || (st.status === 'needs_human' && Number(st.exitCode) === 9)"));
 }
 проверка('промт второго прохода требует ревизию, исправление ошибок и проверку ссылок',
   втор.includes('ревизи') && втор.includes('ошибк') &&
