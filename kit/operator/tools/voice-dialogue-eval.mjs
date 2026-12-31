@@ -79,6 +79,12 @@ const modelCtx = {
   'apertus-v1.5-8b-text-q8-0': 32768,
   'qwen4-35b': 131072,
   'qwen3.8-27b': 65536,
+  // Large-model expansion (actual router aliases discovered 31.12.2026).
+  'ornith-1.5-35b-a3b-ad-iq3-s-iq3-xxs': 65536,
+  'qwen4-35b-a3b-gsq-rco-iq3-s': 65536,
+  'qwen4-35b-a3b-gsq-rco-iq3-xxs': 65536,
+  'qwen3.8-27b-ud-q4-k-xl': 32768,
+  'qwen3.8-27b-gsq-rco-iq3-s': 32768,
 };
 const defaultModels = Object.keys(modelCtx);
 const models = String(FLAGS.models || '').split(',').map((s) => s.trim()).filter(Boolean);
