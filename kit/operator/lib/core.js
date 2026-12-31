@@ -725,6 +725,8 @@ export function resolveModelSampling(config, model) {
     presencePenalty: clamp(preset.presencePenalty, -2, 2, 0.4),
     repeatPenalty: clamp(preset.repeatPenalty, 0, 3, 0),
     topP: clamp(preset.topP, 0, 1, 0),
+    topK: clamp(preset.topK, 0, 200, 0),
+    minP: preset.minP === undefined || preset.minP === null ? -1 : clamp(preset.minP, 0, 1, 0),
     maxTokens: preset.maxTokens === undefined || preset.maxTokens === null ? 0 : clamp(preset.maxTokens, 64, 8192, 0),
   };
 }

@@ -2039,6 +2039,8 @@ class VoiceConductor {
             presence_penalty: sampling.presencePenalty,
             ...(sampling.repeatPenalty > 0 ? { repeat_penalty: sampling.repeatPenalty } : {}),
             ...(sampling.topP > 0 ? { top_p: sampling.topP } : {}),
+            ...(sampling.topK > 0 ? { top_k: sampling.topK } : {}),
+            ...(sampling.minP >= 0 ? { min_p: sampling.minP } : {}),
             ...(maxTokens > 0 ? { max_tokens: maxTokens } : {}),
             ...thinkingOptions,
             stream: true,
@@ -2200,6 +2202,8 @@ class VoiceConductor {
             presence_penalty: sampling.presencePenalty,
             ...(sampling.repeatPenalty > 0 ? { repeat_penalty: sampling.repeatPenalty } : {}),
             ...(sampling.topP > 0 ? { top_p: sampling.topP } : {}),
+            ...(sampling.topK > 0 ? { top_k: sampling.topK } : {}),
+            ...(sampling.minP >= 0 ? { min_p: sampling.minP } : {}),
             // Warmup is a short readiness probe, never an unbounded chat turn.
             // Some models ignore the nested template switch; top-level effort
             // plus a hard token cap prevents multi-thousand-token runaways
