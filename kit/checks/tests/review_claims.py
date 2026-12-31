@@ -49,6 +49,13 @@ FACT = re.compile(r"\bF-\d+\b")
 SOURCE = re.compile(r"\bS-\d+\b")
 CANDIDATE = re.compile(r"C-\d+")
 URL = re.compile(r"https?://[^\s<>\"'`]+", re.I)
+ARXIV_ID = re.compile(r"\barXiv:\s*(\d{4}\.\d{4,5}(?:v\d+)?)", re.I)
+# The AI-search UI linkifies these labels, while its saved markdown keeps only
+# the caption (no href). Accept only common real TLDs and optional /path so
+# source filenames such as server-task.cpp or agent.py are not mistaken for URLs.
+BARE_URL = re.compile(
+    r"(?<![\w@/])((?:[a-z0-9-]+\.)+(?:org|com|net|edu|gov|io|ai|dev|uk|ru|de|info)"
+    r"(?::\d+)?/[^\s<>\"'`]+)", re.I)
 IMPACT = re.compile(r"\*\*Импакт[^*]*:\*\*\s*(.+)")
 NONE = ("нет", "без", "none", "no impact")
 PLACEHOLDERS = {"", "-", "—", "–", "...", "todo", "заполнить", "позже", "не проверял"}
@@ -99,6 +106,11 @@ def urls_in(text: str) -> set[str]:
         value = match.group(0).rstrip(".,;:!?)]}>")
         if value:
             result.add(value)
+    for match in ARXIV_ID.finditer(text):
+        result.add(f"https://arxiv.org/abs/{match.group(1)}")
+    for match in BARE_URL.finditer(text):
+        value = "https://" + match.group(1).rstrip(".,;:!?)]}>")
+        result.add(value)
     return result
 
 
