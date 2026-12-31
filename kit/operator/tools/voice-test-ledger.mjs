@@ -72,10 +72,12 @@ const models = [...new Set([...aliases, ...trials.map((x) => x.model)])].sort().
   const ts = trials.filter((x) => x.model === model && x.complete);
   const best = ts.slice().sort((a, b) => b.score - a.score)[0] || null;
   const full = ts.filter((x) => x.score === 22).length;
+  const infraFailed = ts.length > 0 && ts.every((x) => x.score === 0 && x.classes.http503 === 22);
   return {
     model, inCatalog: aliases.includes(model), strictTrials: ts.length,
     fullPassTrials: full, bestScore: best?.score ?? null,
     bestFile: best?.file ?? null, status: !ts.length ? 'untested_strict'
+      : infraFailed ? 'load_failed_inferred'
       : full ? 'full_pass_observed' : 'tested_below_full',
   };
 });
